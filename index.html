@@ -6,11 +6,7 @@
 <title>District Wars v0.6</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-if(window.Telegram&&window.Telegram.WebApp){
-  window.Telegram.WebApp.ready();
-  window.Telegram.WebApp.expand();
-  if(window.Telegram.WebApp.disableVerticalSwipes)window.Telegram.WebApp.disableVerticalSwipes();
-}
+if(window.Telegram&&window.Telegram.WebApp){let t=window.Telegram.WebApp;t.ready();t.expand();if(t.disableVerticalSwipes)t.disableVerticalSwipes()}
 </script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -18,16 +14,16 @@ body{margin:0;background:#090c10;color:#e6edf3;font-family:-apple-system,sans-se
 .top{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#161b22;border-bottom:1px solid #30363d;font-size:12px;font-weight:bold;z-index:20}
 .btn-g{background:#d29922;color:#000;border:none;padding:6px 9px;border-radius:6px;font-weight:bold;font-size:11px}
 .btn-s{background:#21262d;color:#fff;border:1px solid #30363d;padding:5px 8px;border-radius:6px;font-size:12px}
-.vp{position:relative;flex:1;overflow:hidden;background:radial-gradient(circle at 50% 50%,#121820 0%,#07090c 100%);touch-action:none}
+.vp{position:relative;flex:1;overflow:hidden;background:#07090c;touch-action:none}
 .wld{position:absolute;width:900px;height:750px;transform-origin:0 0}
 svg{position:absolute;inset:0;width:100%;height:100%}
 polygon{stroke-width:2.5;transition:fill .25s}
 line{stroke:#3b434d;stroke-width:2.5;stroke-dasharray:6,5}
-.nd{position:absolute;transform:translate(-50%,-50%);width:94px;padding:5px;border-radius:9px;background:rgba(18,23,30,.94);border:2px solid #6e7681;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.8);z-index:10}
+.nd{position:absolute;transform:translate(-50%,-50%);width:94px;padding:5px;border-radius:9px;background:rgba(18,23,30,.94);border:2px solid #6e7681;text-align:center;z-index:10}
 .nd.sel{border-color:#fff!important;transform:translate(-50%,-50%) scale(1.1);z-index:15}
 .nd.trg{border-color:#58a6ff!important;animation:p 1s infinite}
 @keyframes p{50%{transform:translate(-50%,-50%) scale(1.08)}}
-.mrc{position:absolute;transform:translate(-50%,-50%);background:#0d1117;border:1.5px solid #fff;padding:3px 7px;border-radius:10px;font-size:10px;font-weight:bold;z-index:20;white-space:nowrap;box-shadow:0 2px 6px #000}
+.mrc{position:absolute;transform:translate(-50%,-50%);background:#0d1117;border:1.5px solid #fff;padding:3px 7px;border-radius:10px;font-size:10px;font-weight:bold;z-index:20;white-space:nowrap}
 .zbox{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:25}
 .zbtn{width:36px;height:36px;border-radius:8px;background:#161b22;border:1px solid #30363d;color:#fff;font-size:18px;font-weight:bold}
 .bot{background:#161b22;border-top:1px solid #30363d;padding:10px 12px;z-index:20}
@@ -43,21 +39,21 @@ button:disabled{opacity:.38}
 .box{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;width:100%;max-width:340px}
 .fc{display:block;width:100%;text-align:left;background:#21262d;color:#fff;border:1px solid #30363d;border-radius:8px;padding:11px;margin-bottom:8px;font-size:13px}
 .log{font-size:11px;color:#58a6ff;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ico{display:inline-block;vertical-align:-2px;width:12px;height:12px}
+.ico{display:inline-block;vertical-align:-2px;width:11px;height:11px}
 </style>
 </head>
 <body>
 <div class="top">
-  <div style="display:flex;gap:9px;align-items:center">
+  <div style="display:flex;gap:9px">
     <span style="color:#3fb950">$<span id="rc">450</span></span>
     <span style="color:#79c0ff">🔫<span id="rg">50</span></span>
     <span style="color:#ffa657">⛽<span id="rf">50</span></span>
     <span style="color:#d29922">🪙<span id="ro">50</span></span>
   </div>
   <div style="display:flex;gap:6px">
-    <button class="btn-s" id="btn-snd">🔊</button>
-    <button class="btn-s" id="btn-rst" title="Новая игра">↻</button>
-    <button class="btn-g" id="btn-shop">⭐ БУСТЫ</button>
+    <button class="btn-s" id="bsnd">🔊</button>
+    <button class="btn-s" id="brst">↻</button>
+    <button class="btn-g" id="bshp">⭐ БУСТЫ</button>
   </div>
 </div>
 <div class="vp" id="vp">
@@ -76,41 +72,38 @@ button:disabled{opacity:.38}
 </div>
 <div class="mod" id="m-start" style="display:flex"><div class="box">
   <h3 style="margin:0 0 10px">Выбери группировку</h3>
-  <div id="cont-box" style="display:none;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #30363d">
-    <button class="fc" id="btn-cont" style="border-color:#2ea043;background:#132318"><b>▶️ Продолжить сохраненную войну</b><br><small style="color:#3fb950" id="cont-info"></small></button>
+  <div id="cbox" style="display:none;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #30363d">
+    <button class="fc" id="bcnt" style="border-color:#2ea043;background:#132318"><b>▶️ Продолжить войну</b><br><small style="color:#3fb950" id="cinf"></small></button>
   </div>
-  <button class="fc" data-f="sport"><b>🥊 Спортики</b><br><small style="color:#8b949e">+20% к силе всех отрядов в атаке</small></button>
-  <button class="fc" data-f="shpana"><b>🧢 Шпана</b><br><small style="color:#8b949e">-25% цена найма бойцов и штурмовиков</small></button>
-  <button class="fc" data-f="alko"><b>🍺 Синяки</b><br><small style="color:#8b949e">+25% к обороне своих районов</small></button>
-  <button class="fc" data-f="torchi"><b>💊 Торчки</b><br><small style="color:#8b949e">+35% скорость всех отрядов и тачек</small></button>
+  <button class="fc" data-f="sport"><b>🥊 Спортики</b><br><small style="color:#8b949e">+20% к силе в атаке</small></button>
+  <button class="fc" data-f="shpana"><b>🧢 Шпана</b><br><small style="color:#8b949e">-25% цена найма бойцов</small></button>
+  <button class="fc" data-f="alko"><b>🍺 Синяки</b><br><small style="color:#8b949e">+25% к обороне районов</small></button>
+  <button class="fc" data-f="torchi"><b>💊 Торчки</b><br><small style="color:#8b949e">+35% скорость отрядов</small></button>
 </div></div>
-  <script>
-const ICO={
-  inf:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="3"/><path d="M9 10h6l2 7h-2v5h-6v-5H7l2-7z"/></svg>',
-  hvy:'<svg class="ico" viewBox="0 0 24 24" fill="#f85149"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>',
-  car:'<svg class="ico" viewBox="0 0 24 24" fill="#ffa657"><path d="M5 11l1.5-4.5h11L19 11m-1.5 5a1.5 1.5 0 01-1.5-1.5 1.5 1.5 0 011.5-1.5 1.5 1.5 0 011.5 1.5 1.5 1.5 0 01-1.5 1.5m-11 0A1.5 1.5 0 015 14.5 1.5 1.5 0 016.5 13 1.5 1.5 0 018 14.5 1.5 1.5 0 016.5 16M18.92 6c-.2-.58-.76-1-1.42-1h-11c-.66 0-1.22.42-1.42 1L3 12v8a1 1 0 001 1h1a1 1 0 001-1v-1h12v1a1 1 0 001 1h1a1 1 0 001-1v-8l-2.08-6z"/></svg>'
+<div class="mod" id="m-shop"><div class="box">
+  <div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>⭐ ЧЕРНЫЙ РЫНОК</b><button id="cshp" style="background:none;border:none;color:#fff;font-size:16px">✕</button></div>
+  <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #30363d"><div><b>Общак</b><br><small>+$1000, +50🔫, +50⛽</small></div><button class="btn-g" id="bpck">Взять</button></div>
+  <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #30363d"><div><b>Подкуп полиции</b><br><small>Враги стоят 20с</small></div><button class="btn-g" id="bfrz">30 🪙</button></div>
+  <div style="display:flex;justify-content:space-between;padding:8px 0"><div><b>Автоколонна ЧВК</b><br><small>+10 штурмовиков и +3 тачки</small></div><button class="btn-g" id="bmrc">40 🪙</button></div>
+</div></div>
+<script>
+const IC={
+  i:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="3"/><path d="M9 10h6l2 7h-2v5h-6v-5H7l2-7z"/></svg>',
+  h:'<svg class="ico" viewBox="0 0 24 24" fill="#f85149"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>',
+  v:'<svg class="ico" viewBox="0 0 24 24" fill="#ffa657"><path d="M5 11l1.5-4.5h11L19 11m-1.5 5a1.5 1.5 0 110-3 1.5 1.5 0 010 3m-11 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3M19 6c-.2-.6-.8-1-1.4-1H6.4c-.7 0-1.2.4-1.4 1L3 12v8a1 1 0 001 1h1a1 1 0 001-1v-1h12v1a1 1 0 001 1h1a1 1 0 001-1v-8l-2-6z"/></svg>'
 };
-let sndOn=true,actx=null;
-function beep(f,t,d){
-  if(!sndOn)return;
-  try{
-    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
-    let o=actx.createOscillator(),g=actx.createGain();
-    o.type=t;o.frequency.value=f;g.gain.setValueAtTime(0.08,actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d);
-    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);
-  }catch(e){}
-}
-document.getElementById("btn-snd").onclick=e=>{sndOn=!sndOn;e.target.innerText=sndOn?"🔊":"🔇";if(sndOn)beep(520,"sine",0.1)};
+let snd=1,ac=null;
+function bp(f,t,d){if(!snd)return;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();let o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(0.07,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+document.getElementById("bsnd").onclick=e=>{snd=!snd;e.target.innerText=snd?"🔊":"🔇";if(snd)bp(520,"sine",0.1)};
 const F={
   player:{n:"Твоя банда",c:"#2ea043",fl:"rgba(46,160,67,.22)",a:1,d:1,k:1,s:1},
   sport:{n:"Спортики",c:"#f85149",fl:"rgba(248,81,73,.22)",a:1.2,d:1,k:1,s:1},
-  shpana:{n:"Шпана",c:"#58a6ff",fl:"rgba(88,166,255,.22)",a:1,d:1,k:.75,s:1},
+  shpana:{n:"Шпана",c:"#58a6ff",fl:"rgba(88,166,255,.22)",a:1,d:1,k:0.75,s:1},
   alko:{n:"Синяки",c:"#d29922",fl:"rgba(210,153,34,.22)",a:1,d:1.25,k:1,s:1},
   torchi:{n:"Торчки",c:"#a371f7",fl:"rgba(163,113,247,.22)",a:1,d:1,k:1,s:1.35},
   neutral:{n:"Нейтралы",c:"#6e7681",fl:"rgba(110,118,129,.12)",a:1,d:1,k:1,s:1}
 };
-let S={c:450,g:50,f:50,o:50,sel:0,atk:false,tab:"map",frz:0,m:[],nw:["Война за районы началась!"],ok:false,fk:"sport"};
+let S={c:450,g:50,f:50,o:50,sel:0,atk:0,tab:"map",frz:0,m:[],nw:["Война за районы началась!"],ok:0,fk:"sport"};
 let N=[
   {id:0,n:"Ботаника",x:520,y:620,o:"player",u:{i:10,h:2,v:1},r:"c",b:{s:0,a:0,w:0},l:[1,2,10],p:"420,540 620,530 660,710 400,710"},
   {id:1,n:"Вокзал",x:470,y:470,o:"neutral",u:{i:6,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[0,2,3,4],p:"380,410 560,400 620,530 420,540"},
@@ -125,47 +118,25 @@ let N=[
   {id:10,n:"Аэропорт",x:760,y:660,o:"torchi",u:{i:8,h:2,v:2},r:"f",b:{s:0,a:0,w:0},l:[0,4],p:"660,590 860,590 870,730 660,710"},
   {id:11,n:"Дурлешты",x:90,y:470,o:"neutral",u:{i:5,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[5,6],p:"20,380 100,440 110,600 20,580"}
 ];
-function pwr(u){return u.i+u.h*2.2+u.v*3.5}
-function tot(u){return u.i+u.h+u.v}
-function buildSvg(){
-  let svg=document.getElementById("svg"),ns=svg.namespaceURI;svg.innerHTML="";
-  N.forEach(n=>{let p=document.createElementNS(ns,"polygon");p.setAttribute("points",n.p);p.id="pl-"+n.id;svg.appendChild(p)});
-  N.forEach(a=>a.l.forEach(b=>{if(a.id<b){let l=document.createElementNS(ns,"line");l.setAttribute("x1",a.x);l.setAttribute("y1",a.y);l.setAttribute("x2",N[b].x);l.setAttribute("y2",N[b].y);svg.appendChild(l)}}));
-}
-try{
-  let sv=localStorage.getItem("dw_save_v6");
-  if(sv){
-    let d=JSON.parse(sv);
-    if(d&&d.N&&d.S){
-      document.getElementById("cont-box").style.display="block";
-      document.getElementById("cont-info").innerText="Районов: "+d.N.filter(x=>x.o=="player").length+"/12 • Кэш: $"+Math.floor(d.S.c);
-      document.getElementById("btn-cont").onclick=()=>{
-        S=d.S;N=d.N;F.player={...F[S.fk],c:"#2ea043",fl:"rgba(46,160,67,.25)"};
-        document.getElementById("m-start").style.display="none";S.ok=true;beep(440,"triangle",0.15);buildSvg();acam();rnd();
-      };
-    }
-  }
-}catch(e){}
-document.getElementById("btn-rst").onclick=()=>{if(confirm("Сбросить прогресс и начать заново?")){localStorage.removeItem("dw_save_v6");location.reload()}};
-document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{
-  let k=b.dataset.f;S.fk=k;F.player={...F[k],c:"#2ea043",fl:"rgba(46,160,67,.25)"};
-  N.forEach(n=>{if(n.o==k)n.o="neutral"});document.getElementById("m-start").style.display="none";
-  S.ok=true;S.nw.unshift("«"+F.player.n+"» взяли Ботанику.");beep(440,"triangle",0.15);buildSvg();acam();rnd();
-});
-let cam={x:-160,y:-220,s:.75},vp=document.getElementById("vp"),wld=document.getElementById("wld"),dg=false,sx=0,sy=0;
+const pwr=u=>u.i+u.h*2.2+u.v*3.5,tot=u=>u.i+u.h+u.v;
+function bsvg(){let s=document.getElementById("svg"),ns=s.namespaceURI;s.innerHTML="";N.forEach(n=>{let p=document.createElementNS(ns,"polygon");p.setAttribute("points",n.p);p.id="pl-"+n.id;s.appendChild(p)});N.forEach(a=>a.l.forEach(b=>{if(a.id<b){let l=document.createElementNS(ns,"line");l.setAttribute("x1",a.x);l.setAttribute("y1",a.y);l.setAttribute("x2",N[b].x);l.setAttribute("y2",N[b].y);s.appendChild(l)}}))}
+try{let sv=localStorage.getItem("dw6");if(sv){let d=JSON.parse(sv);if(d&&d.N&&d.S){document.getElementById("cbox").style.display="block";document.getElementById("cinf").innerText="Районов: "+d.N.filter(x=>x.o=="player").length+"/12 • $"+Math.floor(d.S.c);document.getElementById("bcnt").onclick=()=>{S=d.S;N=d.N;F.player={...F[S.fk],c:"#2ea043",fl:"rgba(46,160,67,.25)"};document.getElementById("m-start").style.display="none";S.ok=1;bp(440,"triangle",0.15);bsvg();acam();rnd()}}}}catch(e){}
+document.getElementById("brst").onclick=()=>{if(confirm("Начать заново?")){localStorage.removeItem("dw6");location.reload()}};
+document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{let k=b.dataset.f;S.fk=k;F.player={...F[k],c:"#2ea043",fl:"rgba(46,160,67,.25)"};N.forEach(n=>{if(n.o==k)n.o="neutral"});document.getElementById("m-start").style.display="none";S.ok=1;S.nw.unshift("«"+F.player.n+"» взяли Ботанику.");bp(440,"triangle",0.15);bsvg();acam();rnd()});
+let cam={x:-160,y:-220,s:0.75},vp=document.getElementById("vp"),wld=document.getElementById("wld"),dg=0,sx=0,sy=0;
 function acam(){wld.style.transform="translate("+cam.x+"px,"+cam.y+"px) scale("+cam.s+")"}
-document.getElementById("zp").onclick=()=>{cam.s=Math.min(1.6,cam.s+.2);acam()};
-document.getElementById("zm").onclick=()=>{cam.s=Math.max(.42,cam.s-.2);acam()};
-document.getElementById("zr").onclick=()=>{cam={x:-160,y:-220,s:.75};acam()};
-vp.onpointerdown=e=>{if(e.target.closest(".nd"))return;dg=true;sx=e.clientX-cam.x;sy=e.clientY-cam.y};
+document.getElementById("zp").onclick=()=>{cam.s=Math.min(1.6,cam.s+0.2);acam()};
+document.getElementById("zm").onclick=()=>{cam.s=Math.max(0.42,cam.s-0.2);acam()};
+document.getElementById("zr").onclick=()=>{cam={x:-160,y:-220,s:0.75};acam()};
+vp.onpointerdown=e=>{if(e.target.closest(".nd"))return;dg=1;sx=e.clientX-cam.x;sy=e.clientY-cam.y};
 window.onpointermove=e=>{if(!dg)return;cam.x=e.clientX-sx;cam.y=e.clientY-sy;acam()};
-window.onpointerup=()=>{dg=false};
-document.getElementById("btn-shop").onclick=()=>{document.getElementById("m-shop").style.display="flex"};
-document.getElementById("cl-shop").onclick=()=>{document.getElementById("m-shop").style.display="none"};
-document.getElementById("b-pack").onclick=()=>{S.c+=1000;S.g+=50;S.f+=50;beep(600,"sine",0.2);document.getElementById("m-shop").style.display="none";rnd()};
-document.getElementById("b-frz").onclick=()=>{if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;beep(300,"sawtooth",0.3);lg("🚓 Копы перекрыли дороги!");document.getElementById("m-shop").style.display="none";rnd()}};
-document.getElementById("b-mrc").onclick=()=>{let c=N[S.sel];if(c.o=="player"&&S.o>=40){S.o-=40;c.u.h+=10;c.u.v+=3;beep(500,"square",0.2);lg("🚁 Подкрепление ЧВК в "+c.n);document.getElementById("m-shop").style.display="none";rnd()}};
-document.querySelectorAll("[data-t]").forEach(t=>t.onclick=()=>{S.tab=t.dataset.t;beep(650,"sine",0.04);rnd()});
+window.onpointerup=()=>{dg=0};
+document.getElementById("bshp").onclick=()=>{document.getElementById("m-shop").style.display="flex"};
+document.getElementById("cshp").onclick=()=>{document.getElementById("m-shop").style.display="none"};
+document.getElementById("bpck").onclick=()=>{S.c+=1000;S.g+=50;S.f+=50;bp(600,"sine",0.2);document.getElementById("m-shop").style.display="none";rnd()};
+document.getElementById("bfrz").onclick=()=>{if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;bp(300,"sawtooth",0.3);lg("🚓 Копы перекрыли дороги!");document.getElementById("m-shop").style.display="none";rnd()}};
+document.getElementById("bmrc").onclick=()=>{let c=N[S.sel];if(c.o=="player"&&S.o>=40){S.o-=40;c.u.h+=10;c.u.v+=3;bp(500,"square",0.2);lg("🚁 Подкрепление ЧВК в "+c.n);document.getElementById("m-shop").style.display="none";rnd()}};
+document.querySelectorAll("[data-t]").forEach(t=>t.onclick=()=>{S.tab=t.dataset.t;bp(650,"sine",0.04);rnd()});
 function rnd(){
   document.getElementById("rc").innerText=Math.floor(S.c);document.getElementById("rg").innerText=Math.floor(S.g);
   document.getElementById("rf").innerText=Math.floor(S.f);document.getElementById("ro").innerText=S.o;
@@ -177,8 +148,8 @@ function rnd(){
     d.className="nd"+(S.sel==n.id?" sel":"")+(S.atk&&cur&&cur.l.includes(n.id)?" trg":"");
     d.style.left=n.x+"px";d.style.top=n.y+"px";d.style.borderColor=f.c;
     let bi=(n.b.s?"🏭":"")+(n.b.a?"⛽":"")+(n.b.w?"🧱":"");
-    d.innerHTML='<div style="font-size:10px;font-weight:bold">'+n.n+'</div><div style="font-size:9px;color:#8b949e">'+(n.r=="c"?"💵":n.r=="g"?"🔫":"⛽")+" "+bi+'</div><div style="font-size:10px;font-weight:bold;margin-top:2px">'+ICO.inf+n.u.i+" "+ICO.hvy+n.u.h+" "+ICO.car+n.u.v+"</div>";
-    d.onclick=()=>{if(S.atk&&cur&&cur.l.includes(n.id)){go(cur.id,n.id);S.atk=false;rnd();return}S.sel=n.id;S.atk=false;S.tab="map";beep(600,"sine",0.04);rnd()};
+    d.innerHTML='<div style="font-size:10px;font-weight:bold">'+n.n+'</div><div style="font-size:9px;color:#8b949e">'+(n.r=="c"?"💵":n.r=="g"?"🔫":"⛽")+" "+bi+'</div><div style="font-size:10px;font-weight:bold;margin-top:2px">'+IC.i+n.u.i+" "+IC.h+n.u.h+" "+IC.v+n.u.v+"</div>";
+    d.onclick=()=>{if(S.atk&&cur&&cur.l.includes(n.id)){go(cur.id,n.id);S.atk=0;rnd();return}S.sel=n.id;S.atk=0;S.tab="map";bp(600,"sine",0.04);rnd()};
     wld.appendChild(d);
   });
   S.m.forEach(m=>{
@@ -193,261 +164,33 @@ function rnd(){
     if(c.o=="player"){
       let c1=Math.round(30*F.player.k),c2=Math.round(70*F.player.k);
       bx.innerHTML='<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold"><span>'+c.n+" (Сила: "+Math.round(pwr(c.u))+')</span><span style="color:'+f.c+'">'+f.n+'</span></div><div class="grd3">'+
-      '<button class="act" onclick="rec(\'i\','+c1+',0,0)" '+(S.c<c1?"disabled":"")+">"+ICO.inf+" +2 Шпана<br>$"+c1+"</button>"+
-      '<button class="act" onclick="rec(\'h\','+c2+',6,0)" '+(S.c<c2||S.g<6?"disabled":"")+">"+ICO.hvy+" +2 Штурм<br>$"+c2+" 6🔫</button>"+
-      '<button class="act" onclick="rec(\'v\',110,4,8)" '+(S.c<110||S.g<4||S.f<8?"disabled":"")+">"+ICO.car+" +1 Тачка<br>$110 4🔫 8⛽</button>"+
+      '<button class="act" onclick="rec(\'i\','+c1+',0,0)" '+(S.c<c1?"disabled":"")+">"+IC.i+" +2 Шпана<br>$"+c1+"</button>"+
+      '<button class="act" onclick="rec(\'h\','+c2+',6,0)" '+(S.c<c2||S.g<6?"disabled":"")+">"+IC.h+" +2 Штурм<br>$"+c2+" 6🔫</button>"+
+      '<button class="act" onclick="rec(\'v\',110,4,8)" '+(S.c<110||S.g<4||S.f<8?"disabled":"")+">"+IC.v+" +1 Тачка<br>$110 4🔫 8⛽</button>"+
       '<button class="act" onclick="bld(\'s\')" '+(c.b.s||S.c<150?"disabled":"")+">"+(c.b.s?"✅ Цех":"🏭 Цех $150")+"</button>"+
       '<button class="act" onclick="bld(\'a\')" '+(c.b.a||S.c<150?"disabled":"")+">"+(c.b.a?"✅ АЗС":"⛽ АЗС $150")+"</button>"+
       '<button class="act" onclick="bld(\'w\')" '+(c.b.w||S.c<120?"disabled":"")+">"+(c.b.w?"✅ Защита":"🧱 Защита $120")+"</button>"+
       '<button class="act atk" onclick="S.atk=!S.atk;rnd()" '+(tot(c.u)<2?"disabled":"")+">"+(S.atk?"❌ Нажми на соседний район":"⚔️ Отправить 50% отряда (Сила: "+Math.round(pwr(c.u)/2)+")")+"</button></div>";
-
-<div class="mod" id="m-shop"><div class="box">
-  <div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>⭐ ЧЕРНЫЙ РЫНОК</b><button id="cl-shop" style="background:none;border:none;color:#fff;font-size:16px">✕</button></div>
-  <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #30363d"><div><b>Общак «На старт»</b><br><small>+$1000, +50🔫, +50⛽</small></div><button class="btn-g" id="b-pack">Взять</button></div>
-  <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #30363d"><div><b>Подкуп полиции</b><br><small>Враги заморожены на 20с</small></div><button class="btn-g" id="b-frz">30 🪙</button></div>
-  <div style="display:flex;justify-content:space-between;padding:8px 0"><div><b>Автоколонна ЧВК</b><br><small>+10 штурмовиков и +3 тачки</small></div><button class="btn-g" id="b-mrc">40 🪙</button></div>
-</div></div>
-<script>
-const ICO={
-  inf:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="3"/><path d="M9 10h6l2 7h-2v5h-6v-5H7l2-7z"/></svg>',
-  hvy:'<svg class="ico" viewBox="0 0 24 24" fill="#f85149"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>',
-  car:'<svg class="ico" viewBox="0 0 24 24" fill="#ffa657"><path d="M5 11l1.5-4.5h11L19 11m-1.5 5a1.5 1.5 0 01-1.5-1.5 1.5 1.5 0 011.5-1.5 1.5 1.5 0 011.5 1.5 1.5 1.5 0 01-1.5 1.5m-11 0A1.5 1.5 0 015 14.5 1.5 1.5 0 016.5 13 1.5 1.5 0 018 14.5 1.5 1.5 0 016.5 16M18.92 6c-.2-.58-.76-1-1.42-1h-11c-.66 0-1.22.42-1.42 1L3 12v8a1 1 0 001 1h1a1 1 0 001-1v-1h12v1a1 1 0 001 1h1a1 1 0 001-1v-8l-2.08-6z"/></svg>'
-};
-let sndOn=true,actx=null;
-function beep(f,t,d){
-  if(!sndOn)return;
-  try{
-    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
-    let o=actx.createOscillator(),g=actx.createGain();
-    o.type=t;o.frequency.value=f;g.gain.setValueAtTime(0.08,actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d);
-    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);
-  }catch(e){}
-}
-document.getElementById("btn-snd").onclick=e=>{sndOn=!sndOn;e.target.innerText=sndOn?"🔊":"🔇";if(sndOn)beep(520,"sine",0.1)};
-
-const F={
-  player:{n:"Твоя банда",c:"#2ea043",fl:"rgba(46,160,67,.22)",a:1,d:1,k:1,s:1},
-  sport:{n:"Спортики",c:"#f85149",fl:"rgba(248,81,73,.22)",a:1.2,d:1,k:1,s:1},
-  shpana:{n:"Шпана",c:"#58a6ff",fl:"rgba(88,166,255,.22)",a:1,d:1,k:.75,s:1},
-  alko:{n:"Синяки",c:"#d29922",fl:"rgba(210,153,34,.22)",a:1,d:1.25,k:1,s:1},
-  torchi:{n:"Торчки",c:"#a371f7",fl:"rgba(163,113,247,.22)",a:1,d:1,k:1,s:1.35},
-  neutral:{n:"Нейтралы",c:"#6e7681",fl:"rgba(110,118,129,.12)",a:1,d:1,k:1,s:1}
-};
-let S={c:450,g:50,f:50,o:50,sel:0,atk:false,tab:"map",frz:0,m:[],nw:["Война за районы началась!"],ok:false,fk:"sport"};
-let N=[
-  {id:0,n:"Ботаника",x:520,y:620,o:"player",u:{i:10,h:2,v:1},r:"c",b:{s:0,a:0,w:0},l:[1,2,10],p:"420,540 620,530 660,710 400,710"},
-  {id:1,n:"Вокзал",x:470,y:470,o:"neutral",u:{i:6,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[0,2,3,4],p:"380,410 560,400 620,530 420,540"},
-  {id:2,n:"Центр",x:340,y:360,o:"neutral",u:{i:8,h:2,v:1},r:"c",b:{s:0,a:0,w:0},l:[0,1,3,5,6],p:"250,290 430,280 380,410 240,430"},
-  {id:3,n:"Рынок",x:580,y:330,o:"neutral",u:{i:7,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[1,2,4,8],p:"430,280 680,260 700,400 560,400"},
-  {id:4,n:"Промзона",x:750,y:480,o:"neutral",u:{i:6,h:1,v:1},r:"f",b:{s:0,a:0,w:0},l:[1,3,10],p:"620,530 700,400 860,420 840,590"},
-  {id:5,n:"Телецентр",x:200,y:520,o:"neutral",u:{i:6,h:1,v:0},r:"c",b:{s:0,a:0,w:0},l:[2,6,11],p:"100,440 240,430 320,610 110,600"},
-  {id:6,n:"Буюканы",x:160,y:310,o:"sport",u:{i:8,h:3,v:1},r:"g",b:{s:0,a:0,w:0},l:[2,5,7,11],p:"70,220 250,220 250,290 100,440"},
-  {id:7,n:"Скулянка",x:230,y:160,o:"neutral",u:{i:5,h:1,v:0},r:"f",b:{s:0,a:0,w:0},l:[6,8],p:"120,80 350,80 360,220 250,220"},
-  {id:8,n:"Рышкановка",x:470,y:170,o:"shpana",u:{i:11,h:2,v:1},r:"c",b:{s:0,a:0,w:0},l:[2,3,7,9],p:"360,80 590,80 580,260 430,280"},
-  {id:9,n:"Чеканы",x:730,y:170,o:"alko",u:{i:9,h:3,v:1},r:"f",b:{s:0,a:0,w:0},l:[3,8],p:"590,80 860,90 850,260 680,260"},
-  {id:10,n:"Аэропорт",x:760,y:660,o:"torchi",u:{i:8,h:2,v:2},r:"f",b:{s:0,a:0,w:0},l:[0,4],p:"660,590 860,590 870,730 660,710"},
-  {id:11,n:"Дурлешты",x:90,y:470,o:"neutral",u:{i:5,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[5,6],p:"20,380 100,440 110,600 20,580"}
-];
-function pwr(u){return u.i*1 + u.h*2.2 + u.v*3.5}
-function tot(u){return u.i + u.h + u.v}
-
-function buildSvg(){
-  let svg=document.getElementById("svg"),ns=svg.namespaceURI;svg.innerHTML="";
-  N.forEach(n=>{let p=document.createElementNS(ns,"polygon");p.setAttribute("points",n.p);p.id="pl-"+n.id;svg.appendChild(p)});
-  N.forEach(a=>a.l.forEach(b=>{if(a.id<b){let l=document.createElementNS(ns,"line");l.setAttribute("x1",a.x);l.setAttribute("y1",a.y);l.setAttribute("x2",N[b].x);l.setAttribute("y2",N[b].y);svg.appendChild(l)}}));
-}
-
-try{
-  let sv=localStorage.getItem("dw_save_v6");
-  if(sv){
-    let d=JSON.parse(sv);
-    if(d&&d.N&&d.S){
-      document.getElementById("cont-box").style.display="block";
-      let owned=d.N.filter(x=>x.o=="player").length;
-      document.getElementById("cont-info").innerText="Районов: "+owned+"/12 • Кэш: $"+Math.floor(d.S.c);
-      document.getElementById("btn-cont").onclick=()=>{
-        S=d.S;N=d.N;F.player={...F[S.fk],c:"#2ea043",fl:"rgba(46,160,67,.25)"};
-        document.getElementById("m-start").style.display="none";S.ok=true;beep(440,"triangle",0.15);buildSvg();acam();rnd();
-      };
-    }
-  }
-}catch(e){}
-
-document.getElementById("btn-rst").onclick=()=>{if(confirm("Сбросить прогресс и начать новую войну?")){localStorage.removeItem("dw_save_v6");location.reload()}};
-
-document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{
-  let k=b.dataset.f;S.fk=k;
-  F.player={...F[k],c:"#2ea043",fl:"rgba(46,160,67,.25)"};
-  N.forEach(n=>{if(n.o==k)n.o="neutral"});
-  document.getElementById("m-start").style.display="none";
-  S.ok=true;S.nw.unshift("«"+F.player.n+"» взяли Ботанику.");
-  beep(440,"triangle",0.15);buildSvg();acam();rnd();
-});
-
-let cam={x:-160,y:-220,s:.75},vp=document.getElementById("vp"),wld=document.getElementById("wld"),dg=false,sx=0,sy=0;
-function acam(){wld.style.transform="translate("+cam.x+"px,"+cam.y+"px) scale("+cam.s+")"}
-document.getElementById("zp").onclick=()=>{cam.s=Math.min(1.6,cam.s+.2);acam()};
-document.getElementById("zm").onclick=()=>{cam.s=Math.max(.42,cam.s-.2);acam()};
-document.getElementById("zr").onclick=()=>{cam={x:-160,y:-220,s:.75};acam()};
-vp.onpointerdown=e=>{if(e.target.closest(".nd"))return;dg=true;sx=e.clientX-cam.x;sy=e.clientY-cam.y};
-window.onpointermove=e=>{if(!dg)return;cam.x=e.clientX-sx;cam.y=e.clientY-sy;acam()};
-window.onpointerup=()=>{dg=false};
-document.getElementById("btn-shop").onclick=()=>{document.getElementById("m-shop").style.display="flex"};
-document.getElementById("cl-shop").onclick=()=>{document.getElementById("m-shop").style.display="none"};
-document.getElementById("b-pack").onclick=()=>{S.c+=1000;S.g+=50;S.f+=50;beep(600,"sine",0.2);document.getElementById("m-shop").style.display="none";rnd()};
-document.getElementById("b-frz").onclick=()=>{if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;beep(300,"sawtooth",0.3);lg("🚓 Копы перекрыли дороги!");document.getElementById("m-shop").style.display="none";rnd()}};
-document.getElementById("b-mrc").onclick=()=>{let c=N[S.sel];if(c.o=="player"&&S.o>=40){S.o-=40;c.u.h+=10;c.u.v+=3;beep(500,"square",0.2);lg("🚁 Подкрепление ЧВК в "+c.n);document.getElementById("m-shop").style.display="none";rnd()}};
-document.querySelectorAll("[data-t]").forEach(t=>t.onclick=()=>{S.tab=t.dataset.t;beep(650,"sine",0.04);rnd()});
-
-function rnd(){
-  document.getElementById("rc").innerText=Math.floor(S.c);document.getElementById("rg").innerText=Math.floor(S.g);
-  document.getElementById("rf").innerText=Math.floor(S.f);document.getElementById("ro").innerText=S.o;
-  document.querySelectorAll(".nd,.mrc").forEach(e=>e.remove());
-  let cur=N[S.sel];
-  N.forEach(n=>{
-    let f=F[n.o],pl=document.getElementById("pl-"+n.id);if(pl){pl.style.fill=f.fl;pl.style.stroke=f.c}
-    let d=document.createElement("div");
-    d.className="nd"+(S.sel==n.id?" sel":"")+(S.atk&&cur&&cur.l.includes(n.id)?" trg":"");
-    d.style.left=n.x+"px";d.style.top=n.y+"px";d.style.borderColor=f.c;
-    let bi=(n.b.s?"🏭":"")+(n.b.a?"⛽":"")+(n.b.w?"🧱":"");
-    d.innerHTML='<div style="font-size:10px;font-weight:bold">'+n.n+'</div><div style="font-size:9px;color:#8b949e">'+(n.r=="c"?"💵":n.r=="g"?"🔫":"⛽")+" "+bi+'</div><div style="font-size:10px;font-weight:bold;margin-top:2px">'+ICO.inf+n.u.i+" "+ICO.hvy+n.u.h+" "+ICO.car+n.u.v+"</div>";
-    d.onclick=()=>{
-      if(S.atk&&cur&&cur.l.includes(n.id)){go(cur.id,n.id);S.atk=false;rnd();return}
-      S.sel=n.id;S.atk=false;S.tab="map";beep(600,"sine",0.04);rnd();
-    };
-    wld.appendChild(d);
-  });
-  S.m.forEach(m=>{
-    let a=N[m.f],b=N[m.t],d=document.createElement("div");d.className="mrc";
-    d.style.left=(a.x+(b.x-a.x)*m.p)+"px";d.style.top=(a.y+(b.y-a.y)*m.p)+"px";d.style.borderColor=F[m.o].c;
-    d.innerText=(m.u.v>0?"🚘 ":"🥷 ")+tot(m.u)+" ("+Math.ceil(m.tl)+"с)";wld.appendChild(d);
-  });
-  document.querySelectorAll(".tab").forEach(e=>e.classList.remove("act"));document.querySelector('[data-t="'+S.tab+'"]').classList.add("act");
-  let bx=document.getElementById("tc"),c=N[S.sel];
-  if(S.tab=="map"){
-    let f=F[c.o];
-    if(c.o=="player"){
-      let c1=Math.round(30*F.player.k),c2=Math.round(70*F.player.k);
-      bx.innerHTML='<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold"><span>'+c.n+" (Сила: "+Math.round(pwr(c.u))+')</span><span style="color:'+f.c+'">'+f.n+"</span></div>"+
-      '<div class="grd3">'+
-      '<button class="act" onclick="rec(\'i\','+c1+',0,0)" '+(S.c<c1?"disabled":"")+">"+ICO.inf+" +2 Шпана<br>$"+c1+"</button>"+
-      '<button class="act" onclick="rec(\'h\','+c2+',6,0)" '+(S.c<c2||S.g<6?"disabled":"")+">"+ICO.hvy+" +2 Штурм<br>$"+c2+" 6🔫</button>"+
-      '<button class="act" onclick="rec(\'v\',110,4,8)" '+(S.c<110||S.g<4||S.f<8?"disabled":"")+">"+ICO.car+" +1 Тачка<br>$110 4🔫 8⛽</button>"+
-      '<button class="act" onclick="bld(\'s\')" '+(c.b.s||S.c<150?"disabled":"")+">"+(c.b.s?"✅ Цех":"🏭 Цех $150")+"</button>"+
-      '<button class="act" onclick="bld(\'a\')" '+(c.b.a||S.c<150?"disabled":"")+">"+(c.b.a?"✅ АЗС":"⛽ АЗС $150")+"</button>"+
-      '<button class="act" onclick="bld(\'w\')" '+(c.b.w||S.c<120?"disabled":"")+">"+(c.b.w?"✅ Защита":"🧱 Защита $120")+"</button>"+
-      '<button class="act atk" onclick="S.atk=!S.atk;rnd()" '+(tot(c.u)<2?"disabled":"")+">"+(S.atk?"❌ Нажми на соседний район":"⚔️ Отправить 50% отряда (Сила: "+Math.round(pwr(c.u)/2)+")")+"</button></div>";
-    } else {
-      bx.innerHTML = '<div style="font-size:13px;font-weight:bold">' + c.n + ' — <span style="color:' + f.c + '">' + f.n + '</span> (Сила: ' + Math.round(pwr(c.u)) + ')</div><div style="font-size:11px;color:#8b949e;margin-top:6px">Выбери свой соседний зеленый район для атаки.</div>';
-    }
-  } else if (S.tab == "mkt") {
-    bx.innerHTML = '<div style="font-size:12px;font-weight:bold">Черный рынок</div><div class="grd2">' +
-      '<button class="act" onclick="if(S.g>=20){S.g-=20;S.c+=120;beep(550,\'sine\',0.08);rnd()}" ' + (S.g<20?"disabled":"") + '>Продать 20🔫 → +$120</button>' +
-      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.g+=20;beep(550,\'sine\',0.08);rnd()}" ' + (S.c<140?"disabled":"") + '>Купить 20🔫 → -$140</button>' +
-      '<button class="act" onclick="if(S.f>=20){S.f-=20;S.c+=120;beep(550,\'sine\',0.08);rnd()}" ' + (S.f<20?"disabled":"") + '>Продать 20⛽ → +$120</button>' +
-      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.f+=20;beep(550,\'sine\',0.08);rnd()}" ' + (S.c<140?"disabled":"") + '>Купить 20⛽ → -$140</button></div>';
-  } else if (S.tab == "nws") {
-    bx.innerHTML = '<div style="font-size:12px;font-weight:bold">📰 Криминальная хроника</div><div style="font-size:11px;color:#c9d1d9;max-height:90px;overflow-y:auto;margin-top:4px">' + S.nw.slice(0,5).map(x=>"• "+x).join("<br>") + '</div>';
-  } else {
-    bx.innerHTML = '<div style="font-size:12px;font-weight:bold;margin-bottom:4px">Группировки города</div><div style="font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px">' + ["player","sport","shpana","alko","torchi"].map(k=>'<div>● ' + F[k].n + ': ' + N.filter(x=>x.o==k).length + '</div>').join("") + '</div>';
+    }else bx.innerHTML='<div style="font-size:13px;font-weight:bold">'+c.n+' — <span style="color:'+f.c+'">'+f.n+"</span> (Сила: "+Math.round(pwr(c.u))+')</div><div style="font-size:11px;color:#8b949e;margin-top:6px">Выбери свой соседний зеленый район для атаки.</div>';
+  }else if(S.tab=="mkt"){
+    bx.innerHTML='<div style="font-size:12px;font-weight:bold">Черный рынок</div><div class="grd2">'+
+      '<button class="act" onclick="if(S.g>=20){S.g-=20;S.c+=120;bp(550,\'sine\',0.08);rnd()}" '+(S.g<20?"disabled":"")+">Продать 20🔫 → +$120</button>"+
+      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.g+=20;bp(550,\'sine\',0.08);rnd()}" '+(S.c<140?"disabled":"")+">Купить 20🔫 → -$140</button>"+
+      '<button class="act" onclick="if(S.f>=20){S.f-=20;S.c+=120;bp(550,\'sine\',0.08);rnd()}" '+(S.f<20?"disabled":"")+">Продать 20⛽ → +$120</button>"+
+      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.f+=20;bp(550,\'sine\',0.08);rnd()}" '+(S.c<140?"disabled":"")+">Купить 20⛽ → -$140</button></div>';
+  }else if(S.tab=="nws"){
+    bx.innerHTML='<div style="font-size:12px;font-weight:bold">📰 Криминальная хроника</div><div style="font-size:11px;color:#c9d1d9;max-height:90px;overflow-y:auto;margin-top:4px">'+S.nw.slice(0,5).map(x=>"• "+x).join("<br>")+"</div>";
+  }else{
+    bx.innerHTML='<div style="font-size:12px;font-weight:bold;margin-bottom:4px">Группировки города</div><div style="font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px">'+["player","sport","shpana","alko","torchi"].map(k=>"<div>● "+F[k].n+": "+N.filter(x=>x.o==k).length+"</div>").join("")+"</div>";
   }
 }
-function rec(tp, cc, cg, cf) {
-  let c = N[S.sel];
-  if (S.c >= cc && S.g >= cg && S.f >= cf) {
-    S.c -= cc; S.g -= cg; S.f -= cf;
-    c.u[tp] += (tp == "v" ? 1 : 2);
-    beep(480, "triangle", 0.08);
-    lg("Пополнение в " + c.n);
-    rnd();
-  }
-}
-function bld(t) {
-  let c = N[S.sel], p = t == "w" ? 120 : 150;
-  if (S.c >= p && !c.b[t]) {
-    S.c -= p; c.b[t] = 1;
-    beep(360, "square", 0.12);
-    lg("Объект построен в " + c.n);
-    S.nw.unshift("В районе " + c.n + " запущен новый объект.");
-    rnd();
-  }
-}
-function go(f, t) {
-  let a = N[f], si = Math.floor(a.u.i/2), sh = Math.floor(a.u.h/2), sv = Math.floor(a.u.v/2);
-  if (si + sh + sv < 1) return;
-  if (a.o == "player" && sv > 0) { if (S.f >= sv * 2) S.f -= sv * 2; else sv = 0; }
-  if (si + sh + sv < 1) return;
-  a.u.i -= si; a.u.h -= sh; a.u.v -= sv;
-  let spd = (F[a.o].s || 1) * (sv > 0 ? 1.35 : 1);
-  let d = Math.max(2.5, Math.round(7 / spd));
-  S.m.push({o:a.o, f:f, t:t, u:{i:si, h:sh, v:sv}, tt:d, tl:d, p:0});
-  if (a.o == "player") beep(280, "sawtooth", 0.15);
-  lg("Отряд вышел на " + N[t].n);
-}
-function lg(s) { document.getElementById("log").innerText = s; }
-setInterval(() => {
-  if (!S.ok) return;
-  N.forEach(n => {
-    if (n.o == "player") {
-      S.c += 18 + (n.r == "c" ? 22 : 0);
-      S.g += (n.r == "g" ? 4 : 1) + (n.b.s ? 6 : 0);
-      S.f += (n.r == "f" ? 4 : 1) + (n.b.a ? 6 : 0);
-    } else if (n.o != "neutral") {
-      n.u.i++;
-      if (Math.random() < 0.4) n.u.h++;
-      if (Math.random() < 0.2) n.u.v++;
-    }
-  });
-  try { localStorage.setItem("dw_save_v6", JSON.stringify({S:S, N:N})); } catch(e) {}
-  rnd();
-}, 5000);
-setInterval(() => {
-  if (!S.ok || Date.now() < S.frz) return;
-  let b = N.filter(x => x.o != "player" && x.o != "neutral" && tot(x.u) >= 7);
-  if (!b.length) return;
-  let a = b[Math.floor(Math.random() * b.length)];
-  let trgs = a.l.map(i => N[i]).filter(x => x.o != a.o).sort((x, y) => pwr(x.u) - pwr(y.u));
-  if (trgs.length) {
-    if (trgs[0].o == "player") beep(220, "sawtooth", 0.25);
-    go(a.id, trgs[0].id);
-  }
-}, 7500);
-setInterval(() => {
-  if (!S.ok || !S.m.length) return;
-  for (let i = S.m.length - 1; i >= 0; i--) {
-    let m = S.m[i];
-    m.tl -= 0.25;
-    m.p = 1 - m.tl / m.tt;
-    if (m.tl <= 0) {
-      let t = N[m.t];
-      if (t.o == m.o) {
-        t.u.i += m.u.i; t.u.h += m.u.h; t.u.v += m.u.v;
-      } else {
-        let df = F[t.o].d * (t.b.w ? 1.35 : 1);
-        let ap = pwr(m.u) * F[m.o].a * (0.9 + Math.random() * 0.25);
-        let dp = pwr(t.u) * df * (0.95 + Math.random() * 0.25);
-        if (ap > dp) {
-          let ratio = Math.max(0.25, 1 - (dp / ap) * 0.7);
-          t.o = m.o;
-          t.u = {i:Math.max(1, Math.round(m.u.i * ratio)), h:Math.round(m.u.h * ratio), v:Math.round(m.u.v * ratio)};
-          S.nw.unshift("«" + F[m.o].n + "» захватили " + t.n + "!");
-          if (m.o == "player") {
-            S.o += 10;
-            beep(620, "triangle", 0.25);
-            lg("🔥 Захвачен " + t.n + "! (+10 🪙)");
-          }
-        } else {
-          let ratio = Math.max(0.2, 1 - (ap / dp) * 0.6);
-          t.u = {i:Math.max(1, Math.round(t.u.i * ratio)), h:Math.round(t.u.h * ratio), v:Math.round(t.u.v * ratio)};
-        }
-      }
-      S.m.splice(i, 1);
-      if (N.every(x => x.o == "player")) alert("🏆 ВЕСЬ ГОРОД ТВОЙ!");
-    }
-  }
-  rnd();
-}, 250);
+function rec(tp,cc,cg,cf){let c=N[S.sel];if(S.c>=cc&&S.g>=cg&&S.f>=cf){S.c-=cc;S.g-=cg;S.f-=cf;c.u[tp]+=(tp=="v"?1:2);bp(480,"triangle",0.08);lg("Пополнение в "+c.n);rnd()}}
+function bld(t){let c=N[S.sel],p=t=="w"?120:150;if(S.c>=p&&!c.b[t]){S.c-=p;c.b[t]=1;bp(360,"square",0.12);lg("Объект построен в "+c.n);S.nw.unshift("В районе "+c.n+" запущен новый объект.");rnd()}}
+function go(f,t){let a=N[f],si=Math.floor(a.u.i/2),sh=Math.floor(a.u.h/2),sv=Math.floor(a.u.v/2);if(si+sh+sv<1)return;if(a.o=="player"&&sv>0){if(S.f>=sv*2)S.f-=sv*2;else sv=0}if(si+sh+sv<1)return;a.u.i-=si;a.u.h-=sh;a.u.v-=sv;let spd=(F[a.o].s||1)*(sv>0?1.35:1),d=Math.max(2.5,Math.round(7/spd));S.m.push({o:a.o,f,t,u:{i:si,h:sh,v:sv},tt:d,tl:d,p:0});if(a.o=="player")bp(280,"sawtooth",0.15);lg("Отряд вышел на "+N[t].n)}
+function lg(s){document.getElementById("log").innerText=s}
+setInterval(()=>{if(!S.ok)return;N.forEach(n=>{if(n.o=="player"){S.c+=18+(n.r=="c"?22:0);S.g+=(n.r=="g"?4:1)+(n.b.s?6:0);S.f+=(n.r=="f"?4:1)+(n.b.a?6:0)}else if(n.o!="neutral"){n.u.i++;if(Math.random()<0.4)n.u.h++;if(Math.random()<0.2)n.u.v++}});try{localStorage.setItem("dw6",JSON.stringify({S,N}))}catch(e){}rnd()},5000);
+setInterval(()=>{if(!S.ok||Date.now()<S.frz)return;let b=N.filter(x=>x.o!="player"&&x.o!="neutral"&&tot(x.u)>=7);if(!b.length)return;let a=b[Math.floor(Math.random()*b.length)],tr=a.l.map(i=>N[i]).filter(x=>x.o!=a.o).sort((x,y)=>pwr(x.u)-pwr(y.u));if(tr.length){if(tr[0].o=="player")bp(220,"sawtooth",0.25);go(a.id,tr[0].id)}},7500);
+setInterval(()=>{if(!S.ok||!S.m.length)return;for(let i=S.m.length-1;i>=0;i--){let m=S.m[i];m.tl-=0.25;m.p=1-m.tl/m.tt;if(m.tl<=0){let t=N[m.t];if(t.o==m.o){t.u.i+=m.u.i;t.u.h+=m.u.h;t.u.v+=m.u.v}else{let df=F[t.o].d*(t.b.w?1.35:1),ap=pwr(m.u)*F[m.o].a*(0.9+Math.random()*0.25),dp=pwr(t.u)*df*(0.95+Math.random()*0.25);if(ap>dp){let r=Math.max(0.25,1-(dp/ap)*0.7);t.o=m.o;t.u={i:Math.max(1,Math.round(m.u.i*r)),h:Math.round(m.u.h*r),v:Math.round(m.u.v*r)};S.nw.unshift("«"+F[m.o].n+"» захватили "+t.n+"!");if(m.o=="player"){S.o+=10;bp(620,"triangle",0.25);lg("🔥 Захвачен "+t.n+"! (+10 🪙)")}}else{let r=Math.max(0.2,1-(ap/dp)*0.6);t.u={i:Math.max(1,Math.round(t.u.i*r)),h:Math.round(t.u.h*r),v:Math.round(t.u.v*r)}}}S.m.splice(i,1);if(N.every(x=>x.o=="player"))alert("🏆 ВЕСЬ ГОРОД ТВОЙ!")}}rnd()},250);
 </script>
 </body>
 </html>
