@@ -177,33 +177,40 @@ function rnd(){
     d.style.left=(a.x+(b.x-a.x)*m.p)+"px";d.style.top=(a.y+(b.y-a.y)*m.p)+"px";d.style.borderColor=F[m.o].c;
     d.innerText=(m.u.v>0?"🚘 ":"🥷 ")+tot(m.u)+" ("+Math.ceil(m.tl)+"с)";wld.appendChild(d);
   });
-  document.querySelectorAll(".tab").forEach(e=>e.classList.remove("act"));document.querySelector('[data-t="'+S.tab+'"]').classList.add("act");
-  let bx=document.getElementById("tc"),c=N[S.sel];
-  if(S.tab=="map"){
-    let f=F[c.o];
-    if(c.o=="player"){
-      let c1=Math.round(30*F.player.k),c2=Math.round(70*F.player.k);
-      bx.innerHTML='<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold"><span>'+c.n+" (Сила: "+Math.round(pwr(c.u))+')</span><span style="color:'+f.c+'">'+f.n+'</span></div><div class="grd3">'+
-      '<button class="act" onclick="rec(\'i\','+c1+',0,0)" '+(S.c<c1?"disabled":"")+">"+IC.i+" +2 Шпана<br>$"+c1+"</button>"+
-      '<button class="act" onclick="rec(\'h\','+c2+',6,0)" '+(S.c<c2||S.g<6?"disabled":"")+">"+IC.h+" +2 Штурм<br>$"+c2+" 6🔫</button>"+
-      '<button class="act" onclick="rec(\'v\',110,4,8)" '+(S.c<110||S.g<4||S.f<8?"disabled":"")+">"+IC.v+" +1 Тачка<br>$110 4🔫 8⛽</button>"+
-      '<button class="act" onclick="bld(\'s\')" '+(c.b.s||S.c<150?"disabled":"")+">"+(c.b.s?"✅ Цех":"🏭 Цех $150")+"</button>"+
-      '<button class="act" onclick="bld(\'a\')" '+(c.b.a||S.c<150?"disabled":"")+">"+(c.b.a?"✅ АЗС":"⛽ АЗС $150")+"</button>"+
-      '<button class="act" onclick="bld(\'w\')" '+(c.b.w||S.c<120?"disabled":"")+">"+(c.b.w?"✅ Защита":"🧱 Защита $120")+"</button>"+
-      '<button class="act atk" onclick="S.atk=!S.atk;rnd()" '+(tot(c.u)<2?"disabled":"")+">"+(S.atk?"❌ Нажми на соседний район":"⚔️ Отправить 50% отряда (Сила: "+Math.round(pwr(c.u)/2)+")")+"</button></div>";
-    }else bx.innerHTML='<div style="font-size:13px;font-weight:bold">'+c.n+' — <span style="color:'+f.c+'">'+f.n+"</span> (Сила: "+Math.round(pwr(c.u))+')</div><div style="font-size:11px;color:#8b949e;margin-top:6px">Выбери свой соседний зеленый район для атаки.</div>';
-  }else if(S.tab=="mkt"){
-    bx.innerHTML='<div style="font-size:12px;font-weight:bold">Черный рынок</div><div class="grd2">'+
-      '<button class="act" onclick="if(S.g>=20){S.g-=20;S.c+=120;bp(550,\'sine\',0.08);rnd()}" '+(S.g<20?"disabled":"")+">Продать 20🔫 → +$120</button>"+
-      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.g+=20;bp(550,\'sine\',0.08);rnd()}" '+(S.c<140?"disabled":"")+">Купить 20🔫 → -$140</button>"+
-      '<button class="act" onclick="if(S.f>=20){S.f-=20;S.c+=120;bp(550,\'sine\',0.08);rnd()}" '+(S.f<20?"disabled":"")+">Продать 20⛽ → +$120</button>"+
-      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.f+=20;bp(550,\'sine\',0.08);rnd()}" '+(S.c<140?"disabled":"")+">Купить 20⛽ → -$140</button></div>';
-  }else if(S.tab=="nws"){
-    bx.innerHTML='<div style="font-size:12px;font-weight:bold">📰 Криминальная хроника</div><div style="font-size:11px;color:#c9d1d9;max-height:90px;overflow-y:auto;margin-top:4px">'+S.nw.slice(0,5).map(x=>"• "+x).join("<br>")+"</div>";
-  }else{
-    bx.innerHTML='<div style="font-size:12px;font-weight:bold;margin-bottom:4px">Группировки города</div><div style="font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px">'+["player","sport","shpana","alko","torchi"].map(k=>"<div>● "+F[k].n+": "+N.filter(x=>x.o==k).length+"</div>").join("")+"</div>";
+    document.querySelectorAll(".tab").forEach(e => e.classList.remove("act"));
+  document.querySelector('[data-t="' + S.tab + '"]').classList.add("act");
+  let bx = document.getElementById("tc"), c = N[S.sel];
+  if (S.tab == "map") {
+    let f = F[c.o];
+    if (c.o == "player") {
+      let c1 = Math.round(30 * F.player.k), c2 = Math.round(70 * F.player.k);
+      bx.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold"><span>' + c.n + ' (Сила: ' + Math.round(pwr(c.u)) + ')</span><span style="color:' + f.c + '">' + f.n + '</span></div>' +
+      '<div class="grd3">' +
+      '<button class="act" onclick="rec(\'i\',' + c1 + ',0,0)" ' + (S.c < c1 ? "disabled" : "") + '>' + IC.i + ' +2 Шпана<br>$' + c1 + '</button>' +
+      '<button class="act" onclick="rec(\'h\',' + c2 + ',6,0)" ' + (S.c < c2 || S.g < 6 ? "disabled" : "") + '>' + IC.h + ' +2 Штурм<br>$' + c2 + ' 6🔫</button>' +
+      '<button class="act" onclick="rec(\'v\',110,4,8)" ' + (S.c < 110 || S.g < 4 || S.f < 8 ? "disabled" : "") + '>' + IC.v + ' +1 Тачка<br>$110 4🔫 8⛽</button>' +
+      '<button class="act" onclick="bld(\'s\')" ' + (c.b.s || S.c < 150 ? "disabled" : "") + '>' + (c.b.s ? '✅ Цех' : '🏭 Цех $150') + '</button>' +
+      '<button class="act" onclick="bld(\'a\')" ' + (c.b.a || S.c < 150 ? "disabled" : "") + '>' + (c.b.a ? '✅ АЗС' : '⛽ АЗС $150') + '</button>' +
+      '<button class="act" onclick="bld(\'w\')" ' + (c.b.w || S.c < 120 ? "disabled" : "") + '>' + (c.b.w ? '✅ Защита' : '🧱 Защита $120') + '</button>' +
+      '<button class="act atk" onclick="S.atk=!S.atk;rnd()" ' + (tot(c.u) < 2 ? "disabled" : "") + '>' + (S.atk ? '❌ Нажми на соседний район' : '⚔️ Отправить 50% отряда (Сила: ' + Math.round(pwr(c.u) / 2) + ')') + '</button>' +
+      '</div>';
+    } else {
+      bx.innerHTML = '<div style="font-size:13px;font-weight:bold">' + c.n + ' — <span style="color:' + f.c + '">' + f.n + '</span> (Сила: ' + Math.round(pwr(c.u)) + ')</div><div style="font-size:11px;color:#8b949e;margin-top:6px">Выбери свой соседний зеленый район для атаки.</div>';
+    }
+  } else if (S.tab == "mkt") {
+    bx.innerHTML = '<div style="font-size:12px;font-weight:bold">Черный рынок</div><div class="grd2">' +
+      '<button class="act" onclick="if(S.g>=20){S.g-=20;S.c+=120;bp(550,\'sine\',0.08);rnd()}" ' + (S.g < 20 ? "disabled" : "") + '>Продать 20🔫 → +$120</button>' +
+      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.g+=20;bp(550,\'sine\',0.08);rnd()}" ' + (S.c < 140 ? "disabled" : "") + '>Купить 20🔫 → -$140</button>' +
+      '<button class="act" onclick="if(S.f>=20){S.f-=20;S.c+=120;bp(550,\'sine\',0.08);rnd()}" ' + (S.f < 20 ? "disabled" : "") + '>Продать 20⛽ → +$120</button>' +
+      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.f+=20;bp(550,\'sine\',0.08);rnd()}" ' + (S.c < 140 ? "disabled" : "") + '>Купить 20⛽ → -$140</button>' +
+      '</div>';
+  } else if (S.tab == "nws") {
+    bx.innerHTML = '<div style="font-size:12px;font-weight:bold">📰 Криминальная хроника</div><div style="font-size:11px;color:#c9d1d9;max-height:90px;overflow-y:auto;margin-top:4px">' + S.nw.slice(0, 5).map(x => "• " + x).join("<br>") + '</div>';
+  } else {
+    bx.innerHTML = '<div style="font-size:12px;font-weight:bold;margin-bottom:4px">Группировки города</div><div style="font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px">' + ["player", "sport", "shpana", "alko", "torchi"].map(k => '<div>● ' + F[k].n + ': ' + N.filter(x => x.o == k).length + '</div>').join("") + '</div>';
   }
 }
+
 function rec(tp, cc, cg, cf) {
   let c = N[S.sel];
   if (S.c >= cc && S.g >= cg && S.f >= cf) {
