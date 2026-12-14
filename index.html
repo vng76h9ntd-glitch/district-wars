@@ -34,7 +34,6 @@ button:disabled{opacity:.4;pointer-events:none}
 .mod{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;justify-content:center;align-items:center;padding:16px}
 .box{background:var(--pnl);border:1px solid var(--brd);border-radius:12px;padding:16px;width:100%;max-width:340px}
 .fc{border:1px solid var(--brd);border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer}
-.fc:active{background:#21262d;border-color:var(--acc)}
 .log{font-size:11px;color:var(--acc);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
@@ -50,11 +49,7 @@ button:disabled{opacity:.4;pointer-events:none}
 </div>
 <div class="vp" id="vp">
   <div class="wld" id="wld"><svg id="svg" viewBox="0 0 900 750"></svg></div>
-  <div class="zbox">
-    <button class="zbtn" onclick="zb(0.2)">+</button>
-    <button class="zbtn" onclick="zb(-0.2)">−</button>
-    <button class="zbtn" style="font-size:13px" onclick="rcam()">⌖</button>
-  </div>
+  <div class="zbox"><button class="zbtn" onclick="zb(0.2)">+</button><button class="zbtn" onclick="zb(-0.2)">−</button><button class="zbtn" style="font-size:13px" onclick="rcam()">⌖</button></div>
 </div>
 <div class="bot">
   <div id="tc"></div>
@@ -66,41 +61,34 @@ button:disabled{opacity:.4;pointer-events:none}
     <div class="tab" id="t-dip" onclick="st('dip')">🤝 Банды</div>
   </div>
 </div>
-<div class="mod" id="m-start" style="display:flex">
-  <div class="box">
-    <h3 style="margin:0 0 6px">Выбери группировку</h3>
-    <div id="tgu" style="font-size:12px;color:var(--acc);margin-bottom:10px"></div>
-    <div class="fc" onclick="sg('sport')"><b>🥊 Спортики</b><br><small style="color:#8b949e">+20% к силе атаки</small></div>
-    <div class="fc" onclick="sg('shpana')"><b>🧢 Шпана</b><br><small style="color:#8b949e">-25% цена найма бойцов</small></div>
-    <div class="fc" onclick="sg('alko')"><b>🍺 Синяки</b><br><small style="color:#8b949e">+25% к защите районов</small></div>
-    <div class="fc" onclick="sg('torchi')"><b>💊 Торчки</b><br><small style="color:#8b949e">+35% скорость отрядов</small></div>
-  </div>
-</div>
-<div class="mod" id="m-shop">
-  <div class="box">
-    <div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>⭐ ЧЕРНЫЙ РЫНОК</b><span onclick="cm()" style="cursor:pointer;padding:0 6px">✕</span></div>
-    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--brd)"><div><b>Общак</b><br><small>+$1000, +50🔫, +50⛽</small></div><button class="btn-g" onclick="S.c+=1000;S.g+=50;S.f+=50;cm();rnd()">Взять</button></div>
-    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--brd)"><div><b>Подкуп копов</b><br><small>Враги стоят 20с</small></div><button class="btn-g" onclick="if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;lg('🚓 Копы перекрыли дороги!');cm();rnd()}">30 🪙</button></div>
-    <div style="display:flex;justify-content:space-between;padding:8px 0"><div><b>Высадка ЧВК</b><br><small>+15 бойцов в район</small></div><button class="btn-g" onclick="let c=N[S.sel];if(c.o=='player'&&S.o>=40){S.o-=40;c.u+=15;lg('🚁 +15 бойцов в '+c.n);cm();rnd()}">40 🪙</button></div>
-  </div>
-</div>
+<div class="mod" id="m-start" style="display:flex"><div class="box">
+  <h3 style="margin:0 0 6px">Выбери группировку</h3>
+  <div id="tgu" style="font-size:12px;color:var(--acc);margin-bottom:10px"></div>
+  <div class="fc" onclick="sg('sport')"><b>🥊 Спортики</b><br><small style="color:#8b949e">+20% к силе атаки</small></div>
+  <div class="fc" onclick="sg('shpana')"><b>🧢 Шпана</b><br><small style="color:#8b949e">-25% цена найма бойцов</small></div>
+  <div class="fc" onclick="sg('alko')"><b>🍺 Синяки</b><br><small style="color:#8b949e">+25% к защите районов</small></div>
+  <div class="fc" onclick="sg('torchi')"><b>💊 Торчки</b><br><small style="color:#8b949e">+35% скорость отрядов</small></div>
+</div></div>
+<div class="mod" id="m-shop"><div class="box">
+  <div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>⭐ ЧЕРНЫЙ РЫНОК</b><span onclick="cm()" style="cursor:pointer;padding:0 6px">✕</span></div>
+  <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--brd)"><div><b>Общак</b><br><small>+$1000, +50🔫, +50⛽</small></div><button class="btn-g" onclick="S.c+=1000;S.g+=50;S.f+=50;cm();rnd()">Взять</button></div>
+  <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--brd)"><div><b>Подкуп копов</b><br><small>Враги стоят 20с</small></div><button class="btn-g" onclick="if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;lg('🚓 Копы перекрыли дороги!');cm();rnd()}">30 🪙</button></div>
+  <div style="display:flex;justify-content:space-between;padding:8px 0"><div><b>Высадка ЧВК</b><br><small>+15 бойцов в район</small></div><button class="btn-g" onclick="let c=N[S.sel];if(c.o=='player'&&S.o>=40){S.o-=40;c.u+=15;lg('🚁 +15 бойцов в '+c.n);cm();rnd()}">40 🪙</button></div>
+</div></div>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const uname = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.first_name : "Босс";
 document.getElementById("tgu").innerText = "Лидер: " + uname;
-
 const F = {
-  player: {n:"Твоя банда",c:"#2ea043",fl:"rgba(46,160,67,.22)",a:1,d:1,k:1,s:1},
-  sport: {n:"Спортики",c:"#f85149",fl:"rgba(248,81,73,.22)",a:1.2,d:1,k:1,s:1},
-  shpana: {n:"Шпана",c:"#58a6ff",fl:"rgba(88,166,255,.22)",a:1,d:1,k:0.75,s:1},
-  alko: {n:"Синяки",c:"#d29922",fl:"rgba(210,153,34,.22)",a:1,d:1.25,k:1,s:1},
-  torchi: {n:"Торчки",c:"#a371f7",fl:"rgba(163,113,247,.22)",a:1,d:1,k:1,s:1.35},
-  neutral: {n:"Нейтралы",c:"#6e7681",fl:"rgba(110,118,129,.12)",a:1,d:1,k:1,s:1}
+  player:{n:"Твоя банда",c:"#2ea043",fl:"rgba(46,160,67,.22)",a:1,d:1,k:1,s:1},
+  sport:{n:"Спортики",c:"#f85149",fl:"rgba(248,81,73,.22)",a:1.2,d:1,k:1,s:1},
+  shpana:{n:"Шпана",c:"#58a6ff",fl:"rgba(88,166,255,.22)",a:1,d:1,k:0.75,s:1},
+  alko:{n:"Синяки",c:"#d29922",fl:"rgba(210,153,34,.22)",a:1,d:1.25,k:1,s:1},
+  torchi:{n:"Торчки",c:"#a371f7",fl:"rgba(163,113,247,.22)",a:1,d:1,k:1,s:1.35},
+  neutral:{n:"Нейтралы",c:"#6e7681",fl:"rgba(110,118,129,.12)",a:1,d:1,k:1,s:1}
 };
-
 let S = {c:400,g:40,f:40,o:50,sel:0,atk:false,tab:'map',frz:0,m:[],nw:["Война за районы началась!"],started:false};
-
 const N = [
   {id:0,n:"Ботаника",x:520,y:620,o:"player",u:14,r:"c",b:{s:0,a:0,w:0},l:[1,2,10],p:"420,540 620,530 660,710 400,710"},
   {id:1,n:"Вокзал",x:470,y:470,o:"neutral",u:7,r:"g",b:{s:0,a:0,w:0},l:[0,2,3,4],p:"380,410 560,400 620,530 420,540"},
@@ -115,7 +103,6 @@ const N = [
   {id:10,n:"Аэропорт",x:760,y:660,o:"torchi",u:11,r:"f",b:{s:0,a:0,w:0},l:[0,4],p:"660,590 860,590 870,730 660,710"},
   {id:11,n:"Дурлешты",x:90,y:470,o:"neutral",u:6,r:"g",b:{s:0,a:0,w:0},l:[5,6],p:"20,380 100,440 110,600 20,580"}
 ];
-
 function sg(k) {
   F.player = {n:F[k].n+" ("+uname+")",c:"#2ea043",fl:"rgba(46,160,67,.25)",a:F[k].a,d:F[k].d,k:F[k].k,s:F[k].s};
   N.forEach(n => { if (n.o == k) n.o = "neutral"; });
@@ -124,15 +111,16 @@ function sg(k) {
   S.nw.unshift("«" + F.player.n + "» взяли Ботанику.");
   const svg = document.getElementById("svg");
   svg.innerHTML = "";
+  const ns = "http://w3.org";
   N.forEach(n => {
-    let p = document.createElementNS("http://w3.org","polygon");
+    let p = document.createElementNS(ns, "polygon");
     p.setAttribute("points", n.p);
     p.id = "pl-" + n.id;
     svg.appendChild(p);
   });
   N.forEach(a => a.l.forEach(b => {
     if (a.id < b) {
-      let l = document.createElementNS("http://w3.org","line");
+      let l = document.createElementNS(ns, "line");
       l.setAttribute("x1", a.x); l.setAttribute("y1", a.y);
       l.setAttribute("x2", N[b].x); l.setAttribute("y2", N[b].y);
       svg.appendChild(l);
@@ -141,7 +129,98 @@ function sg(k) {
   acam();
   rnd();
 }
-
 let cam = {x:-160,y:-220,s:0.75}, vp = document.getElementById("vp"), wld = document.getElementById("wld"), dg = false, sx = 0, sy = 0, pd = 0;
-function acam() { wld.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`; }
+function acam() { wld.style.transform = "translate(" + cam.x + "px," + cam.y + "px) scale(" + cam.s + ")"; }
 function zb(d) { cam.s = Math.min(1.6, Math.max(0.42, cam.s + d)); acam(); }
+function rcam() { cam = {x:-160,y:-220,s:0.75}; acam(); }
+vp.addEventListener("pointerdown", e => { if (e.target.closest(".nd")) return; dg = true; sx = e.clientX - cam.x; sy = e.clientY - cam.y; });
+window.addEventListener("pointermove", e => { if (!dg) return; cam.x = e.clientX - sx; cam.y = e.clientY - sy; acam(); });
+window.addEventListener("pointerup", () => { dg = false; });
+vp.addEventListener("touchstart", e => { if (e.touches.length == 2) { dg = false; pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); } }, {passive:true});
+vp.addEventListener("touchmove", e => { if (e.touches.length == 2) { let d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pd > 0) zb((d - pd) * 0.004); pd = d; } }, {passive:true});
+function rnd() {
+  document.getElementById("rc").innerText = Math.floor(S.c);
+  document.getElementById("rg").innerText = Math.floor(S.g);
+  document.getElementById("rf").innerText = Math.floor(S.f);
+  document.getElementById("ro").innerText = S.o;
+  document.querySelectorAll(".nd,.mrc").forEach(e => e.remove());
+  let cur = N[S.sel];
+  N.forEach(n => {
+    let f = F[n.o], pl = document.getElementById("pl-" + n.id);
+    if (pl) { pl.style.fill = f.fl; pl.style.stroke = f.c; }
+    let d = document.createElement("div");
+    d.className = "nd" + (S.sel == n.id ? " sel" : "") + (S.atk && cur && cur.l.includes(n.id) ? " trg" : "");
+    d.style.left = n.x + "px"; d.style.top = n.y + "px"; d.style.borderColor = f.c;
+    let bi = (n.b.s ? "🏭" : "") + (n.b.a ? "⛽" : "") + (n.b.w ? "🧱" : "");
+    d.innerHTML = '<div style="font-size:10px;font-weight:bold">' + n.n + '</div><div style="font-size:9px;color:#8b949e">' + (n.r=='c'?'💵':n.r=='g'?'🔫':'⛽') + ' ' + bi + '</div><div style="font-size:12px;font-weight:bold">🥷 ' + n.u + '</div>';
+    d.onclick = () => {
+      if (S.atk && cur && cur.l.includes(n.id)) { go(cur.id, n.id); S.atk = false; rnd(); return; }
+      S.sel = n.id; S.atk = false; S.tab = 'map'; rnd();
+    };
+    wld.appendChild(d);
+  });
+  S.m.forEach(m => {
+    let a = N[m.f], b = N[m.t], d = document.createElement("div");
+    d.className = "mrc";
+    d.style.left = (a.x + (b.x - a.x) * m.p) + "px";
+    d.style.top = (a.y + (b.y - a.y) * m.p) + "px";
+    d.style.borderColor = F[m.o].c;
+    d.innerText = "🥷" + m.u + " (" + Math.ceil(m.tl) + "с)";
+    wld.appendChild(d);
+  });
+  rtab();
+}
+function st(t) { S.tab = t; rnd(); }
+function rtab() {
+  document.querySelectorAll(".tab").forEach(e => e.classList.remove("act"));
+  document.getElementById("t-" + S.tab).classList.add("act");
+  let bx = document.getElementById("tc"), c = N[S.sel];
+  if (S.tab == "map") {
+    let f = F[c.o];
+    if (c.o == "player") {
+      let uc = Math.round(40 * F.player.k);
+      bx.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:bold"><span>' + c.n + ' (Бойцов: ' + c.u + ')</span><span style="color:' + f.c + '">' + f.n + '</span></div>' +
+      '<div class="grd">' +
+      '<button class="act" onclick="rec(2,' + uc + ')" ' + (S.c<uc||S.g<4?'disabled':'') + '>+2 Бойца ($' + uc + '+4🔫)</button>' +
+      '<button class="act" onclick="bld(\'s\')" ' + (c.b.s||S.c<150?'disabled':'') + '>' + (c.b.s?'✅ Цех готов':'🏭 Цех ($150)') + '</button>' +
+      '<button class="act" onclick="bld(\'a\')" ' + (c.b.a||S.c<150?'disabled':'') + '>' + (c.b.a?'✅ АЗС готова':'⛽ АЗС ($150)') + '</button>' +
+      '<button class="act" onclick="bld(\'w\')" ' + (c.b.w||S.c<120?'disabled':'') + '>' + (c.b.w?'✅ Защита':'🧱 Защита ($120)') + '</button>' +
+      '<button class="act atk" onclick="S.atk=!S.atk;rnd()" ' + (c.u<2?'disabled':'') + '>' + (S.atk?'❌ Нажми на соседний район':'⚔️ Отправить отряд (' + Math.floor(c.u/2) + ' чел.)') + '</button></div>';
+    } else {
+      bx.innerHTML = '<div style="font-size:13px;font-weight:bold">' + c.n + ' — <span style="color:' + f.c + '">' + f.n + '</span> (Бойцов: ' + c.u + ')</div><div style="font-size:11px;color:#8b949e;margin-top:6px">Выбери свой соседний зеленый район для атаки.</div>';
+    }
+  } else if (S.tab == "mkt") {
+    bx.innerHTML = '<div style="font-size:12px;font-weight:bold">Черный рынок</div><div class="grd">' +
+      '<button class="act" onclick="if(S.g>=20){S.g-=20;S.c+=120;rnd()}" ' + (S.g<20?'disabled':'') + '>Продать 20🔫 → +$120</button>' +
+      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.g+=20;rnd()}" ' + (S.c<140?'disabled':'') + '>Купить 20🔫 → -$140</button>' +
+      '<button class="act" onclick="if(S.f>=20){S.f-=20;S.c+=120;rnd()}" ' + (S.f<20?'disabled':'') + '>Продать 20⛽ → +$120</button>' +
+      '<button class="act" onclick="if(S.c>=140){S.c-=140;S.f+=20;rnd()}" ' + (S.c<140?'disabled':'') + '>Купить 20⛽ → -$140</button></div>';
+  } else if (S.tab == "nws") {
+    bx.innerHTML = '<div style="font-size:12px;font-weight:bold">📰 Криминальная хроника</div><div style="font-size:11px;color:#c9d1d9;max-height:90px;overflow-y:auto;margin-top:4px">' + S.nw.slice(0,5).map(x=>"• "+x).join("<br>") + '</div>';
+  } else {
+    bx.innerHTML = '<div style="font-size:12px;font-weight:bold;margin-bottom:4px">Группировки города</div><div style="font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px">' + ['player','sport','shpana','alko','torchi'].map(k=>'<div>● ' + F[k].n + ': ' + N.filter(x=>x.o==k).length + '</div>').join("") + '</div>';
+  }
+}
+function rec(n, p) { let c = N[S.sel]; if (S.c >= p && S.g >= 4) { S.c -= p; S.g -= 4; c.u += n; lg("+" + n + " бойцов в " + c.n); rnd(); } }
+function bld(t) { let c = N[S.sel], p = t == 'w' ? 120 : 150; if (S.c >= p && !c.b[t]) { S.c -= p; c.b[t] = 1; lg("Объект построен в " + c.n); S.nw.unshift("В районе " + c.n + " запущен новый объект."); rnd(); } }
+function go(f, t) {
+  let a = N[f], u = Math.floor(a.u / 2);
+  if (u < 1) return;
+  a.u -= u;
+  let d = Math.max(3, Math.round(7 / (F[a.o].s || 1)));
+  S.m.push({o:a.o,f,t,u,tt:d,tl:d,p:0});
+  lg("Отряд (" + u + ") вышел на " + N[t].n);
+}
+setInterval(() => {
+  if (!S.started) return;
+  N.forEach(n => {
+    if (n.o == "player") {
+      S.c += 15 + (n.r == 'c' ? 20 : 0);
+      S.g += (n.r == 'g' ? 4 : 1) + (n.b.s ? 5 : 0);
+      S.f += (n.r == 'f' ? 4 : 1) + (n.b.a ? 5 : 0);
+    } else if (n.o != "neutral") n.u++;
+  });
+  rnd();
+}, 5000);
+setInterval(() => {
+  if (!S.started || Date.now() < S.frz) return;
