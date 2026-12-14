@@ -194,7 +194,32 @@ function go(f,t){let a=N[f],si=Math.floor(a.u.i/2),sh=Math.floor(a.u.h/2),sv=Mat
 function lg(s){document.getElementById("log").innerText=s}
 setInterval(()=>{if(!S.ok)return;N.forEach(n=>{if(n.o=="player"){S.c+=18+(n.r=="c"?22:0);S.g+=(n.r=="g"?4:1)+(n.b.s?6:0);S.f+=(n.r=="f"?4:1)+(n.b.a?6:0)}else if(n.o!="neutral"){n.u.i++;if(Math.random()<0.4)n.u.h++;if(Math.random()<0.2)n.u.v++}});try{localStorage.setItem("dw6",JSON.stringify({S,N}))}catch(e){}rnd()},5000);
 setInterval(()=>{if(!S.ok||Date.now()<S.frz)return;let b=N.filter(x=>x.o!="player"&&x.o!="neutral"&&tot(x.u)>=7);if(!b.length)return;let a=b[Math.floor(Math.random()*b.length)],tr=a.l.map(i=>N[i]).filter(x=>x.o!=a.o).sort((x,y)=>pwr(x.u)-pwr(y.u));if(tr.length){if(tr[0].o=="player")bp(220,"sawtooth",0.25);go(a.id,tr[0].id)}},7500);
-setInterval(()=>{if(!S.ok||!S.m.length)return;for(let i=S.m.length-1;i>=0;i--){let m=S.m[i];m.tl-=0.25;m.p=1-m.tl/m.tt;if(m.tl<=0){let t=N[m.t];if(t.o==m.o){t.u.i+=m.u.i;t.u.h+=m.u.h;t.u.v+=m.u.v}else{let df=F[t.o].d*(t.b.w?1.35:1),ap=pwr(m.u)*F[m.o].a*(0.9+Math.random()*0.25),dp=pwr(t.u)*df*(0.95+Math.random()*0.25);if(ap>dp){let r=Math.max(0.25,1-(dp/ap)*0.7);t.o=m.o;t.u={i:Math.max(1,Math.round(m.u.i*r)),h:Math.round(m.u.h*r),v:Math.round(m.u.v*r)};S.nw.unshift("«"+F[m.o].n+"» захватили "+t.n+"!");if(m.o=="player"){S.o+=10;bp(620,"triangle",0.25);lg("🔥 Захвачен "+t.n+"! (+10 🪙)")}}else{let r=Math.max(0.2,1-(ap/dp)*0.6);t.u={i:Math.max(1,Math.round(t.u.i*r)),h:Math.round(t.u.h*r),v:Math.round(t.u.v*r)}}}S.m.splice(i,1);if(N.every(x=>x.o=="player"))alert("🏆 ВЕСЬ ГОРОД ТВОЙ!")}}rnd()},250);
+setInterval(function(){
+  if(!S.ok||!S.m.length)return;
+  for(let i=S.m.length-1;i>=0;i--){
+    let m=S.m[i];m.tl-=0.25;m.p=1-m.tl/m.tt;
+    if(m.tl<=0){
+      let t=N[m.t];
+      if(t.o==m.o){t.u.i+=m.u.i;t.u.h+=m.u.h;t.u.v+=m.u.v}
+      else{
+        let df=F[t.o].d*(t.b.w?1.35:1),ap=pwr(m.u)*F[m.o].a*(0.9+Math.random()*0.25),dp=pwr(t.u)*df*(0.95+Math.random()*0.25);
+        if(ap>dp){
+          let r=Math.max(0.25,1-(dp/ap)*0.7);
+          t.o=m.o;t.u={i:Math.max(1,Math.round(m.u.i*r)),h:Math.round(m.u.h*r),v:Math.round(m.u.v*r)};
+          S.nw.unshift("«"+F[m.o].n+"» захватили "+t.n+"!");
+          if(m.o=="player"){S.o+=10;bp(620,"triangle",0.25);lg("🔥 Захвачен "+t.n+"! (+10 🪙)")}
+        }else{
+          let r=Math.max(0.2,1-(ap/dp)*0.6);
+          t.u={i:Math.max(1,Math.round(t.u.i*r)),h:Math.round(t.u.h*r),v:Math.round(t.u.v*r)};
+        }
+      }
+      S.m.splice(i,1);
+      if(N.every(x=>x.o=="player"))alert("🏆 ВЕСЬ ГОРОД ТВОЙ!");
+    }
+  }
+  rnd();
+},250);
+
 </script>
 </body>
 </html>
