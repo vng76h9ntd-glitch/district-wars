@@ -122,7 +122,10 @@ const pwr=u=>u.i+u.h*2.2+u.v*3.5,tot=u=>u.i+u.h+u.v;
 function bsvg(){let s=document.getElementById("svg"),ns=s.namespaceURI;s.innerHTML="";N.forEach(n=>{let p=document.createElementNS(ns,"polygon");p.setAttribute("points",n.p);p.id="pl-"+n.id;s.appendChild(p)});N.forEach(a=>a.l.forEach(b=>{if(a.id<b){let l=document.createElementNS(ns,"line");l.setAttribute("x1",a.x);l.setAttribute("y1",a.y);l.setAttribute("x2",N[b].x);l.setAttribute("y2",N[b].y);s.appendChild(l)}}))}
 try{let sv=localStorage.getItem("dw6");if(sv){let d=JSON.parse(sv);if(d&&d.N&&d.S){document.getElementById("cbox").style.display="block";document.getElementById("cinf").innerText="Районов: "+d.N.filter(x=>x.o=="player").length+"/12 • $"+Math.floor(d.S.c);document.getElementById("bcnt").onclick=()=>{S=d.S;N=d.N;F.player={...F[S.fk],c:"#2ea043",fl:"rgba(46,160,67,.25)"};document.getElementById("m-start").style.display="none";S.ok=1;bp(440,"triangle",0.15);bsvg();acam();rnd()}}}}catch(e){}
 document.getElementById("brst").onclick=()=>{if(confirm("Начать заново?")){localStorage.removeItem("dw6");location.reload()}};
-document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{let k=b.dataset.f;S.fk=k;F.player={...F[k],c:"#2ea043",fl:"rgba(46,160,67,.25)"};N.forEach(n=>{if(n.o==k)n.o="neutral"});document.getElementById("m-start").style.display="none";S.ok=1;S.nw.unshift("«"+F.player.n+"» взяли Ботанику.");bp(440,"triangle",0.15);bsvg();acam();rnd()});
+document.querySelectorAll("[data-f]").forEach(function(b){
+  b.onclick=function(){let k=b.dataset.f;S.fk=k;F.player={...F[k],c:"#2ea043",fl:"rgba(46,160,67,.25)"};N.forEach(n=>{if(n.o==k)n.o="neutral"});document.getElementById("m-start").style.display="none";S.ok=1;S.nw.unshift("«"+F.player.n+"» взяли Ботанику.");bp(440,"triangle",0.15);bsvg();acam();rnd()};
+});
+
 let cam={x:-160,y:-220,s:0.75},vp=document.getElementById("vp"),wld=document.getElementById("wld"),dg=0,sx=0,sy=0;
 function acam(){wld.style.transform="translate("+cam.x+"px,"+cam.y+"px) scale("+cam.s+")"}
 document.getElementById("zp").onclick=()=>{cam.s=Math.min(1.6,cam.s+0.2);acam()};
