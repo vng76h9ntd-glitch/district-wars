@@ -204,10 +204,45 @@ function rnd(){
     bx.innerHTML='<div style="font-size:12px;font-weight:bold;margin-bottom:4px">Группировки города</div><div style="font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px">'+["player","sport","shpana","alko","torchi"].map(k=>"<div>● "+F[k].n+": "+N.filter(x=>x.o==k).length+"</div>").join("")+"</div>";
   }
 }
-function rec(tp,cc,cg,cf){let c=N[S.sel];if(S.c>=cc&&S.g>=cg&&S.f>=cf){S.c-=cc;S.g-=cg;S.f-=cf;c.u[tp]+=(tp=="v"?1:2);bp(480,"triangle",0.08);lg("Пополнение в "+c.n);rnd()}}
-function bld(t){let c=N[S.sel],p=t=="w"?120:150;if(S.c>=p&&!c.b[t]){S.c-=p;c.b[t]=1;bp(360,"square",0.12);lg("Объект построен в "+c.n);S.nw.unshift("В районе "+c.n+" запущен новый объект.");rnd()}}
-function go(f,t){let a=N[f],si=Math.floor(a.u.i/2),sh=Math.floor(a.u.h/2),sv=Math.floor(a.u.v/2);if(si+sh+sv<1)return;if(a.o=="player"&&sv>0){if(S.f>=sv*2)S.f-=sv*2;else sv=0}if(si+sh+sv<1)return;a.u.i-=si;a.u.h-=sh;a.u.v-=sv;let spd=(F[a.o].s||1)*(sv>0?1.35:1),d=Math.max(2.5,Math.round(7/spd));S.m.push({o:a.o,f,t,u:{i:si,h:sh,v:sv},tt:d,tl:d,p:0});if(a.o=="player")bp(280,"sawtooth",0.15);lg("Отряд вышел на "+N[t].n)}
-function lg(s){document.getElementById("log").innerText=s}
+function rec(tp, cc, cg, cf) {
+  let c = N[S.sel];
+  if (S.c >= cc && S.g >= cg && S.f >= cf) {
+    S.c -= cc; S.g -= cg; S.f -= cf;
+    c.u[tp] += (tp == "v" ? 1 : 2);
+    bp(480, "triangle", 0.08);
+    lg("Пополнение в " + c.n);
+    rnd();
+  }
+}
+function bld(t) {
+  let c = N[S.sel], p = t == "w" ? 120 : 150;
+  if (S.c >= p && !c.b[t]) {
+    S.c -= p; c.b[t] = 1;
+    bp(360, "square", 0.12);
+    lg("Объект построен в " + c.n);
+    S.nw.unshift("В районе " + c.n + " запущен новый объект.");
+    rnd();
+  }
+}
+function go(f, t) {
+  let a = N[f], si = Math.floor(a.u.i/2), sh = Math.floor(a.u.h/2), sv = Math.floor(a.u.v/2);
+  if (si + sh + sv < 1) return;
+  if (a.o == "player" && sv > 0) {
+    if (S.f >= sv * 2) S.f -= sv * 2;
+    else sv = 0;
+  }
+  if (si + sh + sv < 1) return;
+  a.u.i -= si; a.u.h -= sh; a.u.v -= sv;
+  let spd = (F[a.o].s || 1) * (sv > 0 ? 1.35 : 1);
+  let d = Math.max(2.5, Math.round(7 / spd));
+  S.m.push({o:a.o, f:f, t:t, u:{i:si, h:sh, v:sv}, tt:d, tl:d, p:0});
+  if (a.o == "player") bp(280, "sawtooth", 0.15);
+  lg("Отряд вышел на " + N[t].n);
+}
+function lg(s) {
+  document.getElementById("log").innerText = s;
+}
+
 setInterval(function(){
   if(!S.ok)return;
   N.forEach(n=>{
