@@ -372,7 +372,7 @@ try {
       scrollWheelZoom: false,
       touchZoom: false
     });
-    let tUrl = "https://{s}.basemaps.cartocdn.com" + "/dark_all/{z}/{x}/{y}{r}.png";
+    let tUrl = "https://{s}.tile.openstreetmap.org" + "/{z}/{x}/{y}.png";
     L.tileLayer(tUrl, { maxZoom: 18 }).addTo(lmap);
   }
 } catch (e) {}
