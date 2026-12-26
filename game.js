@@ -76,7 +76,6 @@ function bsvg() {
   let s = document.getElementById("svg"), ns = s.namespaceURI;
   s.innerHTML =
     '<defs><pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse"><path d="M 90 0 L 0 0 0 90" fill="none" stroke="rgba(88,166,255,0.07)" stroke-width="1"/></pattern></defs>' +
-    '<rect width="900" height="750" fill="url(#grid)"/>' +
     '<path d="M 410,560 Q 460,510 510,550 T 550,640 Q 480,660 410,560 Z" fill="rgba(46,160,67,0.08)" stroke="rgba(46,160,67,0.2)" stroke-width="1"/>' +
     '<path d="M 110,250 Q 190,220 230,280 T 140,360 Z" fill="rgba(46,160,67,0.08)" stroke="rgba(46,160,67,0.2)" stroke-width="1"/>' +
     '<path d="M 20,120 Q 250,150 420,240 T 720,360 T 890,520" fill="none" stroke="rgba(31,111,235,0.28)" stroke-width="14" stroke-linecap="round"/>' +
@@ -361,3 +360,30 @@ setInterval(() => {
   }
   rnd();
 }, 250);
+let lmap = null;
+try {
+  if (window.L) {
+    lmap = L.map("rmap", {
+      center: [47.0105, 28.8550],
+      zoom: 12,
+      zoomControl: false,
+      attributionControl: false,
+      dragging: false,
+      scrollWheelZoom: false,
+      touchZoom: false
+    });
+    let tUrl = "{s}.basemaps." + "https://cartocdn.com{z}/{x}/{y}{r}.png";
+    L.tileLayer(tUrl, { maxZoom: 18 }).addTo(lmap);
+  }
+} catch (e) {}
+
+const origAcam = acam;
+acam = function() {
+  origAcam();
+  if (lmap) {
+    let lat = 47.0105 + (cam.y + 220) * 0.00012;
+    let lng = 28.8550 - (cam.x + 160) * 0.00016;
+    let z = Math.round(11 + (cam.s - 0.42) * 3.2);
+    lmap.setView([lat, lng], Math.min(15, Math.max(11, z)), { animate: false });
+  }
+};
