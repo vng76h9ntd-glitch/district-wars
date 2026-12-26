@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>District Wars v0.7</title>
+<link rel="stylesheet" href="https://unpkg.com" />
+<script src="https://unpkg.com"></script>
+
 <script src="https://telegram.org"></script>
 <script>
 if (window.Telegram && window.Telegram.WebApp) {
@@ -46,11 +49,7 @@ if (window.Telegram && window.Telegram.WebApp) {
   .vp {
     position: relative; flex: 1; overflow: hidden; touch-action: none;
     background-color: #070b10;
-    background-image:
-      linear-gradient(rgba(56, 139, 253, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(56, 139, 253, 0.05) 1px, transparent 1px),
-      radial-gradient(circle at 50% 45%, #111c2b 0%, #05080c 100%);
-    background-size: 45px 45px, 45px 45px, 100% 100%;
+    
   }
   .wld { position: absolute; width: 900px; height: 750px; transform-origin: 0 0; }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -112,7 +111,9 @@ if (window.Telegram && window.Telegram.WebApp) {
 </div>
 
 <div class="vp" id="vp">
-  <div class="wld" id="wld"><svg id="svg" viewBox="0 0 900 750"></svg></div>
+  <div id="rmap" style="position:absolute;inset:0;z-index:1;opacity:0.75;filter:contrast(1.15) brightness(0.85);"></div>
+  <div class="wld" id="wld" style="z-index:5;background:transparent;"><svg id="svg" viewBox="0 0 900 750"></svg></div>
+
   <div class="zbox">
     <button class="zbtn" id="zp">+</button>
     <button class="zbtn" id="zm">−</button>
