@@ -354,6 +354,7 @@ function onProvClick(id){
 }
 function rec(tp){
   const c=N[S.sel];
+  if(tot(c.u)>=40){lg('[ШТАБ]: Гарнизон переполнен (макс. 40)');return;}
   const c1=Math.round(30*F.player.k),c2=Math.round(70*F.player.k);
   if(tp==='i'&&S.c>=c1){S.c-=c1;c.u.i+=2;bp(450,'triangle',.08);updateHud();renderNodes();renderDock();}
   else if(tp==='h'&&S.c>=c2&&S.g>=6){S.c-=c2;S.g-=6;c.u.h+=2;bp(450,'triangle',.08);updateHud();renderNodes();renderDock();}
