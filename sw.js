@@ -1,4 +1,4 @@
-const CACHE = 'dw-pwa-v1';
+const CACHE = 'dw-pwa-v11';
 const ASSETS = ['./', './index.html', './game.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {
