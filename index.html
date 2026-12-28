@@ -1,175 +1,344 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>District Wars v0.7</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script>
-if (window.Telegram && window.Telegram.WebApp) {
-  let tg = window.Telegram.WebApp;
-  tg.ready();
-  tg.expand();
-  if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
-}
-</script>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>District Wars</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #06090e;
-    --panel: #0f151f;
-    --border: #233042;
-    --text: #e6edf3;
-    --gold: #e3b341;
-    --accent: #58a6ff;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
-  }
-  .top {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
-    font-size: 12px; font-weight: 700; z-index: 20; box-shadow: 0 2px 10px rgba(0,0,0,0.6);
-  }
-  .res-group { display: flex; gap: 10px; align-items: center; }
-  .btn-g {
-    background: linear-gradient(180deg, #f0c351 0%, #c69026 100%);
-    color: #000; border: none; padding: 6px 10px; border-radius: 5px;
-    font-weight: 800; font-size: 11px; cursor: pointer; letter-spacing: 0.3px;
-  }
-  .btn-s {
-    background: #182230; color: #fff; border: 1px solid var(--border);
-    padding: 5px 8px; border-radius: 5px; font-size: 12px; cursor: pointer;
-  }
-  .vp {
-    position: relative; flex: 1; overflow: hidden; touch-action: none;
-    background-color: #070b10;
-    
-  }
-  .wld { position: absolute; width: 900px; height: 750px; transform-origin: 0 0; }
-  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  polygon.sec { stroke-width: 2.2; stroke-linejoin: round; transition: fill 0.25s, stroke 0.25s; }
-  line.rd-bg { stroke: #1a2433; stroke-width: 6.5; stroke-linecap: round; pointer-events: none; }
-  line.rd { stroke: #6e7d91; stroke-width: 1.8; stroke-dasharray: 7, 5; stroke-linecap: round; pointer-events: none; }
-  .nd {
-    position: absolute; transform: translate(-50%, -50%);
-    width: 104px; padding: 0; border-radius: 5px;
-    background: rgba(11, 16, 24, 0.94); border: 1.5px solid #48566a;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.9); z-index: 10; overflow: hidden; cursor: pointer;
-  }
-  .nd.sel { border-color: #ffffff !important; transform: translate(-50%, -50%) scale(1.1); z-index: 15; box-shadow: 0 0 20px rgba(88, 166, 255, 0.55); }
-  .nd.trg { border-color: #58a6ff !important; animation: pulse 1s infinite; }
-  @keyframes pulse { 50% { transform: translate(-50%, -50%) scale(1.08); } }
-  .nd-hd {
-    padding: 3px 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.3px;
-    text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid rgba(255,255,255,0.12);
-  }
-  .nd-bd { padding: 4px 5px; font-size: 10px; font-weight: 700; display: flex; justify-content: space-around; background: rgba(0,0,0,0.4); }
-  .mrc {
-    position: absolute; transform: translate(-50%, -50%);
-    background: #090e17; border: 1.5px solid #fff; padding: 3px 8px;
-    border-radius: 4px; font-size: 10px; font-weight: 800; z-index: 20;
-    white-space: nowrap; box-shadow: 0 4px 12px #000; pointer-events: none;
-  }
-  .zbox { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 25; }
-  .zbtn { width: 36px; height: 36px; border-radius: 6px; background: var(--panel); border: 1px solid var(--border); color: #fff; font-size: 18px; font-weight: bold; cursor: pointer; }
-  .bot { background: var(--panel); border-top: 1px solid var(--border); padding: 10px 12px; z-index: 20; }
-  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
-  .tab { background: #16202e; border: 1px solid var(--border); color: #8b9bb0; padding: 7px 4px; border-radius: 5px; font-size: 11px; font-weight: 700; text-align: center; cursor: pointer; }
-  .tab.act { background: #223247; color: #fff; border-color: var(--accent); }
-  .grd3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; }
-  .grd2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-  button.act { background: #182332; color: #fff; border: 1px solid var(--border); padding: 7px 4px; border-radius: 5px; font-weight: 700; font-size: 10px; line-height: 1.25; cursor: pointer; }
-  button.act.atk { background: linear-gradient(180deg, #e03e3b 0%, #b62324 100%); border-color: #ff6b68; grid-column: span 3; font-size: 12px; padding: 9px; }
-  button:disabled { opacity: 0.35; pointer-events: none; }
-  .mod { display: none; position: fixed; inset: 0; background: rgba(3, 6, 10, 0.88); z-index: 100; justify-content: center; align-items: center; padding: 16px; }
-  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; width: 100%; max-width: 350px; }
-  .fc { display: block; width: 100%; text-align: left; background: #16202e; color: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 11px; margin-bottom: 8px; font-size: 13px; cursor: pointer; }
-  .log { font-size: 11px; color: var(--accent); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: monospace; }
-  .ico { display: inline-block; vertical-align: -2px; width: 11px; height: 11px; }
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-family:'Roboto Condensed',system-ui,sans-serif;user-select:none;-webkit-font-smoothing:antialiased}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.hud{height:60px;flex:0 0 60px;display:flex;align-items:center;gap:14px;padding:0 14px;background:linear-gradient(180deg,rgba(29,38,33,.98),rgba(12,18,15,.98));border-bottom:1px solid rgba(200,178,120,.42);box-shadow:0 2px 14px rgba(0,0,0,.65);position:relative;z-index:40;overflow:hidden}
+.hud::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(230,200,130,.6),transparent)}
+.nation{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.portrait{width:44px;height:44px;border-radius:4px;border:2px solid #c9ad6a;box-shadow:0 2px 6px #000,inset 0 0 8px rgba(0,0,0,.55);background:linear-gradient(180deg,#3d4a36,#1a2118);display:grid;place-items:center;overflow:hidden;position:relative}
+.portrait svg{width:40px;height:40px}
+.ntext .nname{font-family:'Oswald';font-size:13px;font-weight:600;letter-spacing:.9px;color:#f2ecd9;text-transform:uppercase;line-height:1.1}
+.ntext .nsub{font-size:9px;letter-spacing:.8px;color:#a3b198;text-transform:uppercase;margin-top:2px}
+.res{display:flex;align-items:center;gap:13px;flex:1;min-width:0;overflow:hidden;padding-left:6px}
+.r{display:flex;align-items:center;gap:6px;padding-right:12px;border-right:1px solid rgba(210,200,160,.14);min-width:0}
+.r:last-child{border:0}
+.r svg{width:22px;height:22px;flex:0 0 22px;filter:drop-shadow(0 1px 1px #000)}
+.r .rv{display:flex;flex-direction:column;line-height:1.05}
+.r .rv b{font-family:'Oswald';font-size:14px;font-weight:600;color:#f4efdf;letter-spacing:.3px;white-space:nowrap}
+.r .rv span{font-size:8px;color:#82b87b;font-weight:600;white-space:nowrap;letter-spacing:.2px}
+.r.gold .rv b{color:#ffe39a}
+.r.gold .rv span{color:#c9b276}
+.plus{width:15px;height:15px;border-radius:2px;background:#8e743d;color:#18150f;font-weight:800;font-size:11px;display:grid;place-items:center;border:1px solid #d9bd78;margin-left:-2px;cursor:pointer}
+.turn{font-family:monospace;font-size:10px;color:#aeb8a2;white-space:nowrap;padding-right:8px;border-right:1px solid rgba(210,200,160,.14)}
+.turn b{color:#ffe19a}
+.hbtns{display:flex;gap:4px}
+.hbtn{width:30px;height:30px;border-radius:50%;border:1px solid #6f5c39;background:radial-gradient(circle at 35% 30%,#2d3a31,#101712 75%);color:#d9c48d;font-size:13px;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 5px #000}
+.hbtn:hover{border-color:#c9b070}
+.stage{position:relative;flex:1;overflow:hidden;background:#4c5542}
+.viewport{position:absolute;inset:0;overflow:hidden;touch-action:none}
+.world{position:absolute;left:0;top:0;width:900px;height:750px;transform-origin:0 0;will-change:transform}
+#svg{position:absolute;inset:0;width:900px;height:750px;overflow:visible}
+#nodes,#markers{position:absolute;inset:0;width:900px;height:750px;pointer-events:none}
+#markers{z-index:14}
+.provf{cursor:pointer;transition:filter .15s}
+.provf:hover{filter:brightness(1.08)}
+.provb{fill:none;stroke:rgba(246,243,226,.86);stroke-width:1.7;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 1.4px rgba(0,0,0,.75))}
+.provb.sel{stroke:#ffd87c;stroke-width:2.6;filter:drop-shadow(0 0 9px rgba(255,210,110,.85))}
+.provb.targetable{stroke:#ffb56b;stroke-width:2.2;stroke-dasharray:5 4;animation:tp 1s infinite}
+@keyframes tp{50%{stroke-opacity:.4}}
+.road-c{stroke:rgba(18,24,17,.82);stroke-width:4.2;stroke-linecap:round;fill:none;pointer-events:none}
+.road{stroke:rgba(200,198,174,.55);stroke-width:1.1;stroke-linecap:round;fill:none;pointer-events:none}
+  .node{position:absolute;width:100px;transform:translate(-50%,-38%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;transition:opacity .2s;z-index:4}
+.node.neutral{opacity:.92}
+.node.sel{z-index:8}
+.city-art{position:relative;display:flex;justify-content:center;align-items:flex-end;width:76px;height:52px}
+.city-art svg{width:70px;height:48px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.75))}
+.city-art svg.hq{width:84px;height:58px}
+.capbadge{position:absolute;left:1px;top:-8px;width:22px;height:22px;border-radius:50%;border:1.5px solid #d8c48e;box-shadow:0 2px 4px #000;display:grid;place-items:center;font-family:'Oswald';font-size:10px;font-weight:600;color:#fff;text-shadow:0 1px 1px #000;z-index:2}
+.blds{position:absolute;right:-8px;top:-2px;display:flex;flex-direction:column;gap:2px}
+.blds svg{width:16px;height:16px;filter:drop-shadow(0 1px 1px #000)}
+.city-name{margin-top:-1px;padding:0 4px;font-family:'Oswald';font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:#f8f5e8;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;line-height:1.15}
+.node.sel .city-name{color:#ffe6a4}
+.city-res{display:flex;align-items:center;gap:2px;margin-top:1px;padding:0 4px;background:rgba(10,15,12,.6);border-radius:2px;border:1px solid rgba(220,210,170,.18)}
+.city-res svg{width:11px;height:11px}
+.city-res span{font-family:monospace;font-size:8px;font-weight:700;color:#f0e1ab;text-shadow:0 1px 1px #000}
+.troop{position:absolute;display:flex;align-items:flex-end;gap:2px;z-index:3}
+.troop.tl{left:-38px;top:-24px}
+.troop.tr{right:-42px;top:-12px}
+.unit{position:relative;display:flex;align-items:flex-end}
+.unit svg{width:32px;height:38px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.85))}
+.unit.veh svg{width:48px;height:28px}
+.ucnt{position:absolute;top:-6px;right:-10px;background:rgba(8,12,10,.9);border:1px solid rgba(235,225,190,.58);border-radius:8px;padding:0 5px;font-size:9px;font-weight:700;color:#fff;font-family:monospace;box-shadow:0 1px 2px #000;line-height:1.4}
+.ufl{position:absolute;left:2px;bottom:-3px;width:13px;height:8px;border:1px solid rgba(0,0,0,.65);box-shadow:0 1px 1px #000}
+.mrc{position:absolute;transform:translate(-50%,-50%);z-index:15;pointer-events:none}
+.mrc .unit svg{width:28px;height:34px}
+.mvline{stroke:#ffe09a;stroke-width:2.2;stroke-dasharray:6 5;fill:none;animation:dash .65s linear infinite;marker-end:url(#arr)}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.side{position:absolute;left:10px;top:12px;z-index:30;display:flex;flex-direction:column;gap:7px}
+.sb{width:42px;height:42px;border-radius:50%;border:1.5px solid #8c7645;background:radial-gradient(circle at 35% 30%,#2d3a31,#101712 75%);box-shadow:0 3px 8px rgba(0,0,0,.75),inset 0 1px 1px rgba(255,255,255,.12);display:grid;place-items:center;cursor:pointer;position:relative;color:#e9dfc2;transition:.15s}
+.sb svg{width:20px;height:20px}
+.sb:hover{border-color:#d6bc7c;transform:scale(1.05)}
+.sb.act{border-color:#f0d089;box-shadow:0 0 14px rgba(240,208,137,.45),inset 0 0 8px rgba(240,208,137,.18)}
+.bdg{position:absolute;right:-3px;top:-3px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#b84a3a;color:#fff;font-size:9px;font-weight:700;display:grid;place-items:center;border:1px solid #2a1512;font-family:monospace}
+.zoom{position:absolute;right:8px;bottom:calc(240px + env(safe-area-inset-bottom));z-index:31;display:flex;flex-direction:column;gap:4px}
+.zb{width:34px;height:34px;border-radius:50%;border:1.5px solid #8c7645;background:radial-gradient(circle at 35% 30%,#2d3a31,#101712 75%);color:#e2d2a8;font-size:18px;font-weight:700;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 6px #000}
+.zb:active{background:#35382a}
+.coords{position:absolute;left:12px;bottom:10px;z-index:20;font-family:monospace;font-size:9px;letter-spacing:.5px;color:rgba(230,235,210,.45);text-shadow:0 1px 1px #000;pointer-events:none}
+#log{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:36;font-size:11px;font-family:monospace;color:#ffe4a4;background:rgba(15,22,18,.9);border:1px solid rgba(200,180,130,.35);border-radius:3px;padding:4px 12px;pointer-events:none;text-shadow:0 1px 2px #000;opacity:0;transition:opacity .3s;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+#log.show{opacity:1}
+  .dock{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;z-index:35;width:min(540px,calc(100% - 20px));background:linear-gradient(180deg,rgba(18,26,22,.96),rgba(10,15,13,.98));border:1px solid rgba(196,172,112,.5);border-radius:5px;box-shadow:0 10px 30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,240,200,.12);backdrop-filter:blur(5px);overflow:hidden}
+.dock::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(240,210,140,.75),transparent)}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:7px 11px 6px;border-bottom:1px solid rgba(200,180,130,.14);background:linear-gradient(180deg,rgba(255,235,180,.05),transparent)}
+.dtitle{font-family:'Oswald';font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#f5eedb;font-weight:600}
+.dtitle small{font-family:'Roboto Condensed';font-size:9px;color:#a9b79e;letter-spacing:.5px;margin-left:7px;text-transform:uppercase;font-weight:500}
+.dfac{display:flex;align-items:center;gap:5px;font-size:9px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+.dfac i{width:8px;height:8px;border-radius:50%;display:inline-block;box-shadow:0 0 5px currentColor}
+.dbody{padding:8px 10px 9px;display:flex;flex-direction:column;gap:6px}
+.drow{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.cbtn{display:flex;align-items:center;gap:6px;padding:5px 7px;min-height:42px;background:linear-gradient(180deg,rgba(45,58,48,.88),rgba(22,30,25,.92));border:1px solid rgba(155,143,105,.42);border-radius:3px;color:#e9e3cf;cursor:pointer;transition:.12s;font-family:inherit;text-align:left}
+.cbtn:hover{border-color:#c7ac6e;background:linear-gradient(180deg,rgba(58,74,60,.95),rgba(28,38,31,.97))}
+.cbtn:disabled{opacity:.42;filter:grayscale(.45);cursor:default}
+.cbtn svg.ua{width:26px;height:30px;flex:0 0 26px;filter:drop-shadow(0 1px 1px #000)}
+.cbtn svg.ua.veh{width:36px;height:22px;flex-basis:36px}
+.cbtn svg.bi{width:22px;height:22px;flex:0 0 22px;filter:drop-shadow(0 1px 1px #000)}
+.cbtn .ct{display:flex;flex-direction:column;line-height:1.12;min-width:0}
+.cbtn .ct b{font-size:10px;font-weight:700;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbtn .ct span{font-family:monospace;font-size:8px;color:#d1bd8a;white-space:nowrap}
+.cbtn.done{border-color:#6f8d68;color:#bfe0b5}
+.brow{display:grid;grid-template-columns:108px 1fr;gap:5px;align-items:stretch}
+.pctrow{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pctb{padding:4px 2px;background:#161f1a;border:1px solid #4e513f;border-radius:2px;color:#aeb59f;font-family:monospace;font-size:10px;font-weight:700;cursor:pointer}
+.pctb.on{background:linear-gradient(180deg,#574c29,#302914);border-color:#d9be78;color:#ffe39a;box-shadow:0 0 8px rgba(220,185,100,.3)}
+.attack{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 8px;border:1px solid #b97352;border-radius:3px;background:linear-gradient(180deg,#7b3a2a,#4d2017);color:#fff3e1;font-family:'Oswald';font-weight:600;font-size:12px;letter-spacing:.9px;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,200,160,.25)}
+.attack:hover{background:linear-gradient(180deg,#914632,#5c281d)}
+.attack.targeting{border-color:#ffd079;box-shadow:0 0 16px rgba(255,160,70,.65);animation:ap 1s infinite}
+@keyframes ap{50%{box-shadow:0 0 24px rgba(255,160,70,.9)}}
+.hint{padding:11px 12px;font-size:11px;color:#b9c0aa;text-align:center;line-height:1.35}
+.hint b{color:#f0e6cc}
+.news-list{font-size:11px;line-height:1.45;color:#d9d0b8;padding:8px 12px;max-height:130px;overflow-y:auto}
+.news-list div{padding:2px 0;border-bottom:1px dashed rgba(200,180,130,.12)}
+.gang-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11px;padding:8px 12px}
+.gang-row{display:flex;justify-content:space-between;padding:3px 6px;background:rgba(0,0,0,.25);border:1px solid rgba(200,180,130,.14);border-radius:2px}
+.gang-row b{color:#ffe19a}
+.mbtn{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 6px;background:linear-gradient(180deg,rgba(45,58,48,.88),rgba(22,30,25,.92));border:1px solid rgba(155,143,105,.42);border-radius:3px;color:#e9e3cf;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;text-align:center}
+.mbtn:hover{border-color:#c7ac6e}
+.mbtn:disabled{opacity:.42;cursor:default}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.mcard{background:linear-gradient(180deg,#1a221c,#0e1411);border:1.5px solid #8c7645;border-radius:6px;padding:24px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,235,180,.15)}
+.mcard h1{font-family:'Oswald';font-size:24px;letter-spacing:3px;text-align:center;color:#f5e6be;margin-bottom:4px;font-weight:600}
+.mcard h2{font-family:'Oswald';font-size:16px;letter-spacing:1.5px;text-align:center;color:#f5e6be;margin-bottom:12px;font-weight:600}
+.msub{font-size:11px;text-align:center;color:#a9b79e;margin-bottom:14px;letter-spacing:.3px}
+.fbtn{display:block;width:100%;padding:10px 14px;margin-bottom:6px;background:linear-gradient(180deg,rgba(52,68,54,.92),rgba(26,36,28,.96));border:1px solid rgba(175,155,110,.55);border-radius:4px;color:#efe6cf;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.3px;cursor:pointer;text-align:left;transition:.15s}
+.fbtn:hover{border-color:#d6bc7c;background:linear-gradient(180deg,rgba(68,86,68,.95),rgba(34,46,36,.98));transform:translateY(-1px)}
+.fbtn small{display:block;font-size:10px;font-weight:500;color:#c9b98e;margin-top:2px;letter-spacing:.4px}
+.cinf{font-size:11px;color:#c0c8b0;text-align:center;margin-bottom:12px;line-height:1.4}
+@media(max-width:760px){
+ .hud{gap:6px;padding:0 8px;height:52px;flex-basis:52px}
+ .portrait{width:38px;height:38px}.portrait svg{width:34px;height:34px}
+ .r{padding-right:6px}.res{gap:6px}.r .rv span{display:none}.turn{display:none}.hbtn{width:26px;height:26px;font-size:11px}
+ .sb{width:36px;height:36px}.sb svg{width:17px;height:17px}
+ .zb{width:30px;height:30px;font-size:15px}.zoom{bottom:calc(200px + env(safe-area-inset-bottom))}
+ .city-art svg{width:50px;height:34px}.city-art svg.hq{width:58px;height:40px}
+ .city-name{font-size:8.5px;letter-spacing:.7px}.troop.tl{left:-28px;top:-18px}.troop.tr{right:-30px;top:-10px}
+ .unit svg{width:24px;height:29px}.unit.veh svg{width:34px;height:20px}
+ .node{width:80px}
+ .dock{width:calc(100% - 12px);bottom:6px}.dbody{padding:6px}.cbtn{min-height:38px;padding:4px 5px}
+ .cbtn svg.ua{width:22px;height:26px;flex-basis:22px}
+}
 </style>
 </head>
 <body>
-<div class="top">
-  <div class="res-group">
-    <span style="color:#3fb950">$<span id="rc">600</span></span>
-    <span style="color:#79c0ff">🔫<span id="rg">50</span></span>
-    <span style="color:#ffa657">⛽<span id="rf">50</span></span>
-    <span style="color:var(--gold)">🪙<span id="ro">50</span></span>
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+<defs>
+<linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6af97"/><stop offset=".55" stop-color="#6b7860"/><stop offset="1" stop-color="#414d3b"/></linearGradient>
+<linearGradient id="gm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3a991"/><stop offset="1" stop-color="#6d614a"/></linearGradient>
+<linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9da48b"/><stop offset="1" stop-color="#495542"/></linearGradient>
+</defs>
+<symbol id="p-portrait" viewBox="0 0 40 40">
+ <rect width="40" height="40" fill="#28321f"/>
+ <path d="M0 40 Q20 28 40 40" fill="#3d4a36"/>
+ <circle cx="20" cy="17" r="8" fill="#d4b494"/>
+ <path d="M11 16 Q11 7 20 7 Q29 7 29 16 Q25 13 20 13 Q15 13 11 16 Z" fill="#2a211a"/>
+ <path d="M12 15 Q15 12 20 12 Q25 12 28 15" stroke="#b09a75" stroke-width=".8" fill="none"/>
+ <path d="M16 19 Q18 21 22 21" stroke="#6b4a2a" stroke-width="1" fill="none"/>
+ <rect x="24" y="17" width="7" height="2" fill="#f0e4c6" transform="rotate(-8 24 17)"/>
+ <rect x="30" y="16" width="2" height="3" fill="#d85a20" transform="rotate(-8 30 16)"/>
+ <circle cx="33" cy="14" r="2" fill="rgba(200,200,180,.35)"/>
+</symbol>
+<symbol id="s-sold" viewBox="0 0 32 40">
+ <ellipse cx="16" cy="38" rx="10" ry="2.2" fill="rgba(0,0,0,.55)"/>
+ <path d="M11 26 L10 37 L13 37 L14 27 Z" fill="#3d4939"/>
+ <path d="M17 26 L19 37 L22 37 L20 27 Z" fill="#4a5644"/>
+ <path d="M9 14 Q16 10 23 14 L24 27 L8 27 Z" fill="url(#gm)" stroke="#20261b" stroke-width=".8"/>
+ <path d="M8 22 L24 22" stroke="#1c1c16" stroke-width="1.5"/>
+ <path d="M9 16 L4 26 L7 27 L11 18 Z" fill="#4a5644"/>
+ <path d="M23 16 L27 26 L24 27 L21 18 Z" fill="#4a5644"/>
+ <path d="M22 14 L29 30 L27 31 L20 15 Z" fill="#22221c" stroke="#15150f" stroke-width=".5"/>
+ <circle cx="16" cy="9" r="4.5" fill="#d4b494"/>
+ <path d="M10 9 Q10 2 16 2 Q22 2 22 9 Q19 7 16 7 Q13 7 10 9 Z" fill="#4d5d45" stroke="#2a3326" stroke-width=".8"/>
+ <path d="M10 9 L22 9" stroke="#2a3326" stroke-width=".8"/>
+ <circle cx="18" cy="10" r="1" fill="#2a1e16"/>
+</symbol>
+<symbol id="s-assault" viewBox="0 0 32 40">
+ <ellipse cx="16" cy="38" rx="10" ry="2.2" fill="rgba(0,0,0,.55)"/>
+ <path d="M11 26 L10 37 L13 37 L14 27 Z" fill="#353c32"/>
+ <path d="M17 26 L19 37 L22 37 L20 27 Z" fill="#3f4a3b"/>
+ <path d="M9 14 Q16 10 23 14 L24 27 L8 27 Z" fill="url(#gm2)" stroke="#2c271d" stroke-width=".8"/>
+ <path d="M8 22 L24 22" stroke="#3a2a1e" stroke-width="1.5"/>
+ <path d="M9 16 L4 26 L7 27 L11 18 Z" fill="#5c513d"/>
+ <path d="M23 16 L27 26 L24 27 L21 18 Z" fill="#5c513d"/>
+ <path d="M22 14 L29 30 L27 31 L20 15 Z" fill="#25251f" stroke="#15150f" stroke-width=".5"/>
+ <circle cx="16" cy="9" r="4.5" fill="#d4b494"/>
+ <path d="M10 9 Q10 2 16 2 Q22 2 22 9 Q19 7 16 7 Q13 7 10 9 Z" fill="#6f4038" stroke="#2c1b18" stroke-width=".8"/>
+ <path d="M10 8 Q16 6 22 8" stroke="#e0b36a" stroke-width="1.2" fill="none"/>
+ <circle cx="18" cy="10" r="1" fill="#2a1e16"/>
+</symbol>
+<symbol id="s-truck" viewBox="0 0 54 32">
+ <ellipse cx="27" cy="29" rx="24" ry="3" fill="rgba(0,0,0,.55)"/>
+ <path d="M3 11 L36 11 L36 25 L3 25 Z" fill="url(#gt)" stroke="#1e241a" stroke-width=".9"/>
+ <path d="M3 11 L7 5 L36 5 L36 11 Z" fill="#6e7654" stroke="#1e241a" stroke-width=".9"/>
+ <path d="M36 13 L47 13 L51 19 L51 25 L36 25 Z" fill="#8a9271" stroke="#1e241a" stroke-width=".9"/>
+ <path d="M38 14 L46 14 L48 17 L38 17 Z" fill="#7a9ba8" opacity=".75"/>
+ <path d="M46 20 L51 20 L51 22 L46 22 Z" fill="#3a3d2c"/>
+ <path d="M36 18 L50 18" stroke="#2a2c1f" stroke-width=".8"/>
+ <circle cx="11" cy="24" r="4.5" fill="#131610" stroke="#4a5142" stroke-width="1.5"/>
+ <circle cx="11" cy="24" r="1.8" fill="#5a6355"/>
+ <circle cx="28" cy="24" r="4.5" fill="#131610" stroke="#4a5142" stroke-width="1.5"/>
+ <circle cx="28" cy="24" r="1.8" fill="#5a6355"/>
+ <circle cx="43" cy="24" r="3.5" fill="#131610" stroke="#4a5142" stroke-width="1.3"/>
+ <circle cx="43" cy="24" r="1.4" fill="#5a6355"/>
+</symbol>
+<symbol id="s-city" viewBox="0 0 80 56">
+ <ellipse cx="40" cy="53" rx="36" ry="4" fill="rgba(0,0,0,.45)"/>
+ <rect x="15" y="22" width="15" height="31" fill="#b1a78f" stroke="#2c2920" stroke-width=".9"/>
+ <polygon points="13,22 22.5,12 32,22" fill="#6e6753" stroke="#2c2920" stroke-width=".8"/>
+ <rect x="19" y="28" width="3" height="3" fill="#2c2920"/><rect x="25" y="28" width="3" height="3" fill="#2c2920"/>
+ <rect x="19" y="36" width="3" height="3" fill="#2c2920"/><rect x="25" y="36" width="3" height="3" fill="#2c2920"/>
+ <rect x="35" y="15" width="12" height="38" fill="#c0b69b" stroke="#2c2920" stroke-width=".9"/>
+ <polygon points="34,15 41,6 48,15" fill="#746c56" stroke="#2c2920" stroke-width=".8"/>
+ <rect x="38" y="21" width="2.5" height="2.5" fill="#2c2920"/><rect x="43" y="21" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="38" y="29" width="2.5" height="2.5" fill="#2c2920"/><rect x="43" y="29" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="38" y="37" width="2.5" height="2.5" fill="#2c2920"/><rect x="43" y="37" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="50" y="30" width="13" height="23" fill="#a89f89" stroke="#2c2920" stroke-width=".9"/>
+ <polygon points="49,30 56.5,22 64,30" fill="#605949" stroke="#2c2920" stroke-width=".8"/>
+ <rect x="54" y="36" width="2.5" height="2.5" fill="#2c2920"/><rect x="59" y="36" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="54" y="43" width="2.5" height="2.5" fill="#2c2920"/><rect x="59" y="43" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="18" y="14" width="2" height="8" fill="#5a5344"/>
+ <rect x="42" y="3" width="2.5" height="6" fill="#5a5344"/>
+ <circle cx="42" cy="1" r="3" fill="rgba(200,200,190,.4)"/>
+ <circle cx="44" cy="-2" r="2.5" fill="rgba(200,200,190,.28)"/>
+ <path d="M10 53 L70 53" stroke="#3c3327" stroke-width="2"/>
+ <path d="M14 49 L14 53 M18 49 L18 53 M22 49 L22 53 M26 49 L26 53 M30 49 L30 53 M34 49 L34 53 M38 49 L38 53 M42 49 L42 53 M46 49 L46 53 M50 49 L50 53 M54 49 L54 53 M58 49 L58 53 M62 49 L62 53 M66 49 L66 53" stroke="#3c3327" stroke-width="1.2"/>
+</symbol>
+<symbol id="s-hq" viewBox="0 0 96 64">
+ <ellipse cx="48" cy="61" rx="42" ry="4.5" fill="rgba(0,0,0,.5)"/>
+ <rect x="8" y="26" width="16" height="35" fill="#b1a78f" stroke="#2c2920" stroke-width=".9"/>
+ <polygon points="6,26 16,14 26,26" fill="#6e6753" stroke="#2c2920" stroke-width=".8"/>
+ <rect x="26" y="18" width="18" height="43" fill="#c0b69b" stroke="#2c2920" stroke-width=".9"/>
+ <polygon points="25,18 35,6 45,18" fill="#746c56" stroke="#2c2920" stroke-width=".8"/>
+ <rect x="46" y="12" width="14" height="49" fill="#a89f89" stroke="#2c2920" stroke-width=".9"/>
+ <polygon points="45,12 53,0 61,12" fill="#605949" stroke="#2c2920" stroke-width=".8"/>
+ <path d="M53 0 L53 -10" stroke="#2a2d24" stroke-width="1.2"/>
+ <path d="M53 -10 L61 -7 L53 -3 Z" fill="#b5483c" stroke="#3b1b17" stroke-width=".6"/>
+ <rect x="62" y="30" width="14" height="31" fill="#b8af97" stroke="#2c2920" stroke-width=".9"/>
+ <polygon points="61,30 69,22 77,30" fill="#605949" stroke="#2c2920" stroke-width=".8"/>
+ <rect x="78" y="36" width="12" height="25" fill="#a19880" stroke="#2c2920" stroke-width=".9"/>
+ <polygon points="77,36 84,30 91,36" fill="#4e4a3b" stroke="#2c2920" stroke-width=".8"/>
+ <rect x="30" y="24" width="3" height="3" fill="#2c2920"/><rect x="37" y="24" width="3" height="3" fill="#2c2920"/>
+ <rect x="30" y="32" width="3" height="3" fill="#2c2920"/><rect x="37" y="32" width="3" height="3" fill="#2c2920"/>
+ <rect x="30" y="40" width="3" height="3" fill="#2c2920"/><rect x="37" y="40" width="3" height="3" fill="#2c2920"/>
+ <rect x="49" y="18" width="2.5" height="2.5" fill="#2c2920"/><rect x="55" y="18" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="49" y="26" width="2.5" height="2.5" fill="#2c2920"/><rect x="55" y="26" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="49" y="34" width="2.5" height="2.5" fill="#2c2920"/><rect x="55" y="34" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="49" y="42" width="2.5" height="2.5" fill="#2c2920"/><rect x="55" y="42" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="65" y="36" width="2.5" height="2.5" fill="#2c2920"/><rect x="71" y="36" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="65" y="44" width="2.5" height="2.5" fill="#2c2920"/><rect x="71" y="44" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="12" y="34" width="2.5" height="2.5" fill="#2c2920"/><rect x="19" y="34" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="12" y="44" width="2.5" height="2.5" fill="#2c2920"/><rect x="19" y="44" width="2.5" height="2.5" fill="#2c2920"/>
+ <rect x="29" y="13" width="2" height="5" fill="#5a5344"/>
+ <rect x="55" y="7" width="2.5" height="5" fill="#5a5344"/>
+ <circle cx="55" cy="4" r="3.5" fill="rgba(200,200,190,.42)"/>
+ <path d="M6 61 L90 61" stroke="#3c3327" stroke-width="2.2"/>
+ <path d="M10 57 L10 61 M15 57 L15 61 M20 57 L20 61 M25 57 L25 61 M30 57 L30 61 M35 57 L35 61 M40 57 L40 61 M45 57 L45 61 M50 57 L50 61 M55 57 L55 61 M60 57 L60 61 M65 57 L65 61 M70 57 L70 61 M75 57 L75 61 M80 57 L80 61 M85 57 L85 61" stroke="#3c3327" stroke-width="1.2"/>
+</symbol>
+<symbol id="i-cash" viewBox="0 0 18 18"><rect x="2" y="5" width="14" height="10" rx="1" fill="#6f9d62" stroke="#1e351b"/><circle cx="9" cy="10" r="2.4" fill="#3f6b38"/><path d="M4 6.5h10M4 13.5h10" stroke="#b9d8a8" stroke-width=".7"/></symbol>
+<symbol id="i-ammo" viewBox="0 0 18 18"><rect x="2" y="8" width="14" height="8" rx="1" fill="#6d6a4a" stroke="#2d2b1d"/><path d="M4 8V4h2v4M7.5 8V3h2v5M11 8V4h2v4" fill="#c9a24a" stroke="#4e3c18" stroke-width=".5"/><path d="M3 11.5h12" stroke="#96854a" stroke-width=".7"/></symbol>
+<symbol id="i-fuel" viewBox="0 0 18 18"><path d="M5 5h8l1.5 3v8h-11V8z" fill="#5e6b4c" stroke="#232a1c"/><path d="M7 3h4v2H7z" fill="#3d4733"/><rect x="7" y="9" width="4" height="5" fill="#8b985f" opacity=".7"/></symbol>
+<symbol id="i-gold" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="#d4a83f" stroke="#5d4412"/><circle cx="9" cy="9" r="4.6" fill="#ecc660" stroke="#9c7521"/><path d="M9 6v6M7 8h4" stroke="#7c5a17" stroke-width="1"/></symbol>
+<symbol id="i-fac" viewBox="0 0 18 18"><path d="M2 16V8l4 2V7l4 2V6l4 2v8z" fill="#b3a67b" stroke="#3a3320"/><rect x="11" y="3" width="2" height="5" fill="#8b784a"/></symbol>
+<symbol id="i-wall" viewBox="0 0 18 18"><path d="M2 15V8h12v7z" fill="#9c8b6d" stroke="#3b3324"/><path d="M2 11h12M5 8v3M9 11v4M12 8v3" stroke="#4a402d" fill="none"/></symbol>
+<symbol id="t-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></g></symbol>
+<symbol id="t-news" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M7 8h10M7 12h10M7 16h6"/></g></symbol>
+<symbol id="t-market" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16M6 8l2-4h8l2 4M6 8v11h12V8M9 12h6M9 15h4"/></g></symbol>
+<symbol id="t-gangs" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><circle cx="12" cy="10" r="2.2"/><path d="M8.5 16c.8-2 2-3 3.5-3s2.7 1 3.5 3"/></g></symbol>
+</svg>
+  <div id="app">
+ <header class="hud">
+  <div class="nation">
+   <div class="portrait"><svg viewBox="0 0 40 40"><use href="#p-portrait"/></svg></div>
+   <div class="ntext"><div class="nname">Твоя банда</div><div class="nsub">Ботаника • Ход 3</div></div>
   </div>
-  <div style="display:flex;gap:6px">
-    <button class="btn-s" id="bsnd" title="Звук">🔊</button>
-    <button class="btn-s" id="brst" title="Новая игра">↻</button>
-    <button class="btn-g" id="bshp">⭐ БУСТЫ</button>
+  <div class="res">
+   <div class="r"><svg><use href="#i-cash"/></svg><div class="rv"><b id="rc">450</b><span>+$40 / тик</span></div></div>
+   <div class="r"><svg><use href="#i-ammo"/></svg><div class="rv"><b id="rg">50</b><span>+5 / тик</span></div></div>
+   <div class="r"><svg><use href="#i-fuel"/></svg><div class="rv"><b id="rf">50</b><span>+5 / тик</span></div></div>
+   <div class="r gold"><svg><use href="#i-gold"/></svg><div class="rv"><b id="ro">35</b><span>премиум</span></div><span class="plus" id="bshp" title="Бусты">+</span></div>
   </div>
+  <div class="turn">ДЕНЬ <b>3</b> • 14:35</div>
+  <div class="hbtns">
+   <button class="hbtn" id="bsnd" title="Звук">🔊</button>
+   <button class="hbtn" id="brst" title="Сброс">↻</button>
+  </div>
+ </header>
+ <main class="stage">
+  <div class="viewport" id="vp">
+   <div class="world" id="wld">
+    <svg id="svg" viewBox="0 0 900 750" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="nodes"></div>
+    <div id="markers"></div>
+   </div>
+  </div>
+  <aside class="side">
+   <button class="sb act" data-t="map" title="Карта"><svg><use href="#t-map"/></svg></button>
+   <button class="sb" data-t="nws" title="Хроника"><svg><use href="#t-news"/></svg></button>
+   <button class="sb" data-t="mkt" title="Рынок"><svg><use href="#t-market"/></svg></button>
+   <button class="sb" data-t="gangs" title="Банды"><svg><use href="#t-gangs"/></svg></button>
+  </aside>
+  <div class="zoom">
+   <button class="zb" id="zp">+</button>
+   <button class="zb" id="zm">−</button>
+   <button class="zb" id="zr">⤢</button>
+  </div>
+  <div class="coords">46.9885° N • 28.8576° E</div>
+  <div id="log"></div>
+  <section class="dock"><div id="tc"></div></section>
+ </main>
 </div>
-
-<div class="vp" id="vp">
-  <div id="rmap" style="position:absolute;inset:0;z-index:1;opacity:0.75;filter:invert(1) hue-rotate(190deg) contrast(1.1) brightness(0.85);"></div>
-  <div class="wld" id="wld" style="z-index:5;background:transparent;"><svg id="svg" viewBox="0 0 900 750"></svg></div>
-
-  <div class="zbox">
-    <button class="zbtn" id="zp">+</button>
-    <button class="zbtn" id="zm">−</button>
-    <button class="zbtn" id="zr" style="font-size:13px">⌖</button>
-  </div>
+<div id="m-start" class="modal" style="display:flex">
+ <div class="mcard">
+  <h1>DISTRICT WARS</h1>
+  <div class="msub">Выбери банду для старта в Ботанике</div>
+  <button data-f="sport" class="fbtn">Спортики<small>+20% к силе атаки</small></button>
+  <button data-f="shpana" class="fbtn">Шпана<small>−25% к цене пехоты и штурмовиков</small></button>
+  <button data-f="alko" class="fbtn">Авторитеты<small>+25% к защите своих районов</small></button>
+  <button data-f="torchi" class="fbtn">Гонщики<small>+35% к скорости передвижения</small></button>
+ </div>
 </div>
-
-<div class="bot">
-  <div id="tc"></div>
-  <div class="log" id="log">[ШТАБ]: Оперативная карта загружена.</div>
-  <div class="tabs">
-    <div class="tab act" data-t="map">🗺️ Карта</div>
-    <div class="tab" data-t="mkt">⚖️ Рынок</div>
-    <div class="tab" data-t="nws">📰 Газета</div>
-    <div class="tab" data-t="dip">🤝 Банды</div>
-  </div>
+<div id="cbox" class="modal" style="display:none">
+ <div class="mcard">
+  <h2>ПРОДОЛЖИТЬ?</h2>
+  <div class="cinf" id="cinf"></div>
+  <button class="fbtn" id="bcnt">Продолжить операцию</button>
+ </div>
 </div>
-
-<div class="mod" id="m-start" style="display:flex">
-  <div class="box">
-    <h3 style="margin:0 0 10px;letter-spacing:0.5px">ВЫБОР ГРУППИРОВКИ</h3>
-    <div id="cbox" style="display:none;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
-      <button class="fc" id="bcnt" style="border-color:#2ea043;background:#112418">
-        <b>▶️ Продолжить операцию</b><br><small style="color:#3fb950" id="cinf"></small>
-      </button>
-    </div>
-    <button class="fc" data-f="sport"><b>🥊 Спортики</b><br><small style="color:#8b9bb0">+20% к силе всех отрядов в атаке</small></button>
-    <button class="fc" data-f="shpana"><b>🧢 Шпана</b><br><small style="color:#8b9bb0">-25% цена найма пехоты и штурмовиков</small></button>
-    <button class="fc" data-f="alko"><b>🍺 Авторитеты</b><br><small style="color:#8b9bb0">+25% к обороне захваченных районов</small></button>
-    <button class="fc" data-f="torchi"><b>🏎️ Гонщики</b><br><small style="color:#8b9bb0">+35% скорость всех отрядов и тачек</small></button>
-  </div>
+<div id="m-shop" class="modal" style="display:none">
+ <div class="mcard">
+  <h2>МАГАЗИН БУСТОВ</h2>
+  <button class="fbtn" id="bpck">Стартовый пакет<small>+$1000, +50🔫, +50⛽ — 20🪙</small></button>
+  <button class="fbtn" id="bfrz">Заморозка врагов<small>Полиция перекроет магистрали на 20с — 30🪙</small></button>
+  <button class="fbtn" id="bmrc">Автоколонна ЧВК<small>+10 штурмовиков, +3 тачки — 40🪙</small></button>
+  <button class="fbtn" id="cshp" style="text-align:center;margin-top:6px">Закрыть</button>
+ </div>
 </div>
-
-<div class="mod" id="m-shop">
-  <div class="box">
-    <div style="display:flex;justify-content:space-between;margin-bottom:10px">
-      <b style="color:var(--gold)">⭐ ЧЕРНЫЙ РЫНОК</b>
-      <button id="cshp" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer">✕</button>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
-      <div><b>Общак «На старт»</b><br><small style="color:#8b9bb0">+$1000, +50🔫, +50⛽</small></div>
-      <button class="btn-g" id="bpck">Взять</button>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
-      <div><b>Подкуп полиции</b><br><small style="color:#8b9bb0">Блокирует врагов на 20с</small></div>
-      <button class="btn-g" id="bfrz">30 🪙</button>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0">
-      <div><b>Автоколонна ЧВК</b><br><small style="color:#8b9bb0">+10 штурмовиков и +3 тачки</small></div>
-      <button class="btn-g" id="bmrc">40 🪙</button>
-    </div>
-  </div>
-</div>
-
-<script src="game.js?v=11"></script>
-
+<script src="game.js?v=9"></script>
 </body>
 </html>
-
+  
