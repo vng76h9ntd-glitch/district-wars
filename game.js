@@ -166,37 +166,7 @@ function drawBase(){
   const forests=FORESTS.map(([cx,cy,rx,ry])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#2b3727" stroke="#1f291c" stroke-width="1.5" opacity=".7"/>`).join('');
   const fields=FIELDS.map(([x,y,w,h,col])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" stroke="rgba(120,110,70,.25)" stroke-width="1"/>`).join('');
   const bridges=BRIDGES.map(([x,y,rot])=>`<g transform="translate(${x},${y}) rotate(${rot})"><rect x="-20" y="-8" width="40" height="16" fill="#7a6d54" stroke="#2c2517" stroke-width="1.2"/><rect x="-20" y="-8" width="40" height="3" fill="#a89a7a"/><rect x="-20" y="5" width="40" height="3" fill="#a89a7a"/></g>`).join('');
-  let grid='';
-  for(let gx=-400;gx<=1300;gx+=150)grid+=`<line x1="${gx}" y1="-400" x2="${gx}" y2="1150" stroke="rgba(220,210,170,0.06)" stroke-width="1"/>`;
-  for(let gy=-400;gy<=1150;gy+=150)grid+=`<line x1="-400" y1="${gy}" x2="1300" y2="${gy}" stroke="rgba(220,210,170,0.06)" stroke-width="1"/>`;
-  svgEl.innerHTML=`
-  <defs>
-   <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
-   <filter id="sec-depth" x="-5%" y="-5%" width="110%" height="110%">
-     <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#080c0a" flood-opacity="0.7"/>
-   </filter>
-   <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6af97"/><stop offset=".55" stop-color="#6b7860"/><stop offset="1" stop-color="#414d3b"/></linearGradient>
-   <linearGradient id="gm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3a991"/><stop offset="1" stop-color="#6d614a"/></linearGradient>
-   <linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9da48b"/><stop offset="1" stop-color="#495542"/></linearGradient>
-  </defs>
-  <rect x="-600" y="-600" width="2100" height="1950" fill="#2d3628" pointer-events="none"/>
-  <g pointer-events="none">${grid}</g>
-  <g pointer-events="none">${fields}</g>
-  <g pointer-events="none">${forests}</g>
-  <g pointer-events="none">
-   <ellipse cx="395" cy="445" rx="34" ry="17" transform="rotate(-12 395 445)" fill="#233b40" stroke="rgba(210,222,198,.35)" stroke-width="1.6"/>
-   <ellipse cx="455" cy="655" rx="25" ry="11" fill="#233b40" stroke="rgba(210,222,198,.3)" stroke-width="1.3"/>
-   <path d="${RIVER}" fill="none" stroke="rgba(14,26,28,.85)" stroke-width="29" stroke-linecap="round"/>
-   <path d="${RIVER}" fill="none" stroke="#243d44" stroke-width="24" stroke-linecap="round"/>
-   <path d="${RIVER}" fill="none" stroke="#2f525b" stroke-width="15" stroke-linecap="round"/>
-   <path d="${RIVER}" fill="none" stroke="rgba(140,185,190,.35)" stroke-width="5" stroke-linecap="round"/>
-  </g>
-  ${bridges}
-  <g id="g-fill" filter="url(#sec-depth)">${pf}</g>
-  <g pointer-events="none">${wm}</g>
-  <g id="g-roads" pointer-events="none">${roads.join('')}</g>
-  <g id="g-border" pointer-events="none">${pb}</g>
-  <g id="g-fx"></g>`;
+  
   svgEl.querySelectorAll('.provf').forEach(el=>{
     el.addEventListener('click',()=>onProvClick(+el.dataset.id));
   });
@@ -415,6 +385,18 @@ function tickEco(){
   try{localStorage.setItem('dw8',JSON.stringify({S:S,N:N}));}catch(e){}
   updateHud();renderNodes();renderDock();
 }
+function spawnBattleFX(x,y,txt,col){
+  const fx=document.getElementById('g-fx');
+  if(fx){
+    fx.insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${y}" r="26" class="fx-wave" style="stroke:${col||'#ffcf70'}"/>`);
+    const c=fx.lastElementChild;if(c)setTimeout(()=>c.remove(),800);
+  }
+  const el=document.createElement('div');
+  el.className='fx-txt';el.style.left=x+'px';el.style.top=(y-24)+'px';
+  el.style.color=col||'#ffe49a';el.textContent=txt;
+  markersEl.appendChild(el);setTimeout(()=>el.remove(),1350);
+}
+
 function tickBattle(){
   if(!S.ok)return;
   let dirty=false;
@@ -435,10 +417,12 @@ function tickBattle(){
           const r=Math.max(0.25,1-(dp/ap)*0.7);
           t.o=m.o;t.u={i:Math.max(1,Math.round(m.u.i*r)),h:Math.round(m.u.h*r),v:Math.round(m.u.v*r)};
           S.nw.unshift('«'+F[m.o].n+'» захватили сектор '+t.n+'!');
+          spawnBattleFX(t.x,t.y,'⚔ ЗАХВАТ!','#8ef08a');
           if(m.o==='player'){S.o+=10;bp(450,'triangle',.25);lg('🔥 Сектор '+t.n+' взят! (+10 🪙)');S.sel=m.t;}
         }else{
           const r=Math.max(0.2,1-(ap/dp)*0.6);
           t.u={i:Math.max(1,Math.round(t.u.i*r)),h:Math.round(t.u.h*r),v:Math.round(t.u.v*r)};
+          spawnBattleFX(t.x,t.y,'🛡 ОТБИТО!','#ff9878');
           if(t.o==='player')S.nw.unshift('«'+F[m.o].n+'» разбились о '+t.n+' — оборона держится.');
         }
         dirty=true;

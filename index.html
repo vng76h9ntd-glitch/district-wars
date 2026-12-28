@@ -79,6 +79,10 @@ html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-fami
 .mrc .unit svg{width:28px;height:34px}
 .mvline{stroke:#ffe09a;stroke-width:2.4;stroke-dasharray:6 5;fill:none;animation:dash .65s linear infinite;marker-end:url(#arr);filter:drop-shadow(0 0 3px rgba(0,0,0,.8))}
 @keyframes dash{to{stroke-dashoffset:-20}}
+.fx-wave{fill:none;stroke:#ffcf70;stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:fxw .75s ease-out forwards;pointer-events:none}
+@keyframes fxw{0%{transform:scale(.2);opacity:.95;stroke-width:3.5}100%{transform:scale(2.4);opacity:0;stroke-width:.5}}
+.fx-txt{position:absolute;transform:translate(-50%,-50%);font-family:'Oswald',sans-serif;font-weight:700;font-size:13px;letter-spacing:.6px;text-shadow:0 2px 4px #000,0 0 8px #000;pointer-events:none;z-index:25;animation:fxt 1.3s ease-out forwards;white-space:nowrap}
+@keyframes fxt{0%{opacity:1;transform:translate(-50%,-40%) scale(.85)}20%{transform:translate(-50%,-75%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-155%) scale(1)}}
 .side{position:absolute;left:10px;top:12px;z-index:30;display:flex;flex-direction:column;gap:7px}
 .sb{width:42px;height:42px;border-radius:50%;border:1.5px solid #8c7645;background:radial-gradient(circle at 35% 30%,#2d3a31,#101712 75%);box-shadow:0 3px 8px rgba(0,0,0,.75),inset 0 1px 1px rgba(255,255,255,.14);display:grid;place-items:center;cursor:pointer;position:relative;color:#e9dfc2;transition:.15s}
 .sb svg{width:20px;height:20px}
