@@ -219,20 +219,18 @@ function buildCityTexture(){
 }
 
 function drawBase(){
-  const mapTex=buildCityTexture();
   const roads=[];const seen=new Set();
   N.forEach(a=>a.l.forEach(b=>{
     const key=Math.min(a.id,b)+'-'+Math.max(a.id,b);if(seen.has(key))return;seen.add(key);
     const bb=N[b];
     roads.push(`<line class="road-c" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/><line class="road" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
   }));
-  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.58" style="mix-blend-mode:hard-light"/>`).join('');
-  const pbInner=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(8,13,10,0.68)" stroke-width="5.5" stroke-linejoin="round" pointer-events="none"/>`).join('');
+  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.72" style="mix-blend-mode:multiply"/>`).join('');
+  const pbInner=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(12,18,14,0.65)" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>`).join('');
   const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
-  const wm=N.map(n=>`<text x="${n.x}" y="${n.y+30}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="17" font-weight="700" letter-spacing="2.8" fill="rgba(255,250,230,0.16)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
-  const bridges=BRIDGES.map(([x,y,rot])=>`<g transform="translate(${x},${y}) rotate(${rot})"><rect x="-20" y="-8" width="40" height="16" fill="#7a6d54" stroke="#2c2517" stroke-width="1.2"/><rect x="-20" y="-8" width="40" height="3" fill="#a89a7a"/><rect x="-20" y="5" width="40" height="3" fill="#a89a7a"/></g>`).join('');
-  const compass=`<g transform="translate(835,65)" opacity="0.65" pointer-events="none">
-    <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.72)" stroke="#9e8752" stroke-width="1.2"/>
+  const wm=N.map(n=>`<text x="${n.x}" y="${n.y+30}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="17" font-weight="700" letter-spacing="2.8" fill="rgba(255,250,230,0.22)" style="text-shadow:0 1px 3px #000" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
+  const compass=`<g transform="translate(835,65)" opacity="0.75" pointer-events="none">
+    <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.78)" stroke="#9e8752" stroke-width="1.2"/>
     <circle cx="0" cy="0" r="21" fill="none" stroke="rgba(210,190,140,0.35)" stroke-width="0.7" stroke-dasharray="2 2"/>
     <polygon points="0,-20 4,-4 0,-7 -4,-4" fill="#e6c470"/>
     <polygon points="0,20 4,4 0,7 -4,4" fill="#7c8772"/>
@@ -242,29 +240,20 @@ function drawBase(){
   </g>`;
   const resVis=N.map(n=>{
     const sym=n.r==='c'?'i-cash':n.r==='g'?'i-ammo':'i-fuel';
-    return `<g transform="translate(${n.x-28},${n.y+22})" opacity=".92"><circle cx="9" cy="9" r="10" fill="rgba(12,18,14,.85)" stroke="rgba(215,200,155,.55)" stroke-width="1"/><use href="#${sym}" width="18" height="18"/></g>`;
+    return `<g transform="translate(${n.x-28},${n.y+22})" opacity=".95"><circle cx="9" cy="9" r="10" fill="rgba(12,18,14,.88)" stroke="rgba(215,200,155,.6)" stroke-width="1"/><use href="#${sym}" width="18" height="18"/></g>`;
   }).join('');
   svgEl.innerHTML=`
   <defs>
    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
-   <radialGradient id="grad-player" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#8ab372"/><stop offset="100%" stop-color="#4d6b3e"/></radialGradient>
-   <radialGradient id="grad-sport" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#bd786b"/><stop offset="100%" stop-color="#78443b"/></radialGradient>
-   <radialGradient id="grad-shpana" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#7296b8"/><stop offset="100%" stop-color="#435c75"/></radialGradient>
-   <radialGradient id="grad-alko" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#c9a45f"/><stop offset="100%" stop-color="#7d6232"/></radialGradient>
-   <radialGradient id="grad-torchi" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#9e82b0"/><stop offset="100%" stop-color="#5d496b"/></radialGradient>
-   <radialGradient id="grad-neutral" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#8b917c"/><stop offset="100%" stop-color="#54594a"/></radialGradient>
+   <radialGradient id="grad-player" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#8ec773"/><stop offset="100%" stop-color="#4e783c"/></radialGradient>
+   <radialGradient id="grad-sport" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#d47b6a"/><stop offset="100%" stop-color="#8c4438"/></radialGradient>
+   <radialGradient id="grad-shpana" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#76a2cc"/><stop offset="100%" stop-color="#426385"/></radialGradient>
+   <radialGradient id="grad-alko" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#dbb060"/><stop offset="100%" stop-color="#8f6c2c"/></radialGradient>
+   <radialGradient id="grad-torchi" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#ad8bc4"/><stop offset="100%" stop-color="#694d7d"/></radialGradient>
+   <radialGradient id="grad-neutral" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#a8ad96"/><stop offset="100%" stop-color="#6c735e"/></radialGradient>
   </defs>
-  <rect x="-600" y="-600" width="2100" height="1950" fill="#232b1f" pointer-events="none"/>
-  <image href="${mapTex}" x="0" y="0" width="900" height="750" pointer-events="none"/>
-  <g pointer-events="none">
-   <ellipse cx="395" cy="445" rx="34" ry="17" transform="rotate(-12 395 445)" fill="#21383d" stroke="rgba(210,222,198,.42)" stroke-width="1.6"/>
-   <ellipse cx="455" cy="655" rx="25" ry="11" fill="#21383d" stroke="rgba(210,222,198,.35)" stroke-width="1.3"/>
-   <path d="${RIVER}" fill="none" stroke="rgba(12,22,24,.9)" stroke-width="29" stroke-linecap="round"/>
-   <path d="${RIVER}" fill="none" stroke="#223a40" stroke-width="24" stroke-linecap="round"/>
-   <path d="${RIVER}" fill="none" stroke="#2e525b" stroke-width="15" stroke-linecap="round"/>
-   <path d="${RIVER}" fill="none" stroke="rgba(145,190,195,.42)" stroke-width="4" stroke-linecap="round"/>
-  </g>
-  ${bridges}
+  <rect x="-600" y="-600" width="2100" height="1950" fill="#1e251b" pointer-events="none"/>
+  <image href="assets/map-bg.jpg" x="0" y="0" width="900" height="750" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>
   <g id="g-fill">${pf}</g>
   <g pointer-events="none">${pbInner}</g>
   <g pointer-events="none">${wm}</g>
@@ -278,12 +267,11 @@ function drawBase(){
   });
 }
 
-
 function refreshMap(){
   svgEl.querySelectorAll('.provf').forEach(el=>{
     const n=N[+el.dataset.id];
     el.setAttribute('fill',F[n.o].fill);
-    el.setAttribute('fill-opacity',0.58);
+    el.setAttribute('fill-opacity',0.72);
     el.classList.toggle('sel',+el.dataset.id===S.sel);
   });
   svgEl.querySelectorAll('.provb').forEach(el=>{
@@ -303,7 +291,7 @@ function renderNodes(){
     return `<div class="node${S.sel===n.id?' sel':''}${n.o==='neutral'?' neutral':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px">
       <div class="city-art">
         ${n.cap?`<div class="capbadge" style="background:${f.flag}">${f.em}</div>`:''}
-        <svg class="${n.cap?'hq':''}" viewBox="${n.cap?'0 0 96 64':'0 0 80 56'}"><use href="#${n.cap?'s-hq':'s-city'}"/></svg>
+        ${n.cap?'<img class="hq" src="assets/hq.png" alt=""/>':'<svg viewBox="0 0 80 56"><use href="#s-city"/></svg>'}
         ${blds.length?`<div class="blds">${blds.map(b=>`<svg viewBox="0 0 18 18"><use href="#${b}"/></svg>`).join('')}</div>`:''}
       </div>
       <div class="city-name">${n.n}</div>

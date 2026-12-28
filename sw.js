@@ -1,5 +1,5 @@
-const CACHE = 'dw-pwa-v14';
-const ASSETS = ['./', './index.html', './game.js', './manifest.json', './icon.svg'];
+const CACHE = 'dw-pwa-v15';
+const ASSETS = ['./', './index.html', './game.js', './manifest.json', './icon.svg', './assets/map-bg.jpg', './assets/hq.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
