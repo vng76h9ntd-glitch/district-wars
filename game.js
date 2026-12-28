@@ -145,32 +145,94 @@ const FIELDS=[[300,590,90,55,'rgba(190,175,110,.25)'],[560,730,80,45,'rgba(170,1
 const BRIDGES=[[400,235,-38],[620,415,-32],[830,565,-30]];
 const RIVER='M 210,15 C 270,90 330,165 405,235 C 480,305 545,365 635,425 C 725,485 820,555 950,650';
 
+function buildCityTexture(){
+  const c=document.createElement('canvas');
+  c.width=900;c.height=750;
+  const ctx=c.getContext('2d');
+
+  // 1. Базовый фон рельефа (состаренная штабная бумага + земля)
+  const bg=ctx.createRadialGradient(450,375,80,450,375,620);
+  bg.addColorStop(0,'#4f5b46');
+  bg.addColorStop(0.65,'#394332');
+  bg.addColorStop(1,'#252d21');
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,900,750);
+
+  // 2. Зерно бумаги и микрорельеф (детерминированный шум, без лагов)
+  let seed=42;
+  const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};
+  for(let i=0;i<14000;i++){
+    const x=rnd()*900,y=rnd()*750,w=1+rnd()*2.5;
+    ctx.fillStyle=rnd()>0.5?'rgba(255,248,220,0.035)':'rgba(10,15,10,0.06)';
+    ctx.fillRect(x,y,w,w);
+  }
+
+  // 3. Тени возвышенностей (холмы Кишинёва)
+  const hills=[[220,340,160,110],[620,540,180,120],[520,180,170,95],[150,520,130,90]];
+  hills.forEach(([hx,hy,rx,ry])=>{
+    const hg=ctx.createRadialGradient(hx-20,hy-20,10,hx,hy,rx);
+    hg.addColorStop(0,'rgba(255,250,225,0.09)');
+    hg.addColorStop(0.6,'rgba(0,0,0,0)');
+    hg.addColorStop(1,'rgba(10,16,10,0.22)');
+    ctx.fillStyle=hg;
+    ctx.beginPath();ctx.ellipse(hx,hy,rx,ry,-0.25,0,Math.PI*2);ctx.fill();
+  });
+
+  // 4. Городские кварталы и уличная сетка вокруг центров районов
+  N.forEach(n=>{
+    const density=n.cap?26:16;
+    const radius=n.cap?95:68;
+    ctx.save();
+    ctx.translate(n.x,n.y);
+    ctx.rotate((n.id%3-1)*0.22);
+    for(let k=0;k<density;k++){
+      const ang=rnd()*Math.PI*2;
+      const dist=14+rnd()*radius;
+      const bx=Math.cos(ang)*dist,by=Math.sin(ang)*dist;
+      const bw=6+rnd()*12,bh=4+rnd()*9;
+      // Тень квартала
+      ctx.fillStyle='rgba(8,12,9,0.35)';
+      ctx.fillRect(bx+2,by+2,bw,bh);
+      // Крыша здания/квартала
+      ctx.fillStyle=n.id===4?'rgba(145,135,115,0.26)':'rgba(195,188,165,0.22)';
+      ctx.fillRect(bx,by,bw,bh);
+    }
+    // Лучи второстепенных улиц
+    ctx.strokeStyle='rgba(220,215,190,0.12)';
+    ctx.lineWidth=1;
+    for(let s=0;s<6;s++){
+      const a=s*Math.PI/3+rnd()*0.3;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*radius,Math.sin(a)*radius);ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  // 5. Парковые зоны Кишинёва (Валя Морилор, Ботанический сад, Рышкановский лес)
+  const parks=[[285,390,36,24],[585,665,42,26],[430,130,38,22],[140,250,35,25]];
+  parks.forEach(([px,py,rx,ry])=>{
+    ctx.fillStyle='rgba(38,68,36,0.45)';
+    ctx.beginPath();ctx.ellipse(px,py,rx,ry,0.2,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(120,165,105,0.22)';ctx.lineWidth=1;ctx.stroke();
+  });
+
+  return c.toDataURL('image/jpeg',0.88);
+}
+
 function drawBase(){
+  const mapTex=buildCityTexture();
   const roads=[];const seen=new Set();
   N.forEach(a=>a.l.forEach(b=>{
     const key=Math.min(a.id,b)+'-'+Math.max(a.id,b);if(seen.has(key))return;seen.add(key);
     const bb=N[b];
     roads.push(`<line class="road-c" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/><line class="road" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
   }));
-  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="${F[n.o].fo}"/>`).join('');
-  const pbInner=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(8,13,10,0.65)" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>`).join('');
+  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.58" style="mix-blend-mode:hard-light"/>`).join('');
+  const pbInner=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(8,13,10,0.68)" stroke-width="5.5" stroke-linejoin="round" pointer-events="none"/>`).join('');
   const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
-  const wm=N.map(n=>`<text x="${n.x}" y="${n.y+30}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="17" font-weight="700" letter-spacing="2.8" fill="rgba(255,250,230,0.13)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
-  const forests=FORESTS.map(([cx,cy,rx,ry])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#263222" stroke="#1b2418" stroke-width="1.5" opacity=".7"/>`).join('');
-  const fields=FIELDS.map(([x,y,w,h,col])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" stroke="rgba(120,110,70,.22)" stroke-width="1"/>`).join('');
+  const wm=N.map(n=>`<text x="${n.x}" y="${n.y+30}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="17" font-weight="700" letter-spacing="2.8" fill="rgba(255,250,230,0.16)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
   const bridges=BRIDGES.map(([x,y,rot])=>`<g transform="translate(${x},${y}) rotate(${rot})"><rect x="-20" y="-8" width="40" height="16" fill="#7a6d54" stroke="#2c2517" stroke-width="1.2"/><rect x="-20" y="-8" width="40" height="3" fill="#a89a7a"/><rect x="-20" y="5" width="40" height="3" fill="#a89a7a"/></g>`).join('');
-  let grid='';
-  for(let gx=-400;gx<=1300;gx+=150)grid+=`<line x1="${gx}" y1="-400" x2="${gx}" y2="1150" stroke="rgba(220,210,170,0.06)" stroke-width="1"/>`;
-  for(let gy=-400;gy<=1150;gy+=150)grid+=`<line x1="-400" y1="${gy}" x2="1300" y2="${gy}" stroke="rgba(220,210,170,0.06)" stroke-width="1"/>`;
-  const topo=`<g fill="none" stroke="rgba(225,215,175,0.08)" stroke-width="1" stroke-dasharray="4 3" pointer-events="none">
-    <ellipse cx="220" cy="340" rx="140" ry="95" transform="rotate(-18 220 340)"/>
-    <ellipse cx="220" cy="340" rx="85" ry="55" transform="rotate(-18 220 340)"/>
-    <ellipse cx="620" cy="540" rx="165" ry="110" transform="rotate(14 620 540)"/>
-    <ellipse cx="620" cy="540" rx="95" ry="60" transform="rotate(14 620 540)"/>
-    <ellipse cx="520" cy="180" rx="150" ry="85" transform="rotate(-8 520 180)"/>
-  </g>`;
-  const compass=`<g transform="translate(835,65)" opacity="0.55" pointer-events="none">
-    <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.65)" stroke="#9e8752" stroke-width="1.2"/>
+  const compass=`<g transform="translate(835,65)" opacity="0.65" pointer-events="none">
+    <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.72)" stroke="#9e8752" stroke-width="1.2"/>
     <circle cx="0" cy="0" r="21" fill="none" stroke="rgba(210,190,140,0.35)" stroke-width="0.7" stroke-dasharray="2 2"/>
     <polygon points="0,-20 4,-4 0,-7 -4,-4" fill="#e6c470"/>
     <polygon points="0,20 4,4 0,7 -4,4" fill="#7c8772"/>
@@ -180,7 +242,7 @@ function drawBase(){
   </g>`;
   const resVis=N.map(n=>{
     const sym=n.r==='c'?'i-cash':n.r==='g'?'i-ammo':'i-fuel';
-    return `<g transform="translate(${n.x-28},${n.y+22})" opacity=".9"><circle cx="9" cy="9" r="10" fill="rgba(12,18,14,.82)" stroke="rgba(215,200,155,.5)" stroke-width="1"/><use href="#${sym}" width="18" height="18"/></g>`;
+    return `<g transform="translate(${n.x-28},${n.y+22})" opacity=".92"><circle cx="9" cy="9" r="10" fill="rgba(12,18,14,.85)" stroke="rgba(215,200,155,.55)" stroke-width="1"/><use href="#${sym}" width="18" height="18"/></g>`;
   }).join('');
   svgEl.innerHTML=`
   <defs>
@@ -192,18 +254,15 @@ function drawBase(){
    <radialGradient id="grad-torchi" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#9e82b0"/><stop offset="100%" stop-color="#5d496b"/></radialGradient>
    <radialGradient id="grad-neutral" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#8b917c"/><stop offset="100%" stop-color="#54594a"/></radialGradient>
   </defs>
-  <rect x="-600" y="-600" width="2100" height="1950" fill="#283123" pointer-events="none"/>
-  <g pointer-events="none">${grid}</g>
-  <g pointer-events="none">${fields}</g>
-  <g pointer-events="none">${forests}</g>
-  ${topo}
+  <rect x="-600" y="-600" width="2100" height="1950" fill="#232b1f" pointer-events="none"/>
+  <image href="${mapTex}" x="0" y="0" width="900" height="750" pointer-events="none"/>
   <g pointer-events="none">
-   <ellipse cx="395" cy="445" rx="34" ry="17" transform="rotate(-12 395 445)" fill="#21383d" stroke="rgba(210,222,198,.38)" stroke-width="1.6"/>
-   <ellipse cx="455" cy="655" rx="25" ry="11" fill="#21383d" stroke="rgba(210,222,198,.32)" stroke-width="1.3"/>
-   <path d="${RIVER}" fill="none" stroke="rgba(12,22,24,.88)" stroke-width="29" stroke-linecap="round"/>
+   <ellipse cx="395" cy="445" rx="34" ry="17" transform="rotate(-12 395 445)" fill="#21383d" stroke="rgba(210,222,198,.42)" stroke-width="1.6"/>
+   <ellipse cx="455" cy="655" rx="25" ry="11" fill="#21383d" stroke="rgba(210,222,198,.35)" stroke-width="1.3"/>
+   <path d="${RIVER}" fill="none" stroke="rgba(12,22,24,.9)" stroke-width="29" stroke-linecap="round"/>
    <path d="${RIVER}" fill="none" stroke="#223a40" stroke-width="24" stroke-linecap="round"/>
    <path d="${RIVER}" fill="none" stroke="#2e525b" stroke-width="15" stroke-linecap="round"/>
-   <path d="${RIVER}" fill="none" stroke="rgba(145,190,195,.38)" stroke-width="4" stroke-linecap="round"/>
+   <path d="${RIVER}" fill="none" stroke="rgba(145,190,195,.42)" stroke-width="4" stroke-linecap="round"/>
   </g>
   ${bridges}
   <g id="g-fill">${pf}</g>
@@ -219,11 +278,12 @@ function drawBase(){
   });
 }
 
+
 function refreshMap(){
   svgEl.querySelectorAll('.provf').forEach(el=>{
     const n=N[+el.dataset.id];
     el.setAttribute('fill',F[n.o].fill);
-    el.setAttribute('fill-opacity',F[n.o].fo);
+    el.setAttribute('fill-opacity',0.58);
     el.classList.toggle('sel',+el.dataset.id===S.sel);
   });
   svgEl.querySelectorAll('.provb').forEach(el=>{
