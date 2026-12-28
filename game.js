@@ -162,10 +162,9 @@ function drawBase(){
   }));
   const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="${F[n.o].fo}"/>`).join('');
   const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
-  const forests=FORESTS.map(([cx,cy,rx,ry])=>`<g><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(30,47,31,.28)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#trees)" opacity=".9"/></g>`).join('');
-  const fields=FIELDS.map(([x,y,w,h,col])=>`<g transform="translate(${x},${y})"><rect width="${w}" height="${h}" fill="${col}" stroke="rgba(120,110,70,.35)" stroke-width="1"/><path d="M0 8h${w}M0 16h${w}M0 24h${w}M0 32h${w}M0 40h${w}" stroke="rgba(120,105,60,.35)" stroke-width=".7"/></g>`).join('');
-  const bridges=BRIDGES.map(([x,y,rot])=>`<g transform="translate(${x},${y}) rotate(${rot})"><rect x="-20" y="-8" width="40" height="16" fill="#7a6d54" stroke="#2c2517" stroke-width="1.2"/><rect x="-20" y="-8" width="40" height="3" fill="#a89a7a" stroke="#2c2517" stroke-width=".6"/><rect x="-20" y="5" width="40" height="3" fill="#a89a7a" stroke="#2c2517" stroke-width=".6"/></g>`).join('');
-  const clouds=CLOUDS.map(([cx,cy,rx,ry])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(230,235,210,.09)"/><ellipse cx="${cx+10}" cy="${cy+3}" rx="${rx*.75}" ry="${ry*.85}" fill="rgba(230,235,210,.07)"/>`).join('');
+  const forests=FORESTS.map(([cx,cy,rx,ry])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#354431" stroke="#283525" stroke-width="1.5" opacity=".75"/>`).join('');
+  const fields=FIELDS.map(([x,y,w,h,col])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" stroke="rgba(120,110,70,.35)" stroke-width="1"/>`).join('');
+  const bridges=BRIDGES.map(([x,y,rot])=>`<g transform="translate(${x},${y}) rotate(${rot})"><rect x="-20" y="-8" width="40" height="16" fill="#7a6d54" stroke="#2c2517" stroke-width="1.2"/><rect x="-20" y="-8" width="40" height="3" fill="#a89a7a"/><rect x="-20" y="5" width="40" height="3" fill="#a89a7a"/></g>`).join('');
   const resVis=N.map(n=>{
     const y=n.y+38,x=n.x;
     if(n.r==='c')return `<g transform="translate(${x-20},${y-4})"><use href="#r-cash"/></g>`;
@@ -175,58 +174,27 @@ function drawBase(){
   }).join('');
   svgEl.innerHTML=`
   <defs>
-   <pattern id="terr" width="180" height="180" patternUnits="userSpaceOnUse">
-    <rect width="180" height="180" fill="#5b6551"/>
-    <rect width="180" height="180" filter="url(#grain)"/>
-    <ellipse cx="40" cy="50" rx="45" ry="30" fill="#4d5843" opacity=".38"/>
-    <ellipse cx="130" cy="120" rx="55" ry="35" fill="#68735a" opacity=".3"/>
-    <path d="M0 90Q60 70 120 100T180 90" stroke="rgba(35,45,35,.28)" stroke-width="1.2" fill="none"/>
-    <ellipse cx="80" cy="150" rx="30" ry="18" fill="#4a5642" opacity=".28"/>
-   </pattern>
-   <filter id="grain" x="0" y="0" width="100%" height="100%">
-    <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch" result="n"/>
-    <feColorMatrix in="n" type="matrix" values="0 0 0 0 .24  0 0 0 0 .29  0 0 0 0 .19  0 0 0 .32 0"/>
-   </filter>
-   <pattern id="trees" width="26" height="26" patternUnits="userSpaceOnUse">
-    <path d="M6 16l3-8 3 8z" fill="rgba(25,43,27,.6)"/>
-    <circle cx="19" cy="8" r="3.4" fill="rgba(33,53,32,.5)"/>
-    <path d="M16 22l2.6-6 2.6 6z" fill="rgba(24,40,25,.48)"/>
-    <path d="M3 24l2.4-5 2.4 5z" fill="rgba(28,46,28,.55)"/>
-    <circle cx="11" cy="14" r="2.6" fill="rgba(30,48,29,.5)"/>
-   </pattern>
-   <pattern id="rip" width="18" height="10" patternUnits="userSpaceOnUse">
-    <path d="M0 5Q4 2 8 5T16 5" fill="none" stroke="rgba(205,228,224,.18)" stroke-width=".8"/>
-   </pattern>
-   <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
-    <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="5" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
-   </filter>
    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
    <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6af97"/><stop offset=".55" stop-color="#6b7860"/><stop offset="1" stop-color="#414d3b"/></linearGradient>
    <linearGradient id="gm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3a991"/><stop offset="1" stop-color="#6d614a"/></linearGradient>
    <linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9da48b"/><stop offset="1" stop-color="#495542"/></linearGradient>
   </defs>
-  <rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#terr)" pointer-events="none"/>
+  <rect x="-600" y="-600" width="2100" height="1950" fill="#535e49" pointer-events="none"/>
   <g pointer-events="none">${fields}</g>
   <g pointer-events="none">${forests}</g>
-  <g pointer-events="none" filter="url(#rough)">
-   <path d="M -1600,-1200 L 620,-1200 C 560,-500 470,-180 320,-70 C 200,20 40,50 -140,40 L -1600,20 Z" fill="#2b464c" stroke="rgba(210,222,198,.28)" stroke-width="1.6"/>
-   <path d="M -1600,-1200 L 620,-1200 C 560,-500 470,-180 320,-70 C 200,20 40,50 -140,40 L -1600,20 Z" fill="url(#rip)" opacity=".7"/>
+  <g pointer-events="none">
    <ellipse cx="395" cy="445" rx="34" ry="17" transform="rotate(-12 395 445)" fill="#2d494f" stroke="rgba(210,222,198,.32)" stroke-width="1.6"/>
-   <ellipse cx="395" cy="445" rx="28" ry="13" transform="rotate(-12 395 445)" fill="url(#rip)" opacity=".7"/>
    <ellipse cx="455" cy="655" rx="25" ry="11" fill="#2d494f" stroke="rgba(210,222,198,.28)" stroke-width="1.3"/>
    <path d="${RIVER}" fill="none" stroke="rgba(20,35,38,.8)" stroke-width="29" stroke-linecap="round"/>
    <path d="${RIVER}" fill="none" stroke="#2b464d" stroke-width="24" stroke-linecap="round"/>
    <path d="${RIVER}" fill="none" stroke="#335760" stroke-width="16" stroke-linecap="round"/>
    <path d="${RIVER}" fill="none" stroke="rgba(125,170,175,.38)" stroke-width="6" stroke-linecap="round"/>
-   <path d="${RIVER}" fill="none" stroke="rgba(215,238,232,.25)" stroke-width="1.2" stroke-dasharray="2 10"/>
   </g>
   ${bridges}
   <g id="g-fill">${pf}</g>
   <g pointer-events="none">${resVis}</g>
   <g id="g-roads" pointer-events="none">${roads.join('')}</g>
   <g id="g-border" pointer-events="none">${pb}</g>
-  <g pointer-events="none">${clouds}</g>
   <g id="g-fx"></g>`;
   svgEl.querySelectorAll('.provf').forEach(el=>{
     el.addEventListener('click',()=>onProvClick(+el.dataset.id));
