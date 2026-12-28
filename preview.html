@@ -532,4 +532,86 @@ function renderDock(){
    </div>
    <div class="brow">
     <div class="pctrow">${[25,50,100].map(p=>`<button class="pctb${PCT===p?' on':''}" data-act="pct" data-p="${p}">${p}%</button>`).join('')}</div>
-    <button class="attack${TARGETING?' targeting':''}" data-act="atk">${TARGETING?'ВЫБЕРИ ЦЕЛЬ НА КАРТЕ':'⚔ АТА
+    <button class="attack${TARGETING?' targeting':''}" data-act="atk">${TARGETING?'ВЫБЕРИ ЦЕЛЬ НА КАРТЕ':'⚔ АТАКА • '+PCT+'% • СИЛА '+Math.round(pwr(n.u)*PCT/100)}</button>
+   </div>
+  </div>`;
+ } else {
+  dock.innerHTML=`<div class="dhead"><div class="dtitle">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="dfac" style="color:${f.c}"><i style="background:${f.flag};color:${f.flag}"></i>${f.n}</div></div>
+  <div class="hint"><b>${f.n}</b> контролируют сектор «${n.n}».<br>Выбери свой район, затем нажми «Атака» и укажи цель на карте.</div>`;
+ }
+}
+function selectProv(id){
+ if(TARGETING){
+  const cur=N[SEL];
+  if(cur&&cur.o==='player'&&cur.l.includes(id)&&N[id].o!=='player'){
+   TARGETING=false;refreshMap();renderDock();launchAttack(SEL,id);return;
+  }
+  TARGETING=false;
+ }
+ SEL=id;refreshMap();renderNodes();renderDock();
+}
+function launchAttack(fromId,toId){
+ const a=N[fromId],b=N[toId],pct=PCT/100;
+ let si=Math.floor(a.u.i*pct),sh=Math.floor(a.u.h*pct),sv=Math.floor(a.u.v*pct);
+ if(si+sh+sv<1){if(a.u.i>0)si=1;else if(a.u.h>0)sh=1;else if(a.u.v>0)sv=1;else return;}
+ a.u.i-=si;a.u.h-=sh;a.u.v-=sv;
+ renderNodes();renderDock();
+ const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+ line.setAttribute('x1',a.x);line.setAttribute('y1',a.y);line.setAttribute('x2',b.x);line.setAttribute('y2',b.y);line.setAttribute('class','mvline');
+ document.getElementById('g-fx').appendChild(line);
+ const mk=document.createElement('div');mk.className='marcher';mk.innerHTML=unitHTML('s-sold',si+sh+sv,F[a.o].flag,false);
+ nodesEl.appendChild(mk);
+ const p0=mapToScreen(a.x,a.y),p1=mapToScreen(b.x,b.y),t0=performance.now(),dur=1800;
+ function step(now){
+  const t=Math.min(1,(now-t0)/dur);
+  mk.style.left=(p0.x+(p1.x-p0.x)*t)+'px';mk.style.top=(p0.y+(p1.y-p0.y)*t)+'px';
+  if(t<1)requestAnimationFrame(step);
+  else{line.remove();mk.remove();resolveBattle(fromId,toId,{i:si,h:sh,v:sv});}
+ }
+ requestAnimationFrame(step);
+}
+function resolveBattle(fromId,toId,units){
+ const a=N[fromId],b=N[toId];
+ const ap=pwr(units)*(F[a.o].a||1)*(0.9+Math.random()*0.25);
+ const dp=pwr(b.u)*(F[b.o].d||1)*(b.b.w?1.35:1)*(0.95+Math.random()*0.25);
+ const fl=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+ fl.setAttribute('points',b.p);fl.setAttribute('class','flash-poly');document.getElementById('g-fx').appendChild(fl);
+ setTimeout(()=>fl.remove(),1700);
+ if(ap>dp){
+  const r=Math.max(0.3,1-(dp/ap)*0.7);
+  b.o=a.o;b.u={i:Math.max(1,Math.round(units.i*r)),h:Math.round(units.h*r),v:Math.round(units.v*r)};
+  if(a.o==='player'){S.o+=10;SEL=toId;}
+ } else {
+  const r=Math.max(0.45,1-(ap/dp)*0.5);
+  b.u={i:Math.max(1,Math.round(b.u.i*r)),h:Math.max(0,Math.round(b.u.h*r)),v:Math.max(0,Math.round(b.u.v*r))};
+ }
+ updateHud();refreshMap();renderNodes();renderDock();
+}
+dock.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+ const act=b.dataset.act,n=N[SEL];
+ if(act==='pct'){PCT=+b.dataset.p;renderDock();return;}
+ if(act==='hire'){
+  const t=b.dataset.t;
+  if(t==='i'&&S.c>=30){S.c-=30;n.u.i+=2;}
+  else if(t==='h'&&S.c>=70&&S.g>=6){S.c-=70;S.g-=6;n.u.h+=2;}
+  else if(t==='v'&&S.c>=110&&S.g>=4&&S.f>=8){S.c-=110;S.g-=4;S.f-=8;n.u.v+=1;}
+  updateHud();renderNodes();renderDock();return;
+ }
+ if(act==='build'){
+  const key=b.dataset.b,cost=key==='w'?220:380;
+  if(!n.b[key]&&S.c>=cost){S.c-=cost;n.b[key]=1;updateHud();renderNodes();renderDock();}
+  return;
+ }
+ if(act==='atk'){TARGETING=!TARGETING;refreshMap();renderDock();return;}
+});
+document.getElementById('side').addEventListener('click',e=>{
+ const b=e.target.closest('.sb');if(!b)return;
+ document.querySelectorAll('.sb').forEach(x=>x.classList.remove('act'));
+ b.classList.add('act');
+});
+window.addEventListener('resize',()=>{layoutNodes();});
+initMap();updateHud();refreshMap();renderNodes();renderDock();
+requestAnimationFrame(layoutNodes);
+</script>
+</body></html>
