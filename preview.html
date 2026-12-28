@@ -1,243 +1,460 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>District Wars — Preview v2</title>
+<title>District Wars — Tactical Preview v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;overflow:hidden;background:#0d0f0b;color:#efe6cf;font-family:system-ui,-apple-system,sans-serif;user-select:none}
-body{background:radial-gradient(1200px 800px at 50% 30%,#23251c,#0d0f0b 85%)}
+html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-family:'Roboto Condensed',system-ui,sans-serif;user-select:none;-webkit-font-smoothing:antialiased}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
-.hud{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:54px;background:linear-gradient(180deg,#2e2a21,#1d1a14 60%,#14120e);border-bottom:2px solid #6e5931;box-shadow:0 4px 14px rgba(0,0,0,.65);position:relative;z-index:30;flex-wrap:nowrap;overflow:hidden}
-.hud::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px;background:linear-gradient(90deg,transparent,#e0c275 20%,#f8e0a0 50%,#e0c275 80%,transparent);opacity:.7}
-.fac{display:flex;align-items:center;gap:5px;flex:0 0 auto}
-.fc{width:34px;height:34px;border-radius:3px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#0d0f0b;background:linear-gradient(135deg,#6f9858,#3d6b3a);border:2px solid #d4bc7e;box-shadow:inset 0 0 8px rgba(0,0,0,.5),0 2px 6px #000}
-.fn{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#d9c48d;line-height:1.1}
-.fn small{display:block;font-size:8px;color:#8b836a;font-weight:500;letter-spacing:.3px}
-.res{display:flex;gap:8px;flex:1;align-items:center;min-width:0;overflow:hidden}
-.ri{display:flex;align-items:center;gap:3px;padding-right:6px;border-right:1px solid rgba(210,190,140,.15);font-size:12px;font-weight:700;white-space:nowrap}
-.ri:last-child{border:0}
-.ri .ic{width:17px;height:17px;display:grid;place-items:center;font-size:10px;background:#39321f;border:1px solid #6c5a34;border-radius:2px}
-.day{font-size:9px;font-weight:700;letter-spacing:.6px;color:#c2b696;white-space:nowrap;font-family:monospace}
-.day b{color:#ffe49a}
-.gold{display:flex;align-items:center;gap:4px;padding:2px 6px;border:1px solid #7f683d;border-radius:3px;background:linear-gradient(180deg,#252117,#15130e);box-shadow:inset 0 1px 0 rgba(255,235,190,.1);font-size:12px;font-weight:700;color:#ffe49a;white-space:nowrap}
-.gold i{width:14px;height:14px;background:#8e743d;color:#18150f;font-weight:800;font-size:10px;display:grid;place-items:center;border:1px solid #d9bd78;border-radius:2px;font-style:normal}
-.stage{flex:1;position:relative;overflow:hidden;background:#2b3a3d}
-#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.sec{cursor:pointer;transition:filter .15s}
-.sec:hover{filter:brightness(1.07)}
-.bd{fill:none;stroke:#f2edda;stroke-width:2.8;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}
-.bd.sel{stroke:#ffe08a;stroke-width:3.6;filter:drop-shadow(0 0 9px rgba(255,214,110,.75))}
-.rb{stroke:rgba(38,42,30,.55);stroke-width:3;stroke-linecap:round}
-.rl{stroke:#5f6553;stroke-width:1.35;stroke-linecap:round;opacity:.9}
-.hub{fill:#e7e0cc;stroke:#333629;stroke-width:1.6}
-.arrow{stroke:#c47a54;stroke-width:3;stroke-linecap:round;opacity:.85;fill:none}
-.flash{fill:rgba(255,80,80,.55);stroke:#ffcf7d;stroke-width:3;pointer-events:none;animation:fl .55s 3}
-@keyframes fl{50%{fill:rgba(255,80,80,.15)}}
-#nodes{position:absolute;inset:0;pointer-events:none}
-.nd{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;z-index:4}
-.nd.neutral{opacity:.92}
-.hq{width:26px;height:30px;margin-bottom:-4px;border:2px solid #d3b878;border-radius:2px;position:relative;box-shadow:0 2px 5px rgba(0,0,0,.7);background:radial-gradient(circle at 50% 40%,#8a7448,#3a2c16 70%)}
-.hq::before{content:'';position:absolute;inset:5px 5px 8px 5px;border-radius:50%;background:#d4ac80}
-.hq::after{content:'';position:absolute;left:2px;right:2px;bottom:2px;height:8px;background:#3e4333;border-radius:1px}
-.stk{position:relative;display:flex;align-items:center}
-.flg{position:absolute;left:-6px;top:-5px;width:14px;height:8px;border:1px solid #23231b;transform:skewY(-6deg)}
-.bg{display:flex;align-items:center;gap:3px;padding:1px 6px 1px 3px;min-width:34px;justify-content:center;background:linear-gradient(180deg,#f2efe4,#d8d3c2);color:#191b14;border:1.5px solid #35372c;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.65);font-weight:700;font-size:11px}
-.bg svg{width:12px;height:12px}
-.nd.sel .bg{border-color:#6b5520;box-shadow:0 0 0 2px #ffe08a,0 0 12px rgba(255,215,110,.75),0 2px 4px #000}
-.nd.neutral .bg{background:linear-gradient(180deg,#d9d6c9,#bbb7a7);border-color:#4a4b3f}
-.tok{position:absolute;left:-32px;bottom:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#3a3d2d,#1b1d14 75%);border:1px solid #7e6c42;box-shadow:0 2px 5px rgba(0,0,0,.65);font-size:11px}
-.prod{position:absolute;left:-34px;bottom:-8px;font-size:8px;font-weight:700;color:#ffe49a;background:rgba(19,21,15,.85);padding:1px 4px;border-radius:2px;border:1px solid #6c5a34;white-space:nowrap;font-family:monospace}
-.lbl{margin-top:2px;padding:1px 6px;font-weight:600;font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#f4ecd7;background:rgba(19,21,15,.68);border:1px solid rgba(205,186,140,.22);white-space:nowrap}
-.nd.neutral .lbl{color:#d9d2bd;background:rgba(25,27,20,.5)}
-.blds{position:absolute;right:-28px;top:-6px;display:flex;flex-direction:column;gap:2px}
-.bi{width:17px;height:17px;border-radius:2px;display:grid;place-items:center;background:rgba(27,29,20,.92);border:1px solid #9a8148;font-size:10px}
-.tools{position:absolute;right:8px;top:10px;display:flex;flex-direction:column;gap:5px;z-index:22}
-.tl{width:40px;height:40px;padding:0;display:grid;place-items:center;position:relative;background:linear-gradient(180deg,#2b2d22,#171912);border:1.5px solid #6c5b3a;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.65);font-size:16px;color:#d9c48d;cursor:pointer}
-.tl.act{border-color:#e2c376;box-shadow:0 0 12px rgba(230,195,115,.35)}
-.tbb{position:absolute;left:-5px;top:-5px;padding:0 4px;min-width:15px;text-align:center;border-radius:8px;background:#3d7a46;color:#fff;font-size:9px;font-weight:700;border:1px solid #1c2118}
-.tbb.free{background:#9a7a35;left:-9px}
-.zoom{position:absolute;right:8px;bottom:calc(224px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:3px;z-index:21}
-.zb{width:32px;height:32px;padding:0;display:grid;place-items:center;background:rgba(24,26,19,.92);border:1px solid #6d5c3c;border-radius:3px;color:#e2d2a8;font-size:16px;font-weight:700;cursor:pointer}
-.dock{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:25;max-width:560px;margin:0 auto;background:linear-gradient(180deg,rgba(34,37,27,.97),rgba(19,21,15,.985));border:1.5px solid #80693f;border-radius:5px;box-shadow:0 -8px 28px rgba(0,0,0,.75)}
-.dh{display:flex;align-items:center;justify-content:space-between;padding:7px 10px 5px;border-bottom:1px solid rgba(210,190,140,.16)}
-.dt{font-weight:700;font-size:13px;letter-spacing:.7px;text-transform:uppercase}
-.dt small{font-weight:500;font-size:10px;color:#c2b696;margin-left:6px;text-transform:none}
-.df{font-weight:600;font-size:11px;letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:2px;background:rgba(0,0,0,.35);border:1px solid currentColor}
-.db{padding:8px 9px 9px;display:flex;flex-direction:column;gap:6px}
-.row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.cm{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 3px;cursor:pointer;background:linear-gradient(180deg,#303324,#1d2017);border:1px solid #5b5238;border-radius:3px;color:#e8dec6;font-size:10px;font-weight:700;line-height:1.1;text-align:center;min-height:46px;justify-content:center;font-family:inherit}
-.cm:hover{border-color:#a88c53}
-.cm.dn{border-color:#4c7a4f;color:#bfe0b6}
-.cm .ci{font-size:14px;line-height:1}
-.cm .cc{font-size:8px;color:#cfbd92;font-weight:500;font-family:monospace}
-.pr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.pct{padding:5px;cursor:pointer;background:#1d2017;border:1px solid #574e36;border-radius:2px;color:#b9ae94;font-size:10px;font-weight:700;font-family:monospace}
-.pct.on{background:linear-gradient(180deg,#5e5129,#3b3219);border-color:#e0c070;color:#ffe49a;box-shadow:0 0 8px rgba(230,190,100,.35)}
-.atk{padding:8px;cursor:pointer;border:1px solid #c47a54;border-radius:3px;color:#fff3e0;background:linear-gradient(180deg,#8a3c2c,#5c241a);font-weight:700;font-size:12px;letter-spacing:.6px;text-transform:uppercase;box-shadow:0 2px 8px rgba(0,0,0,.5);font-family:inherit}
-.hint{padding:10px 12px;font-size:11px;color:#bfb59b;text-align:center;line-height:1.35}
-.hint b{color:#f1e4c6}
+.hud{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:linear-gradient(180deg,rgba(29,38,33,.98),rgba(12,18,15,.98));border-bottom:1px solid rgba(200,178,120,.38);box-shadow:0 2px 14px rgba(0,0,0,.65);position:relative;z-index:40;overflow:hidden}
+.hud::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(230,200,130,.6),transparent)}
+.nation{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.nflag{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#94bd7f,#375632 78%);border:2px solid #c9ad6a;box-shadow:0 2px 6px #000,inset 0 0 8px rgba(0,0,0,.55);display:grid;place-items:center;font-family:'Oswald';font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 2px #000;position:relative}
+.nflag::after{content:'';position:absolute;inset:2px;border-radius:50%;border:1px solid rgba(255,255,255,.25)}
+.ntext .nname{font-family:'Oswald';font-size:13px;font-weight:600;letter-spacing:.9px;color:#f2ecd9;text-transform:uppercase;line-height:1.1}
+.ntext .nsub{font-size:9px;letter-spacing:.8px;color:#a3b198;text-transform:uppercase;margin-top:2px}
+.res{display:flex;align-items:center;gap:13px;flex:1;min-width:0;overflow:hidden;padding-left:6px}
+.r{display:flex;align-items:center;gap:6px;padding-right:12px;border-right:1px solid rgba(210,200,160,.14);min-width:0}
+.r:last-child{border:0}
+.r svg{width:20px;height:20px;flex:0 0 20px;filter:drop-shadow(0 1px 1px #000)}
+.r .rv{display:flex;flex-direction:column;line-height:1.05}
+.r .rv b{font-family:'Oswald';font-size:13px;font-weight:600;color:#f4efdf;letter-spacing:.3px;white-space:nowrap}
+.r .rv span{font-size:8px;color:#82b87b;font-weight:600;white-space:nowrap;letter-spacing:.2px}
+.r.gold .rv b{color:#ffe39a}
+.r.gold .rv span{color:#c9b276}
+.plus{width:15px;height:15px;border-radius:2px;background:#8e743d;color:#18150f;font-weight:800;font-size:11px;display:grid;place-items:center;border:1px solid #d9bd78;margin-left:-2px}
+.turn{font-family:monospace;font-size:10px;color:#aeb8a2;white-space:nowrap;padding-right:8px;border-right:1px solid rgba(210,200,160,.14)}
+.turn b{color:#ffe19a}
+.stage{position:relative;flex:1;overflow:hidden;background:#58624e}
+.stage::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.38) 100%)}
+#map{position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:visible;touch-action:none}
+.provf{transition:filter .15s,fill .3s;cursor:pointer}
+.provf:hover{filter:brightness(1.09)}
+.provb{fill:none;stroke:rgba(246,243,226,.88);stroke-width:1.6;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.7))}
+.provb.sel{stroke:#ffd87c;stroke-width:2.6;filter:drop-shadow(0 0 8px rgba(255,210,110,.85))}
+.provb.targetable{stroke:#ffb56b;stroke-width:2;stroke-dasharray:5 4;animation:tp 1s infinite}
+@keyframes tp{50%{stroke-opacity:.4}}
+.road-c{stroke:rgba(20,27,20,.72);stroke-width:3.6;stroke-linecap:round;fill:none;pointer-events:none}
+.road{stroke:rgba(208,206,183,.62);stroke-width:1.25;stroke-linecap:round;fill:none;pointer-events:none}
+.mv{stroke:#f0c66a;stroke-width:1.8;stroke-dasharray:5 5;fill:none;opacity:.72;animation:dash 1.1s linear infinite;marker-end:url(#arr)}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.mvline{stroke:#ffe09a;stroke-width:2;stroke-dasharray:6 5;fill:none;animation:dash .65s linear infinite;marker-end:url(#arr)}
+.flash-poly{fill:rgba(255,88,55,.5);stroke:#ffd27a;stroke-width:3;pointer-events:none;animation:fl .55s 3}
+@keyframes fl{50%{fill:rgba(255,88,55,.06)}}
+#nodes{position:absolute;inset:0;z-index:12;pointer-events:none}
+.node{position:absolute;width:84px;transform:translate(-50%,-30%) scale(var(--k,1));transform-origin:50% 30%;display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;transition:opacity .2s}
+.node.neutral{opacity:.9}
+.city-art{position:relative;display:flex;justify-content:center;align-items:flex-end;width:54px;height:36px}
+.city-art svg{width:42px;height:32px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.72))}
+.city-art svg.hq{width:46px;height:34px}
+.capbadge{position:absolute;left:-2px;top:-10px;width:21px;height:21px;border-radius:50%;border:1.5px solid #d8c48e;box-shadow:0 2px 4px #000;display:grid;place-items:center;font-family:'Oswald';font-size:9px;font-weight:600;color:#fff;text-shadow:0 1px 1px #000;z-index:2}
+.blds{position:absolute;right:-10px;top:-6px;display:flex;flex-direction:column;gap:2px}
+.blds svg{width:15px;height:15px;filter:drop-shadow(0 1px 1px #000)}
+.city-name{margin-top:-2px;padding:0 3px;font-family:'Oswald';font-size:9.5px;font-weight:500;letter-spacing:.9px;text-transform:uppercase;color:#f7f4e7;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;line-height:1.15}
+.node.sel .city-name{color:#ffe6a4}
+.city-res{display:flex;align-items:center;gap:2px;margin-top:1px;padding:0 4px;background:rgba(10,15,12,.55);border-radius:2px;border:1px solid rgba(220,210,170,.16)}
+.city-res svg{width:11px;height:11px}
+.city-res span{font-family:monospace;font-size:8px;font-weight:700;color:#f0e1ab;text-shadow:0 1px 1px #000}
+.troop{position:absolute;display:flex;align-items:flex-end;gap:1px;z-index:3}
+.troop.tl{left:-34px;top:-18px}
+.troop.tr{right:-36px;top:-10px}
+.unit{position:relative;display:flex;align-items:flex-end}
+.unit svg{width:27px;height:32px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
+.unit.veh svg{width:38px;height:22px}
+.ucnt{position:absolute;top:-4px;right:-8px;background:rgba(8,12,10,.86);border:1px solid rgba(235,225,190,.55);border-radius:8px;padding:0 4px;font-size:8px;font-weight:700;color:#fff;font-family:monospace;box-shadow:0 1px 2px #000;line-height:1.35}
+.ufl{position:absolute;left:1px;bottom:-2px;width:11px;height:7px;border:1px solid rgba(0,0,0,.65);box-shadow:0 1px 1px #000}
+.side{position:absolute;left:10px;top:12px;z-index:30;display:flex;flex-direction:column;gap:7px}
+.sb{width:42px;height:42px;border-radius:50%;border:1.5px solid #8c7645;background:radial-gradient(circle at 35% 30%,#2d3a31,#101712 75%);box-shadow:0 3px 8px rgba(0,0,0,.75),inset 0 1px 1px rgba(255,255,255,.12);display:grid;place-items:center;cursor:pointer;position:relative;color:#e9dfc2;transition:.15s}
+.sb svg{width:20px;height:20px}
+.sb:hover{border-color:#d6bc7c;transform:scale(1.05)}
+.sb.act{border-color:#f0d089;box-shadow:0 0 14px rgba(240,208,137,.45),inset 0 0 8px rgba(240,208,137,.18)}
+.bdg{position:absolute;right:-3px;top:-3px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#b84a3a;color:#fff;font-size:9px;font-weight:700;display:grid;place-items:center;border:1px solid #2a1512;font-family:monospace}
+.bdg.free{background:#a5843d;color:#1b1508;font-size:8px;left:-8px;right:auto}
+.coords{position:absolute;left:12px;bottom:10px;z-index:20;font-family:monospace;font-size:9px;letter-spacing:.5px;color:rgba(230,235,210,.45);text-shadow:0 1px 1px #000}
+.dock{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:35;width:min(520px,calc(100% - 20px));background:linear-gradient(180deg,rgba(18,26,22,.95),rgba(10,15,13,.97));border:1px solid rgba(196,172,112,.45);border-radius:5px;box-shadow:0 10px 30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,240,200,.12);backdrop-filter:blur(5px);overflow:hidden}
+.dock::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(240,210,140,.75),transparent)}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:7px 11px 6px;border-bottom:1px solid rgba(200,180,130,.14);background:linear-gradient(180deg,rgba(255,235,180,.05),transparent)}
+.dtitle{font-family:'Oswald';font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#f5eedb;font-weight:600}
+.dtitle small{font-family:'Roboto Condensed';font-size:9px;color:#a9b79e;letter-spacing:.5px;margin-left:7px;text-transform:uppercase;font-weight:500}
+.dfac{display:flex;align-items:center;gap:5px;font-size:9px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+.dfac i{width:8px;height:8px;border-radius:50%;display:inline-block;box-shadow:0 0 5px currentColor}
+.dbody{padding:8px 10px 9px;display:flex;flex-direction:column;gap:6px}
+.drow{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.cbtn{display:flex;align-items:center;gap:6px;padding:5px 7px;min-height:40px;background:linear-gradient(180deg,rgba(45,58,48,.88),rgba(22,30,25,.92));border:1px solid rgba(155,143,105,.4);border-radius:3px;color:#e9e3cf;cursor:pointer;transition:.12s;font-family:inherit;text-align:left}
+.cbtn:hover{border-color:#c7ac6e;background:linear-gradient(180deg,rgba(58,74,60,.95),rgba(28,38,31,.97))}
+.cbtn:disabled{opacity:.42;filter:grayscale(.45);cursor:default}
+.cbtn svg.ua{width:24px;height:27px;flex:0 0 24px;filter:drop-shadow(0 1px 1px #000)}
+.cbtn svg.ua.veh{width:32px;height:19px;flex-basis:32px}
+.cbtn svg.bi{width:21px;height:21px;flex:0 0 21px;filter:drop-shadow(0 1px 1px #000)}
+.cbtn .ct{display:flex;flex-direction:column;line-height:1.12;min-width:0}
+.cbtn .ct b{font-size:10px;font-weight:700;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbtn .ct span{font-family:monospace;font-size:8px;color:#d1bd8a;white-space:nowrap}
+.cbtn.done{border-color:#6f8d68;color:#bfe0b5}
+.brow{display:grid;grid-template-columns:108px 1fr;gap:5px;align-items:stretch}
+.pctrow{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pctb{padding:4px 2px;background:#161f1a;border:1px solid #4e513f;border-radius:2px;color:#aeb59f;font-family:monospace;font-size:10px;font-weight:700;cursor:pointer}
+.pctb.on{background:linear-gradient(180deg,#574c29,#302914);border-color:#d9be78;color:#ffe39a;box-shadow:0 0 8px rgba(220,185,100,.3)}
+.attack{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 8px;border:1px solid #b97352;border-radius:3px;background:linear-gradient(180deg,#7b3a2a,#4d2017);color:#fff3e1;font-family:'Oswald';font-weight:600;font-size:12px;letter-spacing:.9px;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,200,160,.25)}
+.attack:hover{background:linear-gradient(180deg,#914632,#5c281d)}
+.attack.targeting{border-color:#ffd079;box-shadow:0 0 16px rgba(255,160,70,.65);animation:ap 1s infinite}
+@keyframes ap{50%{box-shadow:0 0 24px rgba(255,160,70,.9)}}
+.hint{padding:11px 12px;font-size:11px;color:#b9c0aa;text-align:center;line-height:1.35}
+.hint b{color:#f0e6cc}
+.marcher{position:absolute;transform:translate(-50%,-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.marcher .unit svg{width:32px;height:38px}
+@media(max-width:760px){
+ .hud{gap:8px;padding:0 8px;height:50px;flex-basis:50px}
+ .r{padding-right:7px}.res{gap:8px}.r .rv span{display:none}.turn{display:none}
+ .sb{width:36px;height:36px}.sb svg{width:17px;height:17px}
+ .node{width:64px}.city-art svg{width:34px;height:26px}.city-art svg.hq{width:38px;height:29px}
+ .city-name{font-size:8px;letter-spacing:.6px}.troop.tl{left:-24px;top:-14px}.troop.tr{right:-25px;top:-8px}
+ .unit svg{width:21px;height:25px}.unit.veh svg{width:28px;height:17px}
+ .dock{width:calc(100% - 12px);bottom:6px}.dbody{padding:6px}.cbtn{min-height:36px;padding:4px 5px}
+}
 </style></head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6af97"/><stop offset=".55" stop-color="#6b7860"/><stop offset="1" stop-color="#414d3b"/></linearGradient>
+ <linearGradient id="gm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3a991"/><stop offset="1" stop-color="#6d614a"/></linearGradient>
+ <linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9da48b"/><stop offset="1" stop-color="#495542"/></linearGradient>
+ <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8ae96"/><stop offset="1" stop-color="#625c4c"/></linearGradient>
+</defs>
+<symbol id="s-sold" viewBox="0 0 28 34">
+ <ellipse cx="14" cy="31" rx="9" ry="2.6" fill="rgba(0,0,0,.45)"/>
+ <path d="M10 22l-1 8h3l1.5-7z" fill="#3d4939"/><path d="M15 22l1 8h3l-1.5-7z" fill="#4a5644"/>
+ <path d="M9 13q5-3 10 0l1 10H8z" fill="url(#gm)" stroke="#273024" stroke-width=".8"/>
+ <path d="M8 15l-3 6 3 1 2-5z" fill="#59664f"/><path d="M18 15l3 6-2 1-2-5z" fill="#59664f"/>
+ <path d="M19 12l5 13-1.5.5-5-12.5z" fill="#2b2d27"/>
+ <circle cx="14" cy="8.5" r="4.2" fill="#c9a680"/>
+ <path d="M8.5 8q.5-5.5 5.5-5.5t5.5 5.5q-2.5-2-5.5-2t-5.5 2z" fill="#4d5d45" stroke="#2a3326" stroke-width=".8"/>
+ <path d="M8.5 8.5h11" stroke="#2a3326" stroke-width="1"/>
+</symbol>
+<symbol id="s-assault" viewBox="0 0 28 34">
+ <ellipse cx="14" cy="31" rx="9" ry="2.6" fill="rgba(0,0,0,.45)"/>
+ <path d="M10 22l-1 8h3l1.5-7z" fill="#343d32"/><path d="M15 22l1 8h3l-1.5-7z" fill="#3f4a3b"/>
+ <path d="M9 13q5-3 10 0l1 10H8z" fill="url(#gm2)" stroke="#2c271d" stroke-width=".8"/>
+ <path d="M8 15l-3 6 3 1 2-5z" fill="#5c513d"/><path d="M18 15l3 6-2 1-2-5z" fill="#5c513d"/>
+ <path d="M19 12l5 13-1.5.5-5-12.5z" fill="#25251f"/>
+ <circle cx="14" cy="8.5" r="4.2" fill="#c9a680"/>
+ <path d="M8.5 8q.5-5.5 5.5-5.5t5.5 5.5q-2.5-2-5.5-2t-5.5 2z" fill="#6f4038" stroke="#2c1b18" stroke-width=".8"/>
+ <path d="M8.8 7.8q5-1.6 10.4 0" stroke="#e0b36a" stroke-width="1.1" fill="none"/>
+</symbol>
+<symbol id="s-truck" viewBox="0 0 46 26">
+ <ellipse cx="23" cy="23" rx="19" ry="3" fill="rgba(0,0,0,.45)"/>
+ <path d="M4 16l4-7h18l4 5h12l1 6H4z" fill="url(#gt)" stroke="#273024" stroke-width=".8"/>
+ <path d="M9 10h5l-1 4H7z" fill="#94a89f" opacity=".75"/>
+ <path d="M16 10h9l3 4H15z" fill="#8ea39c" opacity=".6"/>
+ <path d="M30 14h11l1 3H30z" fill="#4b5843"/>
+ <circle cx="12" cy="20" r="3.2" fill="#1c201a" stroke="#5d6555" stroke-width="1"/><circle cx="35" cy="20" r="3.2" fill="#1c201a" stroke="#5d6555" stroke-width="1"/>
+ <circle cx="12" cy="20" r="1.1" fill="#7d8874"/><circle cx="35" cy="20" r="1.1" fill="#7d8874"/>
+</symbol>
+<symbol id="s-city" viewBox="0 0 40 28">
+ <ellipse cx="20" cy="25" rx="17" ry="2.6" fill="rgba(0,0,0,.4)"/>
+ <rect x="6" y="12" width="9" height="12" fill="#a89f89" stroke="#363329" stroke-width=".8"/>
+ <polygon points="5,12 11,7 17,12" fill="#6b6451" stroke="#363329" stroke-width=".7"/>
+ <rect x="16" y="8" width="11" height="16" fill="#b8af97" stroke="#363329" stroke-width=".8"/>
+ <polygon points="15,8 21.5,3 28,8" fill="#746c56" stroke="#363329" stroke-width=".7"/>
+ <rect x="28" y="13" width="7" height="11" fill="#968e79" stroke="#363329" stroke-width=".8"/>
+ <polygon points="27,13 31.5,9 36,13" fill="#605949" stroke="#363329" stroke-width=".7"/>
+ <rect x="9" y="16" width="2" height="2" fill="#383529"/><rect x="19" y="12" width="2" height="2" fill="#383529"/><rect x="23" y="17" width="2" height="2" fill="#383529"/>
+</symbol>
+<symbol id="s-hq" viewBox="0 0 46 34">
+ <ellipse cx="23" cy="31" rx="20" ry="3" fill="rgba(0,0,0,.45)"/>
+ <path d="M8 30V16h12v14z" fill="#b1a78f" stroke="#353228" stroke-width=".8"/>
+ <path d="M20 30V10h10v20z" fill="#c0b69b" stroke="#353228" stroke-width=".8"/>
+ <path d="M30 30V18h8v12z" fill="#a19880" stroke="#353228" stroke-width=".8"/>
+ <polygon points="6,16 14,11 22,16" fill="#655e4c" stroke="#353228" stroke-width=".7"/>
+ <polygon points="18,10 25,5 32,10" fill="#736b55" stroke="#353228" stroke-width=".7"/>
+ <path d="M25 5V-1" stroke="#2a2d24" stroke-width="1"/>
+ <path d="M25-1l7 2.5L25 4z" fill="#b5483c" stroke="#3b1b17" stroke-width=".5"/>
+ <rect x="22" y="14" width="3" height="3" fill="#38342a"/><rect x="22" y="20" width="3" height="3" fill="#38342a"/>
+ <rect x="12" y="21" width="2.5" height="2.5" fill="#38342a"/><rect x="33" y="22" width="2.5" height="2.5" fill="#38342a"/>
+</symbol>
+<symbol id="i-cash" viewBox="0 0 18 18"><rect x="2" y="5" width="14" height="10" rx="1" fill="#6f9d62" stroke="#1e351b"/><circle cx="9" cy="10" r="2.4" fill="#3f6b38"/><path d="M4 6.5h10M4 13.5h10" stroke="#b9d8a8" stroke-width=".7"/></symbol>
+<symbol id="i-ammo" viewBox="0 0 18 18"><rect x="2" y="8" width="14" height="8" rx="1" fill="#6d6a4a" stroke="#2d2b1d"/><path d="M4 8V4h2v4M7.5 8V3h2v5M11 8V4h2v4" fill="#c9a24a" stroke="#4e3c18" stroke-width=".5"/><path d="M3 11.5h12" stroke="#96854a" stroke-width=".7"/></symbol>
+<symbol id="i-fuel" viewBox="0 0 18 18"><path d="M5 5h8l1.5 3v8h-11V8z" fill="#5e6b4c" stroke="#232a1c"/><path d="M7 3h4v2H7z" fill="#3d4733"/><rect x="7" y="9" width="4" height="5" fill="#8b985f" opacity=".7"/></symbol>
+<symbol id="i-gold" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="#d4a83f" stroke="#5d4412"/><circle cx="9" cy="9" r="4.6" fill="#ecc660" stroke="#9c7521"/><path d="M9 6v6M7 8h4" stroke="#7c5a17" stroke-width="1"/></symbol>
+<symbol id="i-fac" viewBox="0 0 18 18"><path d="M2 16V8l4 2V7l4 2V6l4 2v8z" fill="#b3a67b" stroke="#3a3320"/><rect x="11" y="3" width="2" height="5" fill="#8b784a"/></symbol>
+<symbol id="i-wall" viewBox="0 0 18 18"><path d="M2 15V8h12v7z" fill="#9c8b6d" stroke="#3b3324"/><path d="M2 11h12M5 8v3M9 11v4M12 8v3" stroke="#4a402d" fill="none"/></symbol>
+<symbol id="t-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></g></symbol>
+<symbol id="t-news" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M7 8h10M7 12h10M7 16h6"/></g></symbol>
+<symbol id="t-market" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16M6 8l2-4h8l2 4M6 8v11h12V8M9 12h6M9 15h4"/></g></symbol>
+<symbol id="t-gangs" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><circle cx="12" cy="10" r="2.2"/><path d="M8.5 16c.8-2 2-3 3.5-3s2.7 1 3.5 3"/></g></symbol>
+<symbol id="t-shop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l8-5 8 5v10H4z"/><path d="M4 9h16M9 19v-5h6v5"/></g></symbol>
+</svg>
+
 <div id="app">
-  <header class="hud">
-    <div class="fac"><div class="fc">Б</div><div class="fn">Твоя банда<small>Ботаника</small></div></div>
-    <div class="res">
-      <div class="ri"><span class="ic">💵</span>450</div>
-      <div class="ri"><span class="ic">🔫</span>50</div>
-      <div class="ri"><span class="ic">⛽</span>50</div>
-    </div>
-    <div class="day">ДЕНЬ <b>3</b> • 14:35</div>
-    <div class="gold"><span>🪙</span>35<i>+</i></div>
-  </header>
-  <div class="stage">
-    <svg id="map" viewBox="0 0 900 750" preserveAspectRatio="xMidYMid meet"></svg>
-    <div id="nodes"></div>
-    <aside class="tools">
-      <button class="tl act">🗺️</button>
-      <button class="tl">📰<span class="tbb">3</span></button>
-      <button class="tl">📊</button>
-      <button class="tl">👥</button>
-      <button class="tl">🎁<span class="tbb free">FREE</span></button>
-    </aside>
-    <div class="zoom"><button class="zb">+</button><button class="zb">−</button><button class="zb">⤢</button></div>
-    <footer class="dock" id="dock"></footer>
+ <header class="hud">
+  <div class="nation"><div class="nflag">Б</div><div class="ntext"><div class="nname">Твоя банда</div><div class="nsub">Ботаника • Ход 3</div></div></div>
+  <div class="res">
+   <div class="r"><svg><use href="#i-cash"/></svg><div class="rv"><b id="h-cash">450</b><span>+$40 / тик</span></div></div>
+   <div class="r"><svg><use href="#i-ammo"/></svg><div class="rv"><b id="h-gear">50</b><span>+5 / тик</span></div></div>
+   <div class="r"><svg><use href="#i-fuel"/></svg><div class="rv"><b id="h-fuel">50</b><span>+5 / тик</span></div></div>
+   <div class="r gold"><svg><use href="#i-gold"/></svg><div class="rv"><b id="h-gold">35</b><span>премиум</span></div><span class="plus">+</span></div>
   </div>
+  <div class="turn">ДЕНЬ <b>3</b> • 14:35</div>
+ </header>
+ <main class="stage" id="stage">
+  <svg id="map" viewBox="0 0 900 750" preserveAspectRatio="xMidYMid meet"></svg>
+  <div id="nodes"></div>
+  <aside class="side" id="side">
+   <button class="sb act" title="Карта"><svg><use href="#t-map"/></svg></button>
+   <button class="sb" title="Хроника"><svg><use href="#t-news"/></svg><span class="bdg">3</span></button>
+   <button class="sb" title="Рынок"><svg><use href="#t-market"/></svg></button>
+   <button class="sb" title="Банды"><svg><use href="#t-gangs"/></svg></button>
+   <button class="sb" title="Бусты"><svg><use href="#t-shop"/></svg><span class="bdg free">FREE</span></button>
+  </aside>
+  <div class="coords">46.9885° N • 28.8576° E</div>
+  <section class="dock" id="dock"></section>
+ </main>
 </div>
+
 <script>
 const F={
-  player:{n:'Твоя банда',col:'#d4bc7e',map:'rgba(128,154,106,.82)',flag:'#357a3e'},
-  sport:{n:'Спортики',col:'#cf6a58',map:'rgba(166,98,84,.78)',flag:'#a63c2e'},
-  shpana:{n:'Шпана',col:'#6b93b8',map:'rgba(97,126,152,.78)',flag:'#3d6b94'},
-  alko:{n:'Авторитеты',col:'#d0a353',map:'rgba(176,140,80,.78)',flag:'#9c742c'},
-  torchi:{n:'Гонщики',col:'#a784b5',map:'rgba(132,105,143,.78)',flag:'#775487'},
-  neutral:{n:'Нейтралы',col:'#a8a594',map:'rgba(166,164,149,.66)',flag:'#7a786c'}
+ player:{n:'Твоя банда',c:'#a4cc90',fill:'#7c9a67',fo:.45,flag:'#4d7a40',em:'Б',a:1,d:1},
+ sport:{n:'Спортики',c:'#d38a7c',fill:'#a36d63',fo:.45,flag:'#a34a3a',em:'С',a:1.2,d:1},
+ shpana:{n:'Шпана',c:'#8fb0cf',fill:'#617d96',fo:.45,flag:'#3f6a92',em:'Ш',a:1,d:1},
+ alko:{n:'Авторитеты',c:'#dbb777',fill:'#b09158',fo:.45,flag:'#9c742c',em:'А',a:1,d:1.25},
+ torchi:{n:'Гонщики',c:'#b79bc9',fill:'#8a7398',fo:.45,flag:'#6b4f85',em:'Г',a:1,d:1},
+ neutral:{n:'Нейтралы',c:'#c3c4b1',fill:'#8b8e7b',fo:.30,flag:'#707463',em:'Н',a:1,d:1}
 };
 const N=[
-  {id:0,n:"Ботаника",x:520,y:620,o:"player",u:{i:10,h:2,v:1},r:"c",b:{s:0,a:0,w:0},l:[1,2,10],p:"420,540 620,530 660,710 400,710",cap:1,prod:'+$40'},
-  {id:1,n:"Вокзал",x:470,y:470,o:"neutral",u:{i:6,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[0,2,3,4],p:"380,410 560,400 620,530 420,540",prod:'+1🔫'},
-  {id:2,n:"Центр",x:340,y:360,o:"neutral",u:{i:8,h:2,v:1},r:"c",b:{s:1,a:0,w:0},l:[0,1,3,5,6],p:"250,290 430,280 380,410 240,430",prod:'+$40'},
-  {id:3,n:"Рынок",x:580,y:330,o:"neutral",u:{i:7,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[1,2,4,8],p:"430,280 680,260 700,400 560,400",prod:'+4🔫'},
-  {id:4,n:"Промзона",x:750,y:480,o:"neutral",u:{i:6,h:1,v:1},r:"f",b:{s:0,a:1,w:0},l:[1,3,10],p:"620,530 700,400 860,420 840,590",prod:'+4⛽'},
-  {id:5,n:"Телецентр",x:200,y:520,o:"neutral",u:{i:6,h:1,v:0},r:"c",b:{s:0,a:0,w:1},l:[2,6,11],p:"100,440 240,430 320,610 110,600",prod:'+$40'},
-  {id:6,n:"Буюканы",x:160,y:310,o:"sport",u:{i:8,h:3,v:1},r:"g",b:{s:0,a:0,w:0},l:[2,5,7,11],p:"70,220 250,220 250,290 100,440",cap:1,prod:'+4🔫'},
-  {id:7,n:"Скулянка",x:230,y:160,o:"neutral",u:{i:5,h:1,v:0},r:"f",b:{s:0,a:0,w:0},l:[6,8],p:"120,80 350,80 360,220 250,220",prod:'+4⛽'},
-  {id:8,n:"Рышкановка",x:470,y:170,o:"shpana",u:{i:11,h:2,v:1},r:"c",b:{s:0,a:0,w:0},l:[2,3,7,9],p:"360,80 590,80 580,260 430,280",cap:1,prod:'+$40'},
-  {id:9,n:"Чеканы",x:730,y:170,o:"alko",u:{i:9,h:3,v:1},r:"f",b:{s:0,a:0,w:0},l:[3,8],p:"590,80 860,90 850,260 680,260",cap:1,prod:'+4⛽'},
-  {id:10,n:"Аэропорт",x:760,y:660,o:"torchi",u:{i:8,h:2,v:2},r:"f",b:{s:0,a:0,w:0},l:[0,4],p:"660,590 860,590 870,730 660,710",cap:1,prod:'+4⛽'},
-  {id:11,n:"Дурлешты",x:90,y:470,o:"neutral",u:{i:5,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[5,6],p:"20,380 100,440 110,600 20,580",prod:'+1🔫'}
+ {id:0,n:'Ботаника',x:520,y:620,o:'player',u:{i:10,h:2,v:1},r:'c',prod:'+$40',cap:1,b:{},l:[1,10,4],p:'340,585 350,445 380,465 440,515 535,555 620,520 665,600 645,725 520,748 400,720 350,635'},
+ {id:1,n:'Вокзал',x:470,y:470,o:'neutral',u:{i:6,h:1,v:0},r:'g',prod:'+1',b:{},l:[0,2,3,4],p:'350,445 435,385 565,355 640,425 620,520 535,555 440,515 380,465'},
+ {id:2,n:'Центр',x:340,y:360,o:'neutral',u:{i:8,h:2,v:1},r:'c',prod:'+$40',b:{s:1},l:[1,3,5,6],p:'245,235 390,225 445,275 435,385 350,445 285,420 305,315'},
+ {id:3,n:'Рынок',x:580,y:330,o:'neutral',u:{i:7,h:1,v:0},r:'g',prod:'+4',b:{},l:[1,2,4,8],p:'445,275 500,260 625,235 690,265 770,320 800,410 730,445 640,425 565,355'},
+ {id:4,n:'Промзона',x:750,y:480,o:'neutral',u:{i:6,h:1,v:1},r:'f',prod:'+4',b:{a:1},l:[0,1,3,10],p:'730,445 800,410 815,275 900,215 900,590 815,640 735,610 620,520 640,425'},
+ {id:5,n:'Телецентр',x:200,y:520,o:'neutral',u:{i:6,h:1,v:0},r:'c',prod:'+$40',b:{w:1},l:[2,6,11],p:'165,455 285,420 335,475 340,585 240,650 195,550'},
+ {id:6,n:'Буюканы',x:160,y:310,o:'sport',u:{i:8,h:3,v:1},r:'g',prod:'+4',cap:1,b:{},l:[2,5,7,11],p:'70,215 245,235 305,315 285,420 165,455 55,405 40,295'},
+ {id:7,n:'Скулянка',x:230,y:160,o:'neutral',u:{i:5,h:1,v:0},r:'f',prod:'+4',b:{},l:[6,8],p:'90,45 335,40 380,120 350,205 245,235 120,215 65,140'},
+ {id:8,n:'Рышкановка',x:470,y:170,o:'shpana',u:{i:11,h:2,v:1},r:'c',prod:'+$40',cap:1,b:{},l:[2,3,7,9],p:'380,40 605,45 655,130 625,235 500,260 390,225 350,205 380,120'},
+ {id:9,n:'Чеканы',x:730,y:170,o:'alko',u:{i:9,h:3,v:1},r:'f',prod:'+4',cap:1,b:{},l:[3,8],p:'655,45 905,65 900,215 815,275 690,265 625,235 655,130'},
+ {id:10,n:'Аэропорт',x:760,y:660,o:'torchi',u:{i:8,h:2,v:2},r:'f',prod:'+4',cap:1,b:{},l:[0,4],p:'735,610 815,640 900,590 900,735 765,748 665,725 645,645'},
+ {id:11,n:'Дурлешты',x:90,y:470,o:'neutral',u:{i:5,h:1,v:0},r:'g',prod:'+1',b:{},l:[5,6],p:'55,405 165,455 195,550 150,660 35,650 10,510'}
 ];
-const RI={c:'💵',g:'🔫',f:'⛽'};
+const S={c:450,g:50,f:50,o:35};
+let SEL=0,TAB='map',PCT=50,TARGETING=false;
+const map=document.getElementById('map'),nodesEl=document.getElementById('nodes'),stage=document.getElementById('stage'),dock=document.getElementById('dock');
 const pwr=u=>u.i+u.h*2.2+u.v*3.5;
 const tot=u=>u.i+u.h+u.v;
-let SEL=0;
-const FOG=[3,4,5,6,7,8,9,11];
-const ARROWS=[
-  {f:6,t:5},{f:8,t:2},{f:9,t:3}
-];
+const resIco={c:'i-cash',g:'i-ammo',f:'i-fuel'};
+const BIG=[[-900,-500,700,500,'gD'],[1500,-500,800,560,'gD'],[1400,1000,900,560,'gD'],[-1000,1000,800,560,'gD'],[300,300,500,400,'gL'],[850,200,420,300,'gL'],[-200,300,400,320,'gL'],[600,1000,520,320,'gL'],[-200,-150,400,320,'gL'],[1900,200,600,500,'gD'],[-1700,300,600,450,'gD'],[-500,1500,700,450,'gD']];
+const FOREST=[[-680,560,320,190],[-260,830,250,150],[1160,280,350,230],[1400,760,330,190],[300,-190,320,150],[840,-130,270,150],[1100,1060,380,170],[-480,-160,280,150],[2000,0,420,320],[-1350,-200,480,320],[-1050,900,370,260],[1850,900,440,320],[-1500,1100,400,300],[2500,800,500,350]];
+const RIVER='M 210,15 C 270,90 330,165 405,235 C 480,305 545,365 635,425 C 725,485 820,555 950,650';
 
-function drawMap(){
-  const R=[];N.forEach(a=>a.l.forEach(b=>{if(a.id<b){const bb=N[b];
-    R.push(`<line class="rb" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
-    R.push(`<line class="rl" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
-  }}));
-  const P=N.map(n=>`<polygon class="sec" data-id="${n.id}" points="${n.p}" style="fill:${F[n.o].map}"/>`).join('');
-  const B=N.map(n=>`<polygon class="bd${SEL===n.id?' sel':''}" data-id="${n.id}" points="${n.p}"/>`).join('');
-  const H=N.map(n=>`<circle class="hub" cx="${n.x}" cy="${n.y}" r="4.4"/>`).join('');
-  const AR=ARROWS.map(a=>{const n1=N[a.f],n2=N[a.t];
-    return `<line class="arrow" x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" marker-end="url(#arr)"/>`;
-  }).join('');
-  const FG=FOG.map(id=>{const n=N[id];
-    return `<polygon points="${n.p}" fill="rgba(10,14,26,.55)" pointer-events="none"/>`;
-  }).join('');
-  document.getElementById('map').innerHTML=`
-  <defs>
-    <pattern id="ug" width="28" height="28" patternUnits="userSpaceOnUse">
-      <rect width="28" height="28" fill="#b3b4a3"/>
-      <path d="M0 14h28M14 0v28" stroke="rgba(80,86,70,.10)" stroke-width="1"/>
-      <rect x="3" y="3" width="8" height="8" fill="rgba(112,118,99,.14)"/>
-      <rect x="17" y="17" width="7" height="7" fill="rgba(88,94,78,.12)"/>
-    </pattern>
-    <radialGradient id="vg" cx="50%" cy="45%" r="72%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".33"/></radialGradient>
-    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c47a54"/></marker>
-  </defs>
-  <rect width="900" height="750" fill="url(#ug)"/>
-  <g pointer-events="none">
-    <path d="M-20 170 Q120 130 240 210 T480 290 L510 360 Q300 410 110 330 T-20 290 Z" fill="rgba(132,147,116,.30)"/>
-    <path d="M600 70 Q780 50 920 140 L920 250 Q750 230 620 170 Z" fill="rgba(120,138,104,.28)"/>
-    <path d="M80 610 Q260 570 390 640 T760 710 L920 760 L-20 760 Z" fill="rgba(116,132,98,.30)"/>
-  </g>
-  <g filter="url(#rough)">${P}</g>
-  <g pointer-events="none">
-    <path d="M-20 96 Q190 140 350 220 T640 345 T920 510" fill="none" stroke="#214656" stroke-width="38" stroke-linecap="round"/>
-    <path d="M-20 96 Q190 140 350 220 T640 345 T920 510" fill="none" stroke="#376f84" stroke-width="25" stroke-linecap="round"/>
-    <path d="M-20 96 Q190 140 350 220 T640 345 T920 510" fill="none" stroke="#66a0b2" stroke-width="2" stroke-dasharray="9 12" opacity=".32"/>
-    <ellipse cx="478" cy="574" rx="29" ry="15" fill="#2f5e70" stroke="#8b997f" stroke-width="2"/>
-    <ellipse cx="213" cy="338" rx="33" ry="17" fill="#2f5e70" stroke="#8b997f" stroke-width="2"/>
-    <path d="M405 560 Q455 512 506 548 T552 642 Q478 662 405 560 Z" fill="rgba(100,128,86,.55)" stroke="rgba(62,86,52,.75)" stroke-width="1.4"/>
-    <path d="M112 252 Q186 220 230 280 T140 364 Z" fill="rgba(100,128,86,.52)" stroke="rgba(62,86,52,.75)" stroke-width="1.4"/>
-    <text x="450" y="390" text-anchor="middle" font-weight="700" font-size="74" letter-spacing="12" fill="rgba(44,51,36,.13)" transform="rotate(-6 450 390)">CHISINAU</text>
-    <text x="450" y="424" text-anchor="middle" font-weight="500" font-size="17" letter-spacing="5" fill="rgba(44,51,36,.22)">SECTOR 04 // R. BÎC</text>
-    <text x="34" y="115" font-weight="600" font-size="13" letter-spacing="2" fill="rgba(42,50,38,.5)">R. BÎC</text>
-    <text x="690" y="736" font-size="10" fill="rgba(48,54,42,.55)">46.9885° N, 28.8576° E</text>
-  </g>
-  <g filter="url(#rough)">${B}</g>
-  ${R.join('')}${H}${AR}${FG}
-  <g pointer-events="none"><rect width="900" height="750" fill="url(#vg)"/></g>`;
-  document.querySelectorAll('.sec').forEach(el=>el.onclick=()=>{SEL=+el.dataset.id;drawMap();renderNodes();renderDock();});
+function initMap(){
+ const roads=[];const seen=new Set();
+ N.forEach(a=>a.l.forEach(b=>{const key=Math.min(a.id,b)+'-'+Math.max(a.id,b);if(seen.has(key))return;seen.add(key);const bb=N[b];
+  roads.push(`<line class="road-c" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/><line class="road" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
+ }));
+ const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="${F[n.o].fo}"/>`).join('');
+ const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
+ const patches=BIG.map(([cx,cy,rx,ry,g])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${g})"/>`).join('');
+ const forests=FOREST.map(([cx,cy,rx,ry])=>`<g><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(30,47,31,.3)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#trees)" opacity=".85"/></g>`).join('');
+ map.innerHTML=`
+ <defs>
+  <pattern id="terr" width="180" height="180" patternUnits="userSpaceOnUse">
+   <rect width="180" height="180" fill="#5b6551"/>
+   <rect width="180" height="180" filter="url(#grain)"/>
+   <ellipse cx="40" cy="50" rx="45" ry="30" fill="#4d5843" opacity=".35"/>
+   <ellipse cx="130" cy="120" rx="55" ry="35" fill="#68735a" opacity=".28"/>
+   <path d="M0 90Q60 70 120 100T180 90" stroke="rgba(35,45,35,.25)" stroke-width="1.2" fill="none"/>
+  </pattern>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+   <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch" result="n"/>
+   <feColorMatrix in="n" type="matrix" values="0 0 0 0 .24  0 0 0 0 .29  0 0 0 0 .19  0 0 0 .30 0"/>
+  </filter>
+  <pattern id="trees" width="26" height="26" patternUnits="userSpaceOnUse">
+   <path d="M6 16l3-8 3 8z" fill="rgba(25,43,27,.55)"/>
+   <circle cx="19" cy="8" r="3.4" fill="rgba(33,53,32,.45)"/>
+   <path d="M16 22l2.6-6 2.6 6z" fill="rgba(24,40,25,.42)"/>
+  </pattern>
+  <pattern id="rip" width="18" height="10" patternUnits="userSpaceOnUse">
+   <path d="M0 5Q4 2 8 5T16 5" fill="none" stroke="rgba(205,228,224,.18)" stroke-width=".8"/>
+  </pattern>
+  <radialGradient id="gD"><stop offset="0" stop-color="#34412f" stop-opacity=".55"/><stop offset="1" stop-color="#34412f" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gL"><stop offset="0" stop-color="#7b8566" stop-opacity=".45"/><stop offset="1" stop-color="#7b8566" stop-opacity="0"/></radialGradient>
+  <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+   <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="5" result="n"/>
+   <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
+ </defs>
+ <rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#terr)" pointer-events="none"/>
+ <g pointer-events="none">${patches}</g>
+ <g pointer-events="none">${forests}</g>
+ <g pointer-events="none" filter="url(#rough)">
+  <path d="M -1600,-1200 L 620,-1200 C 560,-500 470,-180 320,-70 C 200,20 40,50 -140,40 L -1600,20 Z" fill="#2b464c" stroke="rgba(210,222,198,.25)" stroke-width="1.5"/>
+  <path d="M -1600,-1200 L 620,-1200 C 560,-500 470,-180 320,-70 C 200,20 40,50 -140,40 L -1600,20 Z" fill="url(#rip)" opacity=".7"/>
+  <ellipse cx="395" cy="445" rx="34" ry="17" transform="rotate(-12 395 445)" fill="#2d494f" stroke="rgba(210,222,198,.28)" stroke-width="1.4"/>
+  <ellipse cx="395" cy="445" rx="28" ry="13" transform="rotate(-12 395 445)" fill="url(#rip)" opacity=".7"/>
+  <ellipse cx="455" cy="655" rx="25" ry="11" fill="#2d494f" stroke="rgba(210,222,198,.25)" stroke-width="1.2"/>
+  <path d="${RIVER}" fill="none" stroke="rgba(20,35,38,.75)" stroke-width="27" stroke-linecap="round"/>
+  <path d="${RIVER}" fill="none" stroke="#2b464d" stroke-width="22" stroke-linecap="round"/>
+  <path d="${RIVER}" fill="none" stroke="#335760" stroke-width="15" stroke-linecap="round"/>
+  <path d="${RIVER}" fill="none" stroke="rgba(125,170,175,.35)" stroke-width="5" stroke-linecap="round"/>
+  <path d="${RIVER}" fill="none" stroke="rgba(215,238,232,.22)" stroke-width="1" stroke-dasharray="2 10"/>
+ </g>
+ <g pointer-events="none" opacity=".55">
+  <path d="M -200 320 Q 100 260 350 310 T 900 260" fill="none" stroke="rgba(230,240,210,.07)" stroke-width="1"/>
+  <path d="M -100 520 Q 250 470 520 520 T 1000 480" fill="none" stroke="rgba(230,240,210,.06)" stroke-width="1"/>
+  <path d="M 100 60 Q 400 100 700 60 T 1200 100" fill="none" stroke="rgba(230,240,210,.06)" stroke-width="1"/>
+ </g>
+ <g id="g-fill">${pf}</g>
+ <g id="g-roads">${roads.join('')}</g>
+ <g id="g-border">${pb}</g>
+ <g id="g-fx"><path class="mv" d="M 700,190 C 675,235 630,280 590,315"/></g>`;
+ document.querySelectorAll('.provf').forEach(el=>el.addEventListener('click',()=>selectProv(+el.dataset.id)));
 }
 
+function refreshMap(){
+ document.querySelectorAll('.provf').forEach(el=>{
+  const n=N[+el.dataset.id];
+  el.setAttribute('fill',F[n.o].fill);el.setAttribute('fill-opacity',F[n.o].fo);
+  el.classList.toggle('sel',+el.dataset.id===SEL);
+ });
+ document.querySelectorAll('.provb').forEach(el=>{
+  const id=+el.dataset.id,cur=N[SEL];
+  el.classList.toggle('sel',id===SEL);
+  el.classList.toggle('targetable',TARGETING&&cur.o==='player'&&cur.l.includes(id)&&N[id].o!=='player');
+ });
+}
+function unitHTML(sym,cnt,flag,veh){
+ return `<div class="unit${veh?' veh':''}"><svg viewBox="${veh?'0 0 46 26':'0 0 28 34'}"><use href="#${sym}"/></svg><span class="ucnt">${cnt}</span><span class="ufl" style="background:${flag}"></span></div>`;
+}
 function renderNodes(){
-  document.getElementById('nodes').innerHTML=N.map(n=>{
-    const f=F[n.o],t=tot(n.u);
-    const bds=[n.b.s?'🏭':null,n.b.a?'⛽':null,n.b.w?'🧱':null].filter(Boolean);
-    return `<div class="nd${SEL===n.id?' sel':''}${n.o==='neutral'?' neutral':''}" data-id="${n.id}" style="left:${(n.x/900*100)}%;top:${(n.y/750*100)}%">
-      ${n.cap?`<div class="hq"></div>`:''}
-      <div class="stk"><span class="flg" style="background:${f.flag}"></span><div class="bg"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M7 21c0-5 2.2-8 5-8s5 3 5 8z"/></svg>${t}</div></div>
-      ${bds.length?`<div class="blds">${bds.map(b=>`<span class="bi">${b}</span>`).join('')}</div>`:''}
-      <div class="tok">${RI[n.r]}</div>
-      <div class="prod">${n.prod}</div>
-      <div class="lbl">${n.n}</div>
-    </div>`;
-  }).join('');
-  document.querySelectorAll('.nd').forEach(el=>el.onclick=()=>{SEL=+el.dataset.id;drawMap();renderNodes();renderDock();});
+ nodesEl.innerHTML=N.map(n=>{
+  const f=F[n.o];
+  const blds=[];if(n.b.s)blds.push('i-fac');if(n.b.a)blds.push('i-fuel');if(n.b.w)blds.push('i-wall');
+  return `<div class="node${SEL===n.id?' sel':''}${n.o==='neutral'?' neutral':''}" data-id="${n.id}">
+   <div class="city-art">
+    ${n.cap?`<div class="capbadge" style="background:${f.flag}">${f.em}</div>`:''}
+    <svg class="${n.cap?'hq':''}" viewBox="${n.cap?'0 0 46 34':'0 0 40 28'}"><use href="#${n.cap?'s-hq':'s-city'}"/></svg>
+    ${blds.length?`<div class="blds">${blds.map(b=>`<svg viewBox="0 0 18 18"><use href="#${b}"/></svg>`).join('')}</div>`:''}
+   </div>
+   <div class="city-name">${n.n}</div>
+   <div class="city-res"><svg viewBox="0 0 18 18"><use href="#${resIco[n.r]}"/></svg><span>${n.prod}</span></div>
+   <div class="troop tl">${n.u.i?unitHTML('s-sold',n.u.i,f.flag,false):''}${n.u.h?unitHTML('s-assault',n.u.h,f.flag,false):''}</div>
+   <div class="troop tr">${n.u.v?unitHTML('s-truck',n.u.v,f.flag,true):''}</div>
+  </div>`;
+ }).join('');
+ nodesEl.querySelectorAll('.node').forEach(el=>el.addEventListener('click',ev=>{ev.stopPropagation();selectProv(+el.dataset.id);}));
+ layoutNodes();
 }
-
+function mapToScreen(x,y){
+ const m=map.getScreenCTM(),r=stage.getBoundingClientRect(),p=map.createSVGPoint();
+ p.x=x;p.y=y;const s=p.matrixTransform(m);return{x:s.x-r.left,y:s.y-r.top};
+}
+function layoutNodes(){
+ const m=map.getScreenCTM();if(!m)return;
+ const k=Math.max(.8,Math.min(1.28,m.a));
+ document.querySelectorAll('.node').forEach(el=>{
+  const n=N[+el.dataset.id],p=mapToScreen(n.x,n.y);
+  el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.setProperty('--k',k.toFixed(3));
+ });
+}
+function updateHud(){document.getElementById('h-cash').textContent=Math.floor(S.c);document.getElementById('h-gear').textContent=Math.floor(S.g);document.getElementById('h-fuel').textContent=Math.floor(S.f);document.getElementById('h-gold').textContent=Math.floor(S.o);}
 function renderDock(){
-  const d=document.getElementById('dock'),n=N[SEL],f=F[n.o];
-  if(n.o==='player'){
-    d.innerHTML=`<div class="dh"><div class="dt">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="df" style="color:${f.col}">${f.n}</div></div>
-    <div class="db">
-      <div class="row">
-        <button class="cm"><span class="ci">👤</span><span>+2 Шпана</span><span class="cc">$30</span></button>
-        <button class="cm"><span class="ci">🛡️</span><span>+2 Штурм</span><span class="cc">$70+6🔫</span></button>
-        <button class="cm"><span class="ci">🚗</span><span>+1 Тачка</span><span class="cc">$110</span></button>
-      </div>
-      <div class="row">
-        <button class="cm ${n.b.s?'dn':''}"><span class="ci">🏭</span><span>${n.b.s?'Готов':'Цех'}</span><span class="cc">${n.b.s?'+5🔫':'$380'}</span></button>
-        <button class="cm ${n.b.a?'dn':''}"><span class="ci">⛽</span><span>${n.b.a?'Готов':'АЗС'}</span><span class="cc">${n.b.a?'+5⛽':'$380'}</span></button>
-        <button class="cm ${n.b.w?'dn':''}"><span class="ci">🧱</span><span>${n.b.w?'Стоит':'Баррик.'}</span><span class="cc">${n.b.w?'+35%':'$220'}</span></button>
-      </div>
-      <div class="pr"><button class="pct">25%</button><button class="pct on">50%</button><button class="pct">100%</button></div>
-      <button class="atk" id="atkBtn">⚔ ВЫДВИНУТЬ 50% • МОЩЬ ${Math.round(pwr(n.u)*.5)}</button>
-    </div>`;
-    document.getElementById('atkBtn').onclick=()=>flashSector(3);
-  } else {
-    d.innerHTML=`<div class="dh"><div class="dt">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="df" style="color:${f.col}">${f.n}</div></div>
-    <div class="hint"><b>${f.n}</b> контролируют сектор «${n.n}».<br>Выбери свой зелёный сектор, чтобы готовить штурм.</div>`;
+ const n=N[SEL],f=F[n.o];
+ if(n.o==='player'){
+  const dis=(c,g,f2)=>((S.c<c||S.g<(g||0)||S.f<(f2||0))?'disabled':'');
+  dock.innerHTML=`<div class="dhead"><div class="dtitle">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="dfac" style="color:${f.c}"><i style="background:${f.flag};color:${f.flag}"></i>${f.n}</div></div>
+  <div class="dbody">
+   <div class="drow">
+    <button class="cbtn" data-act="hire" data-t="i" ${dis(30,0,0)}><svg class="ua" viewBox="0 0 28 34"><use href="#s-sold"/></svg><span class="ct"><b>+2 Шпана</b><span>$30</span></span></button>
+    <button class="cbtn" data-act="hire" data-t="h" ${dis(70,6,0)}><svg class="ua" viewBox="0 0 28 34"><use href="#s-assault"/></svg><span class="ct"><b>+2 Штурм</b><span>$70 + 6🔫</span></span></button>
+    <button class="cbtn" data-act="hire" data-t="v" ${dis(110,4,8)}><svg class="ua veh" viewBox="0 0 46 26"><use href="#s-truck"/></svg><span class="ct"><b>+1 Тачка</b><span>$110 + 4🔫 + 8⛽</span></span></button>
+   </div>
+   <div class="drow">
+    <button class="cbtn ${n.b.s?'done':''}" data-act="build" data-b="s" ${(n.b.s||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fac"/></svg><span class="ct"><b>${n.b.s?'Цех готов':'Цех'}</b><span>${n.b.s?'+5 🔫 / тик':'$380'}</span></span></button>
+    <button class="cbtn ${n.b.a?'done':''}" data-act="build" data-b="a" ${(n.b.a||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>${n.b.a?'АЗС готова':'АЗС'}</b><span>${n.b.a?'+5 ⛽ / тик':'$380'}</span></span></button>
+    <button class="cbtn ${n.b.w?'done':''}" data-act="build" data-b="w" ${(n.b.w||S.c<220)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-wall"/></svg><span class="ct"><b>${n.b.w?'Баррикады':'Баррикады'}</b><span>${n.b.w?'+35% оборона':'$220'}</span></span></button>
+   </div>
+   <div class="brow">
+    <div class="pctrow">${[25,50,100].map(p=>`<button class="pctb${PCT===p?' on':''}" data-act="pct" data-p="${p}">${p}%</button>`).join('')}</div>
+    <button class="attack${TARGETING?' targeting':''}" data-act="atk">${TARGETING?'ВЫБЕРИ ЦЕЛЬ НА КАРТЕ':'⚔ АТАКА • '+PCT+'% • СИЛА '+Math.round(pwr(n.u)*PCT/100)}</button>
+   </div>
+  </div>`;
+ } else {
+  dock.innerHTML=`<div class="dhead"><div class="dtitle">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="dfac" style="color:${f.c}"><i style="background:${f.flag};color:${f.flag}"></i>${f.n}</div></div>
+  <div class="hint"><b>${f.n}</b> контролируют сектор «${n.n}».<br>Выбери свой район, затем нажми «Атака» и укажи цель на карте.</div>`;
+ }
+}
+function selectProv(id){
+ if(TARGETING){
+  const cur=N[SEL];
+  if(cur&&cur.o==='player'&&cur.l.includes(id)&&N[id].o!=='player'){
+   TARGETING=false;refreshMap();renderDock();launchAttack(SEL,id);return;
   }
+  TARGETING=false;
+ }
+ SEL=id;refreshMap();renderNodes();renderDock();
 }
-
-function flashSector(id){
-  const n=N[id], svg=document.getElementById('map');
-  const p=document.createElementNS('http://www.w3.org/2000/svg','polygon');
-  p.setAttribute('points',n.p); p.setAttribute('class','flash');
-  svg.appendChild(p);
-  setTimeout(()=>p.remove(),1700);
+function launchAttack(fromId,toId){
+ const a=N[fromId],b=N[toId],pct=PCT/100;
+ let si=Math.floor(a.u.i*pct),sh=Math.floor(a.u.h*pct),sv=Math.floor(a.u.v*pct);
+ if(si+sh+sv<1){if(a.u.i>0)si=1;else if(a.u.h>0)sh=1;else if(a.u.v>0)sv=1;else return;}
+ a.u.i-=si;a.u.h-=sh;a.u.v-=sv;
+ renderNodes();renderDock();
+ const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+ line.setAttribute('x1',a.x);line.setAttribute('y1',a.y);line.setAttribute('x2',b.x);line.setAttribute('y2',b.y);line.setAttribute('class','mvline');
+ document.getElementById('g-fx').appendChild(line);
+ const mk=document.createElement('div');mk.className='marcher';mk.innerHTML=unitHTML('s-sold',si+sh+sv,F[a.o].flag,false);
+ nodesEl.appendChild(mk);
+ const p0=mapToScreen(a.x,a.y),p1=mapToScreen(b.x,b.y),t0=performance.now(),dur=1800;
+ function step(now){
+  const t=Math.min(1,(now-t0)/dur);
+  mk.style.left=(p0.x+(p1.x-p0.x)*t)+'px';mk.style.top=(p0.y+(p1.y-p0.y)*t)+'px';
+  if(t<1)requestAnimationFrame(step);
+  else{line.remove();mk.remove();resolveBattle(fromId,toId,{i:si,h:sh,v:sv});}
+ }
+ requestAnimationFrame(step);
 }
-
-drawMap();renderNodes();renderDock();
-</script></body></html>
+function resolveBattle(fromId,toId,units){
+ const a=N[fromId],b=N[toId];
+ const ap=pwr(units)*(F[a.o].a||1)*(0.9+Math.random()*0.25);
+ const dp=pwr(b.u)*(F[b.o].d||1)*(b.b.w?1.35:1)*(0.95+Math.random()*0.25);
+ const fl=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+ fl.setAttribute('points',b.p);fl.setAttribute('class','flash-poly');document.getElementById('g-fx').appendChild(fl);
+ setTimeout(()=>fl.remove(),1700);
+ if(ap>dp){
+  const r=Math.max(0.3,1-(dp/ap)*0.7);
+  b.o=a.o;b.u={i:Math.max(1,Math.round(units.i*r)),h:Math.round(units.h*r),v:Math.round(units.v*r)};
+  if(a.o==='player'){S.o+=10;SEL=toId;}
+ } else {
+  const r=Math.max(0.45,1-(ap/dp)*0.5);
+  b.u={i:Math.max(1,Math.round(b.u.i*r)),h:Math.max(0,Math.round(b.u.h*r)),v:Math.max(0,Math.round(b.u.v*r))};
+ }
+ updateHud();refreshMap();renderNodes();renderDock();
+}
+dock.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+ const act=b.dataset.act,n=N[SEL];
+ if(act==='pct'){PCT=+b.dataset.p;renderDock();return;}
+ if(act==='hire'){
+  const t=b.dataset.t;
+  if(t==='i'&&S.c>=30){S.c-=30;n.u.i+=2;}
+  else if(t==='h'&&S.c>=70&&S.g>=6){S.c-=70;S.g-=6;n.u.h+=2;}
+  else if(t==='v'&&S.c>=110&&S.g>=4&&S.f>=8){S.c-=110;S.g-=4;S.f-=8;n.u.v+=1;}
+  updateHud();renderNodes();renderDock();return;
+ }
+ if(act==='build'){
+  const key=b.dataset.b,cost=key==='w'?220:380;
+  if(!n.b[key]&&S.c>=cost){S.c-=cost;n.b[key]=1;updateHud();renderNodes();renderDock();}
+  return;
+ }
+ if(act==='atk'){TARGETING=!TARGETING;refreshMap();renderDock();return;}
+});
+document.getElementById('side').addEventListener('click',e=>{
+ const b=e.target.closest('.sb');if(!b)return;
+ document.querySelectorAll('.sb').forEach(x=>x.classList.remove('act'));
+ b.classList.add('act');
+});
+window.addEventListener('resize',()=>{layoutNodes();});
+initMap();updateHud();refreshMap();renderNodes();renderDock();
+requestAnimationFrame(layoutNodes);
+</script>
+</body></html>
