@@ -20,7 +20,7 @@ html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-fami
 .res{display:flex;align-items:center;gap:13px;flex:1;min-width:0;overflow:hidden;padding-left:6px}
 .r{display:flex;align-items:center;gap:6px;padding-right:12px;border-right:1px solid rgba(210,200,160,.14);min-width:0}
 .r:last-child{border:0}
-.r svg{width:22px;height:22px;flex:0 0 22px;filter:drop-shadow(0 1px 1px #000)}
+.r svg{width:22px;height:22px;flex:0 0 22px}
 .r .rv{display:flex;flex-direction:column;line-height:1.05}
 .r .rv b{font-family:'Oswald';font-size:14px;font-weight:600;color:#f4efdf;letter-spacing:.3px;white-space:nowrap}
 .r .rv span{font-size:8px;color:#82b87b;font-weight:600;white-space:nowrap;letter-spacing:.2px}
@@ -40,8 +40,8 @@ html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-fami
 #markers{z-index:14}
 .provf{cursor:pointer;transition:filter .15s}
 .provf:hover{filter:brightness(1.08)}
-.provb{fill:none;stroke:rgba(246,243,226,.86);stroke-width:1.7;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 1.4px rgba(0,0,0,.75))}
-.provb.sel{stroke:#ffd87c;stroke-width:2.6;filter:drop-shadow(0 0 9px rgba(255,210,110,.85))}
+.provb{fill:none;stroke:rgba(246,243,226,.86);stroke-width:1.7;stroke-linejoin:round;pointer-events:none}
+.provb.sel{stroke:#ffd87c;stroke-width:2.6}
 .provb.targetable{stroke:#ffb56b;stroke-width:2.2;stroke-dasharray:5 4;animation:tp 1s infinite}
 @keyframes tp{50%{stroke-opacity:.4}}
 .road-c{stroke:rgba(18,24,17,.82);stroke-width:4.2;stroke-linecap:round;fill:none;pointer-events:none}
@@ -50,11 +50,11 @@ html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-fami
 .node.neutral{opacity:.92}
 .node.sel{z-index:8}
 .city-art{position:relative;display:flex;justify-content:center;align-items:flex-end;width:76px;height:52px}
-.city-art svg{width:70px;height:48px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.75))}
+.city-art svg{width:70px;height:48px}
 .city-art svg.hq{width:84px;height:58px}
 .capbadge{position:absolute;left:1px;top:-8px;width:22px;height:22px;border-radius:50%;border:1.5px solid #d8c48e;box-shadow:0 2px 4px #000;display:grid;place-items:center;font-family:'Oswald';font-size:10px;font-weight:600;color:#fff;text-shadow:0 1px 1px #000;z-index:2}
 .blds{position:absolute;right:-8px;top:-2px;display:flex;flex-direction:column;gap:2px}
-.blds svg{width:16px;height:16px;filter:drop-shadow(0 1px 1px #000)}
+.blds svg{width:16px;height:16px}
 .city-name{margin-top:-1px;padding:0 4px;font-family:'Oswald';font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:#f8f5e8;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;line-height:1.15}
 .node.sel .city-name{color:#ffe6a4}
 .city-res{display:flex;align-items:center;gap:2px;margin-top:1px;padding:0 4px;background:rgba(10,15,12,.6);border-radius:2px;border:1px solid rgba(220,210,170,.18)}
@@ -64,7 +64,7 @@ html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-fami
 .troop.tl{left:-38px;top:-24px}
 .troop.tr{right:-42px;top:-12px}
 .unit{position:relative;display:flex;align-items:flex-end}
-.unit svg{width:32px;height:38px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.85))}
+.unit svg{width:32px;height:38px}
 .unit.veh svg{width:48px;height:28px}
 .ucnt{position:absolute;top:-6px;right:-10px;background:rgba(8,12,10,.9);border:1px solid rgba(235,225,190,.58);border-radius:8px;padding:0 5px;font-size:9px;font-weight:700;color:#fff;font-family:monospace;box-shadow:0 1px 2px #000;line-height:1.4}
 .ufl{position:absolute;left:2px;bottom:-3px;width:13px;height:8px;border:1px solid rgba(0,0,0,.65);box-shadow:0 1px 1px #000}
@@ -96,9 +96,9 @@ html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-fami
 .cbtn{display:flex;align-items:center;gap:6px;padding:5px 7px;min-height:42px;background:linear-gradient(180deg,rgba(45,58,48,.88),rgba(22,30,25,.92));border:1px solid rgba(155,143,105,.42);border-radius:3px;color:#e9e3cf;cursor:pointer;transition:.12s;font-family:inherit;text-align:left}
 .cbtn:hover{border-color:#c7ac6e;background:linear-gradient(180deg,rgba(58,74,60,.95),rgba(28,38,31,.97))}
 .cbtn:disabled{opacity:.42;filter:grayscale(.45);cursor:default}
-.cbtn svg.ua{width:26px;height:30px;flex:0 0 26px;filter:drop-shadow(0 1px 1px #000)}
+.cbtn svg.ua{width:26px;height:30px;flex:0 0 26px}
 .cbtn svg.ua.veh{width:36px;height:22px;flex-basis:36px}
-.cbtn svg.bi{width:22px;height:22px;flex:0 0 22px;filter:drop-shadow(0 1px 1px #000)}
+.cbtn svg.bi{width:22px;height:22px;flex:0 0 22px}
 .cbtn .ct{display:flex;flex-direction:column;line-height:1.12;min-width:0}
 .cbtn .ct b{font-size:10px;font-weight:700;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cbtn .ct span{font-family:monospace;font-size:8px;color:#d1bd8a;white-space:nowrap}
@@ -286,6 +286,7 @@ html,body{height:100%;overflow:hidden;background:#0a0f0d;color:#eef1e4;font-fami
   <div class="hbtns">
    <button class="hbtn" id="bsnd" title="Звук">🔊</button>
    <button class="hbtn" id="brst" title="Сброс">↻</button>
+
   </div>
  </header>
  <main class="stage">
