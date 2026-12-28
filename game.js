@@ -1,7 +1,6 @@
-/* DISTRICT WARS v9 — tactical map render */
+/* DISTRICT WARS v14 — tactical map 60fps */
 'use strict';
 
-/* ---------- AUDIO ---------- */
 let snd=1,ac=null;
 function bp(f,t,d){
   if(!snd)return;
@@ -22,17 +21,15 @@ function bp(f,t,d){
   }catch(e){}
 }
 
-/* ---------- FACTIONS ---------- */
 const F={
-  player:{n:'Твоя банда',c:'#a4cc90',fill:'#7c9a67',fo:.42,flag:'#4d7a40',em:'Б',a:1,d:1,k:1,s:1},
-  sport:{n:'Спортики',c:'#d38a7c',fill:'#a36d63',fo:.42,flag:'#a34a3a',em:'С',a:1.2,d:1,k:1,s:1},
-  shpana:{n:'Шпана',c:'#8fb0cf',fill:'#617d96',fo:.42,flag:'#3f6a92',em:'Ш',a:1,d:1,k:.75,s:1},
-  alko:{n:'Авторитеты',c:'#dbb777',fill:'#b09158',fo:.42,flag:'#9c742c',em:'А',a:1,d:1.25,k:1,s:1},
-  torchi:{n:'Гонщики',c:'#b79bc9',fill:'#8a7398',fo:.42,flag:'#6b4f85',em:'Г',a:1,d:1,k:1,s:1.35},
-  neutral:{n:'Нейтралы',c:'#c3c4b1',fill:'#8b8e7b',fo:.28,flag:'#707463',em:'Н',a:1,d:1,k:1,s:1}
+  player:{n:'Твоя банда',c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:'#4d7a40',em:'Б',a:1,d:1,k:1,s:1},
+  sport:{n:'Спортики',c:'#d38a7c',fill:'url(#grad-sport)',fo:.85,flag:'#a34a3a',em:'С',a:1.2,d:1,k:1,s:1},
+  shpana:{n:'Шпана',c:'#8fb0cf',fill:'url(#grad-shpana)',fo:.85,flag:'#3f6a92',em:'Ш',a:1,d:1,k:.75,s:1},
+  alko:{n:'Авторитеты',c:'#dbb777',fill:'url(#grad-alko)',fo:.85,flag:'#9c742c',em:'А',a:1,d:1.25,k:1,s:1},
+  torchi:{n:'Гонщики',c:'#b79bc9',fill:'url(#grad-torchi)',fo:.85,flag:'#6b4f85',em:'Г',a:1,d:1,k:1,s:1.35},
+  neutral:{n:'Нейтралы',c:'#c3c4b1',fill:'url(#grad-neutral)',fo:.78,flag:'#646958',em:'Н',a:1,d:1,k:1,s:1}
 };
 
-/* ---------- SECTORS ---------- */
 const N0=[
  {id:0,n:'Ботаника',x:520,y:620,o:'player',u:{i:10,h:2,v:1},r:'c',prod:'+$40',cap:1,b:{s:0,a:0,w:0},l:[1,10,4],p:'340,585 350,445 380,465 440,515 535,555 620,520 665,600 645,725 520,748 400,720 350,635'},
  {id:1,n:'Вокзал',x:470,y:470,o:'neutral',u:{i:6,h:1,v:0},r:'g',prod:'+1',cap:0,b:{s:0,a:0,w:0},l:[0,2,3,4],p:'350,445 435,385 565,355 640,425 620,520 535,555 440,515 380,465'},
@@ -49,12 +46,10 @@ const N0=[
 ];
 let N=JSON.parse(JSON.stringify(N0));
 
-/* ---------- STATE ---------- */
 let S={c:450,g:50,f:50,o:35,sel:0,atk:0,tab:'map',frz:0,m:[],nw:['Оперативная обстановка: война за сектора началась!'],ok:0,fk:'sport',pct:50,ai:{}};
 let TARGETING=false,PCT=50;
 const AI_TURN_GAP=12000;
 
-/* ---------- UTIL ---------- */
 const pwr=u=>u.i+u.h*2.2+u.v*3.5;
 const tot=u=>u.i+u.h+u.v;
 function pwrAtk(units,def){
@@ -73,7 +68,6 @@ function lg(s){
   lg._t=setTimeout(()=>el.classList.remove('show'),3200);
 }
 
-/* ---------- DOM ---------- */
 const svgEl=document.getElementById('svg');
 const nodesEl=document.getElementById('nodes');
 const markersEl=document.getElementById('markers');
@@ -81,7 +75,6 @@ const tcEl=document.getElementById('tc');
 const vp=document.getElementById('vp');
 const wld=document.getElementById('wld');
 
-/* ---------- CAMERA ---------- */
 let cam={x:0,y:0,s:1},userMoved=false;
 function acam(){wld.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;}
 function fitView(){
@@ -146,11 +139,10 @@ document.getElementById('zm').onclick=()=>zoomAt(.83);
 document.getElementById('zr').onclick=()=>fitView();
 window.addEventListener('resize',()=>{if(!userMoved)fitView();});
 
-/* ---------- SVG MAP (base) ---------- */
+
 const FORESTS=[[-680,560,320,190],[-260,830,250,150],[1160,280,350,230],[1400,760,330,190],[300,-190,320,150],[840,-130,270,150],[1100,1060,380,170],[-480,-160,280,150],[2000,0,420,320],[-1350,-200,480,320],[-1050,900,370,260],[1850,900,440,320],[-1500,1100,400,300],[2500,800,500,350],[300,350,260,110],[820,540,240,120],[300,780,220,100],[60,180,180,100]];
-const FIELDS=[[300,590,90,55,'rgba(190,175,110,.35)'],[560,730,80,45,'rgba(170,165,95,.3)'],[850,600,100,60,'rgba(180,170,105,.32)'],[180,730,90,50,'rgba(175,170,100,.28)'],[680,80,110,50,'rgba(190,175,110,.3)'],[100,60,80,45,'rgba(170,165,95,.25)'],[1050,720,120,55,'rgba(185,175,105,.3)']];
+const FIELDS=[[300,590,90,55,'rgba(190,175,110,.25)'],[560,730,80,45,'rgba(170,165,95,.22)'],[850,600,100,60,'rgba(180,170,105,.24)'],[180,730,90,50,'rgba(175,170,100,.2)'],[680,80,110,50,'rgba(190,175,110,.22)'],[100,60,80,45,'rgba(170,165,95,.18)'],[1050,720,120,55,'rgba(185,175,105,.22)']];
 const BRIDGES=[[400,235,-38],[620,415,-32],[830,565,-30]];
-const CLOUDS=[[200,120,220,40],[700,80,260,45],[520,680,240,40],[-100,380,180,35],[950,320,220,40],[120,700,200,35],[1350,180,300,50]];
 const RIVER='M 210,15 C 270,90 330,165 405,235 C 480,305 545,365 635,425 C 725,485 820,555 950,650';
 
 function drawBase(){
@@ -161,12 +153,67 @@ function drawBase(){
     roads.push(`<line class="road-c" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/><line class="road" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
   }));
   const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="${F[n.o].fo}"/>`).join('');
+  const pbInner=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(8,13,10,0.65)" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>`).join('');
   const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
-  const wm=N.map(n=>`<text x="${n.x}" y="${n.y+28}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="18" font-weight="600" letter-spacing="3" fill="rgba(255,250,230,0.11)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
-  const forests=FORESTS.map(([cx,cy,rx,ry])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#2b3727" stroke="#1f291c" stroke-width="1.5" opacity=".7"/>`).join('');
-  const fields=FIELDS.map(([x,y,w,h,col])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" stroke="rgba(120,110,70,.25)" stroke-width="1"/>`).join('');
+  const wm=N.map(n=>`<text x="${n.x}" y="${n.y+30}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="17" font-weight="700" letter-spacing="2.8" fill="rgba(255,250,230,0.13)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
+  const forests=FORESTS.map(([cx,cy,rx,ry])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#263222" stroke="#1b2418" stroke-width="1.5" opacity=".7"/>`).join('');
+  const fields=FIELDS.map(([x,y,w,h,col])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" stroke="rgba(120,110,70,.22)" stroke-width="1"/>`).join('');
   const bridges=BRIDGES.map(([x,y,rot])=>`<g transform="translate(${x},${y}) rotate(${rot})"><rect x="-20" y="-8" width="40" height="16" fill="#7a6d54" stroke="#2c2517" stroke-width="1.2"/><rect x="-20" y="-8" width="40" height="3" fill="#a89a7a"/><rect x="-20" y="5" width="40" height="3" fill="#a89a7a"/></g>`).join('');
-  
+  let grid='';
+  for(let gx=-400;gx<=1300;gx+=150)grid+=`<line x1="${gx}" y1="-400" x2="${gx}" y2="1150" stroke="rgba(220,210,170,0.06)" stroke-width="1"/>`;
+  for(let gy=-400;gy<=1150;gy+=150)grid+=`<line x1="-400" y1="${gy}" x2="1300" y2="${gy}" stroke="rgba(220,210,170,0.06)" stroke-width="1"/>`;
+  const topo=`<g fill="none" stroke="rgba(225,215,175,0.08)" stroke-width="1" stroke-dasharray="4 3" pointer-events="none">
+    <ellipse cx="220" cy="340" rx="140" ry="95" transform="rotate(-18 220 340)"/>
+    <ellipse cx="220" cy="340" rx="85" ry="55" transform="rotate(-18 220 340)"/>
+    <ellipse cx="620" cy="540" rx="165" ry="110" transform="rotate(14 620 540)"/>
+    <ellipse cx="620" cy="540" rx="95" ry="60" transform="rotate(14 620 540)"/>
+    <ellipse cx="520" cy="180" rx="150" ry="85" transform="rotate(-8 520 180)"/>
+  </g>`;
+  const compass=`<g transform="translate(835,65)" opacity="0.55" pointer-events="none">
+    <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.65)" stroke="#9e8752" stroke-width="1.2"/>
+    <circle cx="0" cy="0" r="21" fill="none" stroke="rgba(210,190,140,0.35)" stroke-width="0.7" stroke-dasharray="2 2"/>
+    <polygon points="0,-20 4,-4 0,-7 -4,-4" fill="#e6c470"/>
+    <polygon points="0,20 4,4 0,7 -4,4" fill="#7c8772"/>
+    <polygon points="20,0 4,4 7,0 4,-4" fill="#9ea892"/>
+    <polygon points="-20,0 -4,4 -7,0 -4,-4" fill="#9ea892"/>
+    <text x="0" y="-29" text-anchor="middle" font-family="Oswald,sans-serif" font-size="9" font-weight="700" fill="#e6c470">N</text>
+  </g>`;
+  const resVis=N.map(n=>{
+    const sym=n.r==='c'?'i-cash':n.r==='g'?'i-ammo':'i-fuel';
+    return `<g transform="translate(${n.x-28},${n.y+22})" opacity=".9"><circle cx="9" cy="9" r="10" fill="rgba(12,18,14,.82)" stroke="rgba(215,200,155,.5)" stroke-width="1"/><use href="#${sym}" width="18" height="18"/></g>`;
+  }).join('');
+  svgEl.innerHTML=`
+  <defs>
+   <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
+   <radialGradient id="grad-player" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#8ab372"/><stop offset="100%" stop-color="#4d6b3e"/></radialGradient>
+   <radialGradient id="grad-sport" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#bd786b"/><stop offset="100%" stop-color="#78443b"/></radialGradient>
+   <radialGradient id="grad-shpana" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#7296b8"/><stop offset="100%" stop-color="#435c75"/></radialGradient>
+   <radialGradient id="grad-alko" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#c9a45f"/><stop offset="100%" stop-color="#7d6232"/></radialGradient>
+   <radialGradient id="grad-torchi" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#9e82b0"/><stop offset="100%" stop-color="#5d496b"/></radialGradient>
+   <radialGradient id="grad-neutral" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#8b917c"/><stop offset="100%" stop-color="#54594a"/></radialGradient>
+  </defs>
+  <rect x="-600" y="-600" width="2100" height="1950" fill="#283123" pointer-events="none"/>
+  <g pointer-events="none">${grid}</g>
+  <g pointer-events="none">${fields}</g>
+  <g pointer-events="none">${forests}</g>
+  ${topo}
+  <g pointer-events="none">
+   <ellipse cx="395" cy="445" rx="34" ry="17" transform="rotate(-12 395 445)" fill="#21383d" stroke="rgba(210,222,198,.38)" stroke-width="1.6"/>
+   <ellipse cx="455" cy="655" rx="25" ry="11" fill="#21383d" stroke="rgba(210,222,198,.32)" stroke-width="1.3"/>
+   <path d="${RIVER}" fill="none" stroke="rgba(12,22,24,.88)" stroke-width="29" stroke-linecap="round"/>
+   <path d="${RIVER}" fill="none" stroke="#223a40" stroke-width="24" stroke-linecap="round"/>
+   <path d="${RIVER}" fill="none" stroke="#2e525b" stroke-width="15" stroke-linecap="round"/>
+   <path d="${RIVER}" fill="none" stroke="rgba(145,190,195,.38)" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  ${bridges}
+  <g id="g-fill">${pf}</g>
+  <g pointer-events="none">${pbInner}</g>
+  <g pointer-events="none">${wm}</g>
+  <g id="g-roads" pointer-events="none">${roads.join('')}</g>
+  <g pointer-events="none">${resVis}</g>
+  <g id="g-border" pointer-events="none">${pb}</g>
+  ${compass}
+  <g id="g-fx"></g>`;
   svgEl.querySelectorAll('.provf').forEach(el=>{
     el.addEventListener('click',()=>onProvClick(+el.dataset.id));
   });
@@ -186,7 +233,6 @@ function refreshMap(){
   });
 }
 
-/* ---------- NODES ---------- */
 function unitHTML(sym,cnt,flag,veh){
   return `<div class="unit${veh?' veh':''}"><svg viewBox="${veh?'0 0 54 32':'0 0 32 40'}"><use href="#${sym}"/></svg><span class="ucnt" style="border-top:3px solid ${flag}">${cnt}</span></div>`;
 }
@@ -211,7 +257,6 @@ function renderNodes(){
   });
 }
 
-/* ---------- MARKERS ---------- */
 function renderMarkers(){
   markersEl.innerHTML=S.m.map(m=>{
     const a=N[m.f],b=N[m.t];
@@ -220,7 +265,6 @@ function renderMarkers(){
   }).join('');
 }
 
-/* ---------- HUD ---------- */
 function updateHud(){
   document.getElementById('rc').textContent=Math.floor(S.c);
   document.getElementById('rg').textContent=Math.floor(S.g);
@@ -228,7 +272,6 @@ function updateHud(){
   document.getElementById('ro').textContent=S.o;
 }
 
-/* ---------- DOCK ---------- */
 function renderDock(){
   const n=N[S.sel],f=F[n.o];
   if(S.tab==='map'){
@@ -280,7 +323,7 @@ function renderDock(){
   }
 }
 
-/* ---------- ACTIONS ---------- */
+
 function onProvClick(id){
   if(TARGETING){
     const cur=N[S.sel];
@@ -324,18 +367,15 @@ function go(f,t,pct){
   S.m.push({o:a.o,f:f,t:t,u:{i:si,h:sh,v:sv},tt:d,tl:d,p:0});
   if(a.o==='player'){
     bp(200,'sawtooth',.15);
-    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
-    line.setAttribute('x1',a.x);line.setAttribute('y1',a.y);
-    line.setAttribute('x2',N[t].x);line.setAttribute('y2',N[t].y);
-    line.setAttribute('class','mvline');
-    document.getElementById('g-fx').appendChild(line);
-    S.m[S.m.length-1]._line=line;
+    const fx=document.getElementById('g-fx');
+    if(fx){
+      fx.insertAdjacentHTML('beforeend',`<line x1="${a.x}" y1="${a.y}" x2="${N[t].x}" y2="${N[t].y}" class="mvline"/>`);
+      S.m[S.m.length-1]._line=fx.lastElementChild;
+    }
   }
   lg('[ШТАБ]: Отряд выдвинулся на '+N[t].n);
   updateHud();renderNodes();renderMarkers();
 }
-
-/* ---------- AI ---------- */
 function aiShop(n){
   const b=aiBud(n.o),f=F[n.o],cap=40,need=cap-tot(n.u);
   const cI=Math.round(30*f.k),cH=Math.round(70*f.k);
@@ -365,8 +405,19 @@ function aiAttackTick(){
   if(target.o==='player'){bp(200,'sawtooth',.25);lg('⚠️ '+F[fk].n+' идут на '+target.n+'!');}
   go(attacker.id,target.id,50);
 }
+function spawnBattleFX(x,y,txt,col){
+  const fx=document.getElementById('g-fx');
+  if(fx){
+    fx.insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${y}" r="26" class="fx-wave" style="stroke:${col||'#ffcf70'}"/>`);
+    const c=fx.lastElementChild;if(c)setTimeout(()=>c.remove(),800);
+  }
+  const el=document.createElement('div');
+  el.className='fx-txt';el.style.left=x+'px';el.style.top=(y-24)+'px';
+  el.style.color=col||'#ffe49a';el.textContent=txt;
+  markersEl.appendChild(el);setTimeout(()=>el.remove(),1350);
+}
 
-/* ---------- TIMERS ---------- */
+
 function tickEco(){
   if(!S.ok)return;
   N.forEach(n=>{
@@ -385,18 +436,6 @@ function tickEco(){
   try{localStorage.setItem('dw8',JSON.stringify({S:S,N:N}));}catch(e){}
   updateHud();renderNodes();renderDock();
 }
-function spawnBattleFX(x,y,txt,col){
-  const fx=document.getElementById('g-fx');
-  if(fx){
-    fx.insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${y}" r="26" class="fx-wave" style="stroke:${col||'#ffcf70'}"/>`);
-    const c=fx.lastElementChild;if(c)setTimeout(()=>c.remove(),800);
-  }
-  const el=document.createElement('div');
-  el.className='fx-txt';el.style.left=x+'px';el.style.top=(y-24)+'px';
-  el.style.color=col||'#ffe49a';el.textContent=txt;
-  markersEl.appendChild(el);setTimeout(()=>el.remove(),1350);
-}
-
 function tickBattle(){
   if(!S.ok)return;
   let dirty=false;
@@ -435,8 +474,6 @@ function tickBattle(){
   if(dirty){refreshMap();updateHud();renderNodes();renderDock();}
   renderMarkers();
 }
-
-/* ---------- INIT ---------- */
 function attachUI(){
   tcEl.addEventListener('click',e=>{
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
@@ -455,108 +492,47 @@ function attachUI(){
   document.querySelectorAll('.side .sb').forEach(b=>{
     b.addEventListener('click',()=>{
       document.querySelectorAll('.side .sb').forEach(x=>x.classList.remove('act'));
-      b.classList.add('act');
-      S.tab=b.dataset.t;TARGETING=false;
-      refreshMap();renderDock();bp(650,'sine',.04);
+      b.classList.add('act');S.tab=b.dataset.t;TARGETING=false;refreshMap();renderDock();bp(650,'sine',.04);
     });
   });
-  document.getElementById('bsnd').addEventListener('click',e=>{
-    snd=!snd;e.target.textContent=snd?'🔊':'🔇';
-    if(snd)bp(450,'sine',.1);
-  });
-  document.getElementById('brst').addEventListener('click',()=>{
-    if(confirm('Сбросить операцию и начать заново?')){
-      localStorage.removeItem('dw8');localStorage.removeItem('dw8_logs');location.reload();
-    }
-  });
-  document.getElementById('bshp').addEventListener('click',()=>{
-    document.getElementById('m-shop').style.display='flex';
-  });
-  document.getElementById('cshp').addEventListener('click',()=>{
-    document.getElementById('m-shop').style.display='none';
-  });
-  document.getElementById('bpck').addEventListener('click',()=>{
-    if(S.o>=20){S.o-=20;S.c+=1000;S.g+=50;S.f+=50;bp(450,'sine',.2);updateHud();}
-    document.getElementById('m-shop').style.display='none';renderDock();
-  });
-  document.getElementById('bfrz').addEventListener('click',()=>{
-    if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;bp(200,'sawtooth',.3);lg('[ШТАБ]: Полиция перекрыла магистрали на 20с!');}
-    document.getElementById('m-shop').style.display='none';updateHud();
-  });
-  document.getElementById('bmrc').addEventListener('click',()=>{
-    const c=N[S.sel];
-    if(c.o==='player'&&S.o>=40){S.o-=40;c.u.h+=10;c.u.v+=3;bp(450,'square',.2);lg('[ШТАБ]: Автоколонна ЧВК прибыла в '+c.n);updateHud();renderNodes();renderDock();}
-    document.getElementById('m-shop').style.display='none';
-  });
-  document.querySelectorAll('#m-start [data-f]').forEach(b=>{
-    b.addEventListener('click',()=>startGame(b.dataset.f));
-  });
+  document.getElementById('bsnd').addEventListener('click',e=>{snd=!snd;e.target.textContent=snd?'🔊':'🔇';if(snd)bp(450,'sine',.1);});
+  document.getElementById('brst').addEventListener('click',()=>{if(confirm('Сбросить операцию и начать заново?')){localStorage.removeItem('dw8');localStorage.removeItem('dw8_logs');location.reload();}});
+  document.getElementById('bshp').addEventListener('click',()=>{document.getElementById('m-shop').style.display='flex';});
+  document.getElementById('cshp').addEventListener('click',()=>{document.getElementById('m-shop').style.display='none';});
+  document.getElementById('bpck').addEventListener('click',()=>{if(S.o>=20){S.o-=20;S.c+=1000;S.g+=50;S.f+=50;bp(450,'sine',.2);updateHud();}document.getElementById('m-shop').style.display='none';renderDock();});
+  document.getElementById('bfrz').addEventListener('click',()=>{if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;bp(200,'sawtooth',.3);lg('[ШТАБ]: Полиция перекрыла магистрали на 20с!');}document.getElementById('m-shop').style.display='none';updateHud();});
+  document.getElementById('bmrc').addEventListener('click',()=>{const c=N[S.sel];if(c.o==='player'&&S.o>=40){S.o-=40;c.u.h+=10;c.u.v+=3;bp(450,'square',.2);lg('[ШТАБ]: Автоколонна ЧВК прибыла в '+c.n);updateHud();renderNodes();renderDock();}document.getElementById('m-shop').style.display='none';});
+  document.querySelectorAll('#m-start [data-f]').forEach(b=>{b.addEventListener('click',()=>startGame(b.dataset.f));});
 }
-
 function startGame(fk){
   S.fk=fk;S.ok=1;
-  F.player=Object.assign({},F[fk],{c:'#a4cc90',fill:'#7c9a67',fo:.42,flag:F[fk].flag,em:'Б',n:'Твоя банда'});
+  F.player=Object.assign({},F[fk],{c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:F[fk].flag,em:'Б',n:'Твоя банда'});
   N.forEach(n=>{if(n.o===fk&&n.id!==0)n.o='neutral';});
   document.getElementById('m-start').style.display='none';
   S.nw.unshift('«'+F[fk].n+'» развернули штаб в Ботанике.');
-  bp(440,'triangle',.15);
-  refreshMap();renderNodes();renderDock();updateHud();
-  fitView();
+  bp(440,'triangle',.15);refreshMap();renderNodes();renderDock();updateHud();fitView();
 }
-
 function tryLoad(){
   try{
-    const sv=localStorage.getItem('dw8');
-    if(!sv)return false;
-    const d=JSON.parse(sv);
-    if(!d||!d.S||!d.N)return false;
+    const sv=localStorage.getItem('dw8');if(!sv)return false;
+    const d=JSON.parse(sv);if(!d||!d.S||!d.N)return false;
     const s=d.S,n=d.N;
-    // merge saved ownership/troops onto fresh map
     if(Array.isArray(n)&&n.length===N.length){
-      n.forEach(saved=>{
-        const cur=N[saved.id];
-        if(!cur)return;
-        cur.o=saved.o||cur.o;
-        if(saved.u)cur.u=Object.assign({i:0,h:0,v:0},saved.u);
-        if(saved.b)cur.b=Object.assign({s:0,a:0,w:0},saved.b);
-      });
+      n.forEach(saved=>{const cur=N[saved.id];if(!cur)return;cur.o=saved.o||cur.o;if(saved.u)cur.u=Object.assign({i:0,h:0,v:0},saved.u);if(saved.b)cur.b=Object.assign({s:0,a:0,w:0},saved.b);});
     }
-    S=Object.assign({},S,s);
-    if(!S.ai)S.ai={};
-    if(!S.pct)S.pct=50;
-    S.m=[];S.atk=0;S.tab='map';S.frz=0;
-    if(S.fk&&F[S.fk])F.player=Object.assign({},F[S.fk],{c:'#a4cc90',fill:'#7c9a67',fo:.42,flag:F[S.fk].flag,em:'Б',n:'Твоя банда'});
+    S=Object.assign({},S,s);if(!S.ai)S.ai={};if(!S.pct)S.pct=50;S.m=[];S.atk=0;S.tab='map';S.frz=0;
+    if(S.fk&&F[S.fk])F.player=Object.assign({},F[S.fk],{c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:F[S.fk].flag,em:'Б',n:'Твоя банда'});
     document.getElementById('cbox').style.display='flex';
     document.getElementById('cinf').textContent='Секторов: '+N.filter(x=>x.o==='player').length+'/12 • $'+Math.floor(S.c);
-    document.getElementById('bcnt').addEventListener('click',()=>{
-      S.ok=1;
-      document.getElementById('cbox').style.display='none';
-      bp(440,'triangle',.15);
-      refreshMap();renderNodes();renderDock();updateHud();
-      fitView();
-    });
+    document.getElementById('bcnt').addEventListener('click',()=>{S.ok=1;document.getElementById('cbox').style.display='none';bp(440,'triangle',.15);refreshMap();renderNodes();renderDock();updateHud();fitView();});
     return true;
   }catch(e){console.error(e);return false;}
 }
-
-function startTimers(){
-  setInterval(tickEco,5000);
-  setInterval(aiAttackTick,AI_TURN_GAP);
-  setInterval(tickBattle,250);
-}
-
 function init(){
-  drawBase();
-  attachUI();
-  const loaded=tryLoad();
-  if(!loaded){
-    document.getElementById('m-start').style.display='flex';
-  }
-  refreshMap();
-  renderNodes();
-  renderDock();
-  updateHud();
-  requestAnimationFrame(()=>{fitView();});
-  startTimers();
+  drawBase();attachUI();
+  if(!tryLoad())document.getElementById('m-start').style.display='flex';
+  refreshMap();renderNodes();renderDock();updateHud();
+  requestAnimationFrame(()=>fitView());
+  setInterval(tickEco,5000);setInterval(aiAttackTick,AI_TURN_GAP);setInterval(tickBattle,250);
 }
 init();
