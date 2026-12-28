@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>District Wars — Preview v2</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#0d0f0b;color:#efe6cf;font-family:system-ui,-apple-system,sans-serif;user-select:none}
+body{background:radial-gradient(1200px 800px at 50% 30%,#23251c,#0d0f0b 85%)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.hud{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:54px;background:linear-gradient(180deg,#2e2a21,#1d1a14 60%,#14120e);border-bottom:2px solid #6e5931;box-shadow:0 4px 14px rgba(0,0,0,.65);position:relative;z-index:30;flex-wrap:nowrap;overflow:hidden}
+.hud::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px;background:linear-gradient(90deg,transparent,#e0c275 20%,#f8e0a0 50%,#e0c275 80%,transparent);opacity:.7}
+.fac{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.fc{width:34px;height:34px;border-radius:3px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#0d0f0b;background:linear-gradient(135deg,#6f9858,#3d6b3a);border:2px solid #d4bc7e;box-shadow:inset 0 0 8px rgba(0,0,0,.5),0 2px 6px #000}
+.fn{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#d9c48d;line-height:1.1}
+.fn small{display:block;font-size:8px;color:#8b836a;font-weight:500;letter-spacing:.3px}
+.res{display:flex;gap:8px;flex:1;align-items:center;min-width:0;overflow:hidden}
+.ri{display:flex;align-items:center;gap:3px;padding-right:6px;border-right:1px solid rgba(210,190,140,.15);font-size:12px;font-weight:700;white-space:nowrap}
+.ri:last-child{border:0}
+.ri .ic{width:17px;height:17px;display:grid;place-items:center;font-size:10px;background:#39321f;border:1px solid #6c5a34;border-radius:2px}
+.day{font-size:9px;font-weight:700;letter-spacing:.6px;color:#c2b696;white-space:nowrap;font-family:monospace}
+.day b{color:#ffe49a}
+.gold{display:flex;align-items:center;gap:4px;padding:2px 6px;border:1px solid #7f683d;border-radius:3px;background:linear-gradient(180deg,#252117,#15130e);box-shadow:inset 0 1px 0 rgba(255,235,190,.1);font-size:12px;font-weight:700;color:#ffe49a;white-space:nowrap}
+.gold i{width:14px;height:14px;background:#8e743d;color:#18150f;font-weight:800;font-size:10px;display:grid;place-items:center;border:1px solid #d9bd78;border-radius:2px;font-style:normal}
+.stage{flex:1;position:relative;overflow:hidden;background:#2b3a3d}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.sec{cursor:pointer;transition:filter .15s}
+.sec:hover{filter:brightness(1.07)}
+.bd{fill:none;stroke:#f2edda;stroke-width:2.8;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}
+.bd.sel{stroke:#ffe08a;stroke-width:3.6;filter:drop-shadow(0 0 9px rgba(255,214,110,.75))}
+.rb{stroke:rgba(38,42,30,.55);stroke-width:3;stroke-linecap:round}
+.rl{stroke:#5f6553;stroke-width:1.35;stroke-linecap:round;opacity:.9}
+.hub{fill:#e7e0cc;stroke:#333629;stroke-width:1.6}
+.arrow{stroke:#c47a54;stroke-width:3;stroke-linecap:round;opacity:.85;fill:none}
+.flash{fill:rgba(255,80,80,.55);stroke:#ffcf7d;stroke-width:3;pointer-events:none;animation:fl .55s 3}
+@keyframes fl{50%{fill:rgba(255,80,80,.15)}}
+#nodes{position:absolute;inset:0;pointer-events:none}
+.nd{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;z-index:4}
+.nd.neutral{opacity:.92}
+.hq{width:26px;height:30px;margin-bottom:-4px;border:2px solid #d3b878;border-radius:2px;position:relative;box-shadow:0 2px 5px rgba(0,0,0,.7);background:radial-gradient(circle at 50% 40%,#8a7448,#3a2c16 70%)}
+.hq::before{content:'';position:absolute;inset:5px 5px 8px 5px;border-radius:50%;background:#d4ac80}
+.hq::after{content:'';position:absolute;left:2px;right:2px;bottom:2px;height:8px;background:#3e4333;border-radius:1px}
+.stk{position:relative;display:flex;align-items:center}
+.flg{position:absolute;left:-6px;top:-5px;width:14px;height:8px;border:1px solid #23231b;transform:skewY(-6deg)}
+.bg{display:flex;align-items:center;gap:3px;padding:1px 6px 1px 3px;min-width:34px;justify-content:center;background:linear-gradient(180deg,#f2efe4,#d8d3c2);color:#191b14;border:1.5px solid #35372c;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.65);font-weight:700;font-size:11px}
+.bg svg{width:12px;height:12px}
+.nd.sel .bg{border-color:#6b5520;box-shadow:0 0 0 2px #ffe08a,0 0 12px rgba(255,215,110,.75),0 2px 4px #000}
+.nd.neutral .bg{background:linear-gradient(180deg,#d9d6c9,#bbb7a7);border-color:#4a4b3f}
+.tok{position:absolute;left:-32px;bottom:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#3a3d2d,#1b1d14 75%);border:1px solid #7e6c42;box-shadow:0 2px 5px rgba(0,0,0,.65);font-size:11px}
+.prod{position:absolute;left:-34px;bottom:-8px;font-size:8px;font-weight:700;color:#ffe49a;background:rgba(19,21,15,.85);padding:1px 4px;border-radius:2px;border:1px solid #6c5a34;white-space:nowrap;font-family:monospace}
+.lbl{margin-top:2px;padding:1px 6px;font-weight:600;font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#f4ecd7;background:rgba(19,21,15,.68);border:1px solid rgba(205,186,140,.22);white-space:nowrap}
+.nd.neutral .lbl{color:#d9d2bd;background:rgba(25,27,20,.5)}
+.blds{position:absolute;right:-28px;top:-6px;display:flex;flex-direction:column;gap:2px}
+.bi{width:17px;height:17px;border-radius:2px;display:grid;place-items:center;background:rgba(27,29,20,.92);border:1px solid #9a8148;font-size:10px}
+.tools{position:absolute;right:8px;top:10px;display:flex;flex-direction:column;gap:5px;z-index:22}
+.tl{width:40px;height:40px;padding:0;display:grid;place-items:center;position:relative;background:linear-gradient(180deg,#2b2d22,#171912);border:1.5px solid #6c5b3a;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.65);font-size:16px;color:#d9c48d;cursor:pointer}
+.tl.act{border-color:#e2c376;box-shadow:0 0 12px rgba(230,195,115,.35)}
+.tbb{position:absolute;left:-5px;top:-5px;padding:0 4px;min-width:15px;text-align:center;border-radius:8px;background:#3d7a46;color:#fff;font-size:9px;font-weight:700;border:1px solid #1c2118}
+.tbb.free{background:#9a7a35;left:-9px}
+.zoom{position:absolute;right:8px;bottom:calc(224px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:3px;z-index:21}
+.zb{width:32px;height:32px;padding:0;display:grid;place-items:center;background:rgba(24,26,19,.92);border:1px solid #6d5c3c;border-radius:3px;color:#e2d2a8;font-size:16px;font-weight:700;cursor:pointer}
+.dock{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:25;max-width:560px;margin:0 auto;background:linear-gradient(180deg,rgba(34,37,27,.97),rgba(19,21,15,.985));border:1.5px solid #80693f;border-radius:5px;box-shadow:0 -8px 28px rgba(0,0,0,.75)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:7px 10px 5px;border-bottom:1px solid rgba(210,190,140,.16)}
+.dt{font-weight:700;font-size:13px;letter-spacing:.7px;text-transform:uppercase}
+.dt small{font-weight:500;font-size:10px;color:#c2b696;margin-left:6px;text-transform:none}
+.df{font-weight:600;font-size:11px;letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:2px;background:rgba(0,0,0,.35);border:1px solid currentColor}
+.db{padding:8px 9px 9px;display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.cm{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 3px;cursor:pointer;background:linear-gradient(180deg,#303324,#1d2017);border:1px solid #5b5238;border-radius:3px;color:#e8dec6;font-size:10px;font-weight:700;line-height:1.1;text-align:center;min-height:46px;justify-content:center;font-family:inherit}
+.cm:hover{border-color:#a88c53}
+.cm.dn{border-color:#4c7a4f;color:#bfe0b6}
+.cm .ci{font-size:14px;line-height:1}
+.cm .cc{font-size:8px;color:#cfbd92;font-weight:500;font-family:monospace}
+.pr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pct{padding:5px;cursor:pointer;background:#1d2017;border:1px solid #574e36;border-radius:2px;color:#b9ae94;font-size:10px;font-weight:700;font-family:monospace}
+.pct.on{background:linear-gradient(180deg,#5e5129,#3b3219);border-color:#e0c070;color:#ffe49a;box-shadow:0 0 8px rgba(230,190,100,.35)}
+.atk{padding:8px;cursor:pointer;border:1px solid #c47a54;border-radius:3px;color:#fff3e0;background:linear-gradient(180deg,#8a3c2c,#5c241a);font-weight:700;font-size:12px;letter-spacing:.6px;text-transform:uppercase;box-shadow:0 2px 8px rgba(0,0,0,.5);font-family:inherit}
+.hint{padding:10px 12px;font-size:11px;color:#bfb59b;text-align:center;line-height:1.35}
+.hint b{color:#f1e4c6}
+</style></head>
+<body>
+<div id="app">
+  <header class="hud">
+    <div class="fac"><div class="fc">Б</div><div class="fn">Твоя банда<small>Ботаника</small></div></div>
+    <div class="res">
+      <div class="ri"><span class="ic">💵</span>450</div>
+      <div class="ri"><span class="ic">🔫</span>50</div>
+      <div class="ri"><span class="ic">⛽</span>50</div>
+    </div>
+    <div class="day">ДЕНЬ <b>3</b> • 14:35</div>
+    <div class="gold"><span>🪙</span>35<i>+</i></div>
+  </header>
+  <div class="stage">
+    <svg id="map" viewBox="0 0 900 750" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="nodes"></div>
+    <aside class="tools">
+      <button class="tl act">🗺️</button>
+      <button class="tl">📰<span class="tbb">3</span></button>
+      <button class="tl">📊</button>
+      <button class="tl">👥</button>
+      <button class="tl">🎁<span class="tbb free">FREE</span></button>
+    </aside>
+    <div class="zoom"><button class="zb">+</button><button class="zb">−</button><button class="zb">⤢</button></div>
+    <footer class="dock" id="dock"></footer>
+  </div>
+</div>
+<script>
+const F={
+  player:{n:'Твоя банда',col:'#d4bc7e',map:'rgba(128,154,106,.82)',flag:'#357a3e'},
+  sport:{n:'Спортики',col:'#cf6a58',map:'rgba(166,98,84,.78)',flag:'#a63c2e'},
+  shpana:{n:'Шпана',col:'#6b93b8',map:'rgba(97,126,152,.78)',flag:'#3d6b94'},
+  alko:{n:'Авторитеты',col:'#d0a353',map:'rgba(176,140,80,.78)',flag:'#9c742c'},
+  torchi:{n:'Гонщики',col:'#a784b5',map:'rgba(132,105,143,.78)',flag:'#775487'},
+  neutral:{n:'Нейтралы',col:'#a8a594',map:'rgba(166,164,149,.66)',flag:'#7a786c'}
+};
+const N=[
+  {id:0,n:"Ботаника",x:520,y:620,o:"player",u:{i:10,h:2,v:1},r:"c",b:{s:0,a:0,w:0},l:[1,2,10],p:"420,540 620,530 660,710 400,710",cap:1,prod:'+$40'},
+  {id:1,n:"Вокзал",x:470,y:470,o:"neutral",u:{i:6,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[0,2,3,4],p:"380,410 560,400 620,530 420,540",prod:'+1🔫'},
+  {id:2,n:"Центр",x:340,y:360,o:"neutral",u:{i:8,h:2,v:1},r:"c",b:{s:1,a:0,w:0},l:[0,1,3,5,6],p:"250,290 430,280 380,410 240,430",prod:'+$40'},
+  {id:3,n:"Рынок",x:580,y:330,o:"neutral",u:{i:7,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[1,2,4,8],p:"430,280 680,260 700,400 560,400",prod:'+4🔫'},
+  {id:4,n:"Промзона",x:750,y:480,o:"neutral",u:{i:6,h:1,v:1},r:"f",b:{s:0,a:1,w:0},l:[1,3,10],p:"620,530 700,400 860,420 840,590",prod:'+4⛽'},
+  {id:5,n:"Телецентр",x:200,y:520,o:"neutral",u:{i:6,h:1,v:0},r:"c",b:{s:0,a:0,w:1},l:[2,6,11],p:"100,440 240,430 320,610 110,600",prod:'+$40'},
+  {id:6,n:"Буюканы",x:160,y:310,o:"sport",u:{i:8,h:3,v:1},r:"g",b:{s:0,a:0,w:0},l:[2,5,7,11],p:"70,220 250,220 250,290 100,440",cap:1,prod:'+4🔫'},
+  {id:7,n:"Скулянка",x:230,y:160,o:"neutral",u:{i:5,h:1,v:0},r:"f",b:{s:0,a:0,w:0},l:[6,8],p:"120,80 350,80 360,220 250,220",prod:'+4⛽'},
+  {id:8,n:"Рышкановка",x:470,y:170,o:"shpana",u:{i:11,h:2,v:1},r:"c",b:{s:0,a:0,w:0},l:[2,3,7,9],p:"360,80 590,80 580,260 430,280",cap:1,prod:'+$40'},
+  {id:9,n:"Чеканы",x:730,y:170,o:"alko",u:{i:9,h:3,v:1},r:"f",b:{s:0,a:0,w:0},l:[3,8],p:"590,80 860,90 850,260 680,260",cap:1,prod:'+4⛽'},
+  {id:10,n:"Аэропорт",x:760,y:660,o:"torchi",u:{i:8,h:2,v:2},r:"f",b:{s:0,a:0,w:0},l:[0,4],p:"660,590 860,590 870,730 660,710",cap:1,prod:'+4⛽'},
+  {id:11,n:"Дурлешты",x:90,y:470,o:"neutral",u:{i:5,h:1,v:0},r:"g",b:{s:0,a:0,w:0},l:[5,6],p:"20,380 100,440 110,600 20,580",prod:'+1🔫'}
+];
+const RI={c:'💵',g:'🔫',f:'⛽'};
+const pwr=u=>u.i+u.h*2.2+u.v*3.5;
+const tot=u=>u.i+u.h+u.v;
+let SEL=0;
+const FOG=[3,4,5,6,7,8,9,11];
+const ARROWS=[
+  {f:6,t:5},{f:8,t:2},{f:9,t:3}
+];
+
+function drawMap(){
+  const R=[];N.forEach(a=>a.l.forEach(b=>{if(a.id<b){const bb=N[b];
+    R.push(`<line class="rb" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
+    R.push(`<line class="rl" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
+  }}));
+  const P=N.map(n=>`<polygon class="sec" data-id="${n.id}" points="${n.p}" style="fill:${F[n.o].map}"/>`).join('');
+  const B=N.map(n=>`<polygon class="bd${SEL===n.id?' sel':''}" data-id="${n.id}" points="${n.p}"/>`).join('');
+  const H=N.map(n=>`<circle class="hub" cx="${n.x}" cy="${n.y}" r="4.4"/>`).join('');
+  const AR=ARROWS.map(a=>{const n1=N[a.f],n2=N[a.t];
+    return `<line class="arrow" x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" marker-end="url(#arr)"/>`;
+  }).join('');
+  const FG=FOG.map(id=>{const n=N[id];
+    return `<polygon points="${n.p}" fill="rgba(10,14,26,.55)" pointer-events="none"/>`;
+  }).join('');
+  document.getElementById('map').innerHTML=`
+  <defs>
+    <pattern id="ug" width="28" height="28" patternUnits="userSpaceOnUse">
+      <rect width="28" height="28" fill="#b3b4a3"/>
+      <path d="M0 14h28M14 0v28" stroke="rgba(80,86,70,.10)" stroke-width="1"/>
+      <rect x="3" y="3" width="8" height="8" fill="rgba(112,118,99,.14)"/>
+      <rect x="17" y="17" width="7" height="7" fill="rgba(88,94,78,.12)"/>
+    </pattern>
+    <radialGradient id="vg" cx="50%" cy="45%" r="72%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".33"/></radialGradient>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c47a54"/></marker>
+  </defs>
+  <rect width="900" height="750" fill="url(#ug)"/>
+  <g pointer-events="none">
+    <path d="M-20 170 Q120 130 240 210 T480 290 L510 360 Q300 410 110 330 T-20 290 Z" fill="rgba(132,147,116,.30)"/>
+    <path d="M600 70 Q780 50 920 140 L920 250 Q750 230 620 170 Z" fill="rgba(120,138,104,.28)"/>
+    <path d="M80 610 Q260 570 390 640 T760 710 L920 760 L-20 760 Z" fill="rgba(116,132,98,.30)"/>
+  </g>
+  <g filter="url(#rough)">${P}</g>
+  <g pointer-events="none">
+    <path d="M-20 96 Q190 140 350 220 T640 345 T920 510" fill="none" stroke="#214656" stroke-width="38" stroke-linecap="round"/>
+    <path d="M-20 96 Q190 140 350 220 T640 345 T920 510" fill="none" stroke="#376f84" stroke-width="25" stroke-linecap="round"/>
+    <path d="M-20 96 Q190 140 350 220 T640 345 T920 510" fill="none" stroke="#66a0b2" stroke-width="2" stroke-dasharray="9 12" opacity=".32"/>
+    <ellipse cx="478" cy="574" rx="29" ry="15" fill="#2f5e70" stroke="#8b997f" stroke-width="2"/>
+    <ellipse cx="213" cy="338" rx="33" ry="17" fill="#2f5e70" stroke="#8b997f" stroke-width="2"/>
+    <path d="M405 560 Q455 512 506 548 T552 642 Q478 662 405 560 Z" fill="rgba(100,128,86,.55)" stroke="rgba(62,86,52,.75)" stroke-width="1.4"/>
+    <path d="M112 252 Q186 220 230 280 T140 364 Z" fill="rgba(100,128,86,.52)" stroke="rgba(62,86,52,.75)" stroke-width="1.4"/>
+    <text x="450" y="390" text-anchor="middle" font-weight="700" font-size="74" letter-spacing="12" fill="rgba(44,51,36,.13)" transform="rotate(-6 450 390)">CHISINAU</text>
+    <text x="450" y="424" text-anchor="middle" font-weight="500" font-size="17" letter-spacing="5" fill="rgba(44,51,36,.22)">SECTOR 04 // R. BÎC</text>
+    <text x="34" y="115" font-weight="600" font-size="13" letter-spacing="2" fill="rgba(42,50,38,.5)">R. BÎC</text>
+    <text x="690" y="736" font-size="10" fill="rgba(48,54,42,.55)">46.9885° N, 28.8576° E</text>
+  </g>
+  <g filter="url(#rough)">${B}</g>
+  ${R.join('')}${H}${AR}${FG}
+  <g pointer-events="none"><rect width="900" height="750" fill="url(#vg)"/></g>`;
+  document.querySelectorAll('.sec').forEach(el=>el.onclick=()=>{SEL=+el.dataset.id;drawMap();renderNodes();renderDock();});
+}
+
+function renderNodes(){
+  document.getElementById('nodes').innerHTML=N.map(n=>{
+    const f=F[n.o],t=tot(n.u);
+    const bds=[n.b.s?'🏭':null,n.b.a?'⛽':null,n.b.w?'🧱':null].filter(Boolean);
+    return `<div class="nd${SEL===n.id?' sel':''}${n.o==='neutral'?' neutral':''}" data-id="${n.id}" style="left:${(n.x/900*100)}%;top:${(n.y/750*100)}%">
+      ${n.cap?`<div class="hq"></div>`:''}
+      <div class="stk"><span class="flg" style="background:${f.flag}"></span><div class="bg"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M7 21c0-5 2.2-8 5-8s5 3 5 8z"/></svg>${t}</div></div>
+      ${bds.length?`<div class="blds">${bds.map(b=>`<span class="bi">${b}</span>`).join('')}</div>`:''}
+      <div class="tok">${RI[n.r]}</div>
+      <div class="prod">${n.prod}</div>
+      <div class="lbl">${n.n}</div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.nd').forEach(el=>el.onclick=()=>{SEL=+el.dataset.id;drawMap();renderNodes();renderDock();});
+}
+
+function renderDock(){
+  const d=document.getElementById('dock'),n=N[SEL],f=F[n.o];
+  if(n.o==='player'){
+    d.innerHTML=`<div class="dh"><div class="dt">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="df" style="color:${f.col}">${f.n}</div></div>
+    <div class="db">
+      <div class="row">
+        <button class="cm"><span class="ci">👤</span><span>+2 Шпана</span><span class="cc">$30</span></button>
+        <button class="cm"><span class="ci">🛡️</span><span>+2 Штурм</span><span class="cc">$70+6🔫</span></button>
+        <button class="cm"><span class="ci">🚗</span><span>+1 Тачка</span><span class="cc">$110</span></button>
+      </div>
+      <div class="row">
+        <button class="cm ${n.b.s?'dn':''}"><span class="ci">🏭</span><span>${n.b.s?'Готов':'Цех'}</span><span class="cc">${n.b.s?'+5🔫':'$380'}</span></button>
+        <button class="cm ${n.b.a?'dn':''}"><span class="ci">⛽</span><span>${n.b.a?'Готов':'АЗС'}</span><span class="cc">${n.b.a?'+5⛽':'$380'}</span></button>
+        <button class="cm ${n.b.w?'dn':''}"><span class="ci">🧱</span><span>${n.b.w?'Стоит':'Баррик.'}</span><span class="cc">${n.b.w?'+35%':'$220'}</span></button>
+      </div>
+      <div class="pr"><button class="pct">25%</button><button class="pct on">50%</button><button class="pct">100%</button></div>
+      <button class="atk" id="atkBtn">⚔ ВЫДВИНУТЬ 50% • МОЩЬ ${Math.round(pwr(n.u)*.5)}</button>
+    </div>`;
+    document.getElementById('atkBtn').onclick=()=>flashSector(3);
+  } else {
+    d.innerHTML=`<div class="dh"><div class="dt">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="df" style="color:${f.col}">${f.n}</div></div>
+    <div class="hint"><b>${f.n}</b> контролируют сектор «${n.n}».<br>Выбери свой зелёный сектор, чтобы готовить штурм.</div>`;
+  }
+}
+
+function flashSector(id){
+  const n=N[id], svg=document.getElementById('map');
+  const p=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+  p.setAttribute('points',n.p); p.setAttribute('class','flash');
+  svg.appendChild(p);
+  setTimeout(()=>p.remove(),1700);
+}
+
+drawMap();renderNodes();renderDock();
+</script></body></html>
