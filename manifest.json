@@ -1,0 +1,19 @@
+{
+  "name": "District Wars",
+  "short_name": "District Wars",
+  "description": "Тактическая стратегия за контроль районов города",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0f0d",
+  "theme_color": "#1d2621",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
