@@ -1,4 +1,4 @@
-/* DISTRICT WARS v14 — tactical map 60fps */
+/* DISTRICT WARS v15 — Supremacy 1914 Remaster Style */
 'use strict';
 document.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 function lockTG(){
@@ -11,7 +11,6 @@ function lockTG(){
 }
 lockTG();
 window.addEventListener('load', lockTG);
-
 
 let snd=1,ac=null;
 function bp(f,t,d){
@@ -150,99 +149,29 @@ document.getElementById('zp').onclick=()=>zoomAt(1.2);
 document.getElementById('zm').onclick=()=>zoomAt(.83);
 document.getElementById('zr').onclick=()=>fitView();
 window.addEventListener('resize',()=>{if(!userMoved)fitView();});
-
-
-const FORESTS=[[-680,560,320,190],[-260,830,250,150],[1160,280,350,230],[1400,760,330,190],[300,-190,320,150],[840,-130,270,150],[1100,1060,380,170],[-480,-160,280,150],[2000,0,420,320],[-1350,-200,480,320],[-1050,900,370,260],[1850,900,440,320],[-1500,1100,400,300],[2500,800,500,350],[300,350,260,110],[820,540,240,120],[300,780,220,100],[60,180,180,100]];
-const FIELDS=[[300,590,90,55,'rgba(190,175,110,.25)'],[560,730,80,45,'rgba(170,165,95,.22)'],[850,600,100,60,'rgba(180,170,105,.24)'],[180,730,90,50,'rgba(175,170,100,.2)'],[680,80,110,50,'rgba(190,175,110,.22)'],[100,60,80,45,'rgba(170,165,95,.18)'],[1050,720,120,55,'rgba(185,175,105,.22)']];
-const BRIDGES=[[400,235,-38],[620,415,-32],[830,565,-30]];
-const RIVER='M 210,15 C 270,90 330,165 405,235 C 480,305 545,365 635,425 C 725,485 820,555 950,650';
-
-function buildCityTexture(){
-  const c=document.createElement('canvas');
-  c.width=900;c.height=750;
-  const ctx=c.getContext('2d');
-
-  // 1. Базовый фон рельефа (состаренная штабная бумага + земля)
-  const bg=ctx.createRadialGradient(450,375,80,450,375,620);
-  bg.addColorStop(0,'#4f5b46');
-  bg.addColorStop(0.65,'#394332');
-  bg.addColorStop(1,'#252d21');
-  ctx.fillStyle=bg;
-  ctx.fillRect(0,0,900,750);
-
-  // 2. Зерно бумаги и микрорельеф (детерминированный шум, без лагов)
-  let seed=42;
-  const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};
-  for(let i=0;i<14000;i++){
-    const x=rnd()*900,y=rnd()*750,w=1+rnd()*2.5;
-    ctx.fillStyle=rnd()>0.5?'rgba(255,248,220,0.035)':'rgba(10,15,10,0.06)';
-    ctx.fillRect(x,y,w,w);
-  }
-
-  // 3. Тени возвышенностей (холмы Кишинёва)
-  const hills=[[220,340,160,110],[620,540,180,120],[520,180,170,95],[150,520,130,90]];
-  hills.forEach(([hx,hy,rx,ry])=>{
-    const hg=ctx.createRadialGradient(hx-20,hy-20,10,hx,hy,rx);
-    hg.addColorStop(0,'rgba(255,250,225,0.09)');
-    hg.addColorStop(0.6,'rgba(0,0,0,0)');
-    hg.addColorStop(1,'rgba(10,16,10,0.22)');
-    ctx.fillStyle=hg;
-    ctx.beginPath();ctx.ellipse(hx,hy,rx,ry,-0.25,0,Math.PI*2);ctx.fill();
-  });
-
-  // 4. Городские кварталы и уличная сетка вокруг центров районов
-  N.forEach(n=>{
-    const density=n.cap?26:16;
-    const radius=n.cap?95:68;
-    ctx.save();
-    ctx.translate(n.x,n.y);
-    ctx.rotate((n.id%3-1)*0.22);
-    for(let k=0;k<density;k++){
-      const ang=rnd()*Math.PI*2;
-      const dist=14+rnd()*radius;
-      const bx=Math.cos(ang)*dist,by=Math.sin(ang)*dist;
-      const bw=6+rnd()*12,bh=4+rnd()*9;
-      // Тень квартала
-      ctx.fillStyle='rgba(8,12,9,0.35)';
-      ctx.fillRect(bx+2,by+2,bw,bh);
-      // Крыша здания/квартала
-      ctx.fillStyle=n.id===4?'rgba(145,135,115,0.26)':'rgba(195,188,165,0.22)';
-      ctx.fillRect(bx,by,bw,bh);
-    }
-    // Лучи второстепенных улиц
-    ctx.strokeStyle='rgba(220,215,190,0.12)';
-    ctx.lineWidth=1;
-    for(let s=0;s<6;s++){
-      const a=s*Math.PI/3+rnd()*0.3;
-      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*radius,Math.sin(a)*radius);ctx.stroke();
-    }
-    ctx.restore();
-  });
-
-  // 5. Парковые зоны Кишинёва (Валя Морилор, Ботанический сад, Рышкановский лес)
-  const parks=[[285,390,36,24],[585,665,42,26],[430,130,38,22],[140,250,35,25]];
-  parks.forEach(([px,py,rx,ry])=>{
-    ctx.fillStyle='rgba(38,68,36,0.45)';
-    ctx.beginPath();ctx.ellipse(px,py,rx,ry,0.2,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='rgba(120,165,105,0.22)';ctx.lineWidth=1;ctx.stroke();
-  });
-
-  return c.toDataURL('image/jpeg',0.88);
-}
-
 function drawBase(){
   const roads=[];const seen=new Set();
   N.forEach(a=>a.l.forEach(b=>{
     const key=Math.min(a.id,b)+'-'+Math.max(a.id,b);if(seen.has(key))return;seen.add(key);
     const bb=N[b];
-    roads.push(`<line class="road-c" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/><line class="road" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}"/>`);
+    roads.push(`<line class="road-c" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}" stroke="rgba(15,18,12,0.55)" stroke-width="3" stroke-linecap="round"/><line class="road" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}" stroke="rgba(235,225,195,0.45)" stroke-width="1.2" stroke-dasharray="4 3"/>`);
   }));
-  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.72" style="mix-blend-mode:multiply"/>`).join('');
-  const pbInner=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(12,18,14,0.65)" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>`).join('');
+
+  const hubs=N.map(n=>`
+    <g transform="translate(${n.x},${n.y})" pointer-events="none">
+      <circle cx="0" cy="0" r="6.5" fill="rgba(20,24,18,0.85)" stroke="#efe4c4" stroke-width="1.5"/>
+      <circle cx="0" cy="0" r="2.2" fill="#efe4c4"/>
+    </g>`).join('');
+
+  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.74" style="mix-blend-mode:multiply"/>`).join('');
+  const pbInner=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(12,18,14,0.65)" stroke-width="7" stroke-linejoin="round" pointer-events="none"/>`).join('');
+  const pbOuter=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(245,236,208,0.55)" stroke-width="1.6" stroke-linejoin="round" pointer-events="none"/>`).join('');
   const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
-  const wm=N.map(n=>`<text x="${n.x}" y="${n.y+30}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="17" font-weight="700" letter-spacing="2.8" fill="rgba(255,250,230,0.22)" style="text-shadow:0 1px 3px #000" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
-  const compass=`<g transform="translate(835,65)" opacity="0.75" pointer-events="none">
-    <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.78)" stroke="#9e8752" stroke-width="1.2"/>
+
+  const wm=N.map(n=>`<text x="${n.x}" y="${n.y-36}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="${n.cap?21:16}" font-weight="700" letter-spacing="3.5" fill="rgba(255,250,232,0.20)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
+
+  const compass=`<g transform="translate(835,65)" opacity="0.82" pointer-events="none">
+    <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.82)" stroke="#c7b075" stroke-width="1.3"/>
     <circle cx="0" cy="0" r="21" fill="none" stroke="rgba(210,190,140,0.35)" stroke-width="0.7" stroke-dasharray="2 2"/>
     <polygon points="0,-20 4,-4 0,-7 -4,-4" fill="#e6c470"/>
     <polygon points="0,20 4,4 0,7 -4,4" fill="#7c8772"/>
@@ -250,10 +179,12 @@ function drawBase(){
     <polygon points="-20,0 -4,4 -7,0 -4,-4" fill="#9ea892"/>
     <text x="0" y="-29" text-anchor="middle" font-family="Oswald,sans-serif" font-size="9" font-weight="700" fill="#e6c470">N</text>
   </g>`;
+
   const resVis=N.map(n=>{
     const sym=n.r==='c'?'i-cash':n.r==='g'?'i-ammo':'i-fuel';
-    return `<g transform="translate(${n.x-28},${n.y+22})" opacity=".95"><circle cx="9" cy="9" r="10" fill="rgba(12,18,14,.88)" stroke="rgba(215,200,155,.6)" stroke-width="1"/><use href="#${sym}" width="18" height="18"/></g>`;
+    return `<g transform="translate(${n.x-42},${n.y-8})" opacity=".95" pointer-events="none"><circle cx="8" cy="8" r="9" fill="rgba(14,18,13,.9)" stroke="rgba(225,210,165,.7)" stroke-width="1"/><use href="#${sym}" x="1" y="1" width="14" height="14"/></g>`;
   }).join('');
+
   svgEl.innerHTML=`
     <defs>
    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
@@ -267,9 +198,9 @@ function drawBase(){
   <rect x="-600" y="-600" width="2100" height="1950" fill="#1e251b" pointer-events="none"/>
   <image href="assets/map-bg.jpg" x="0" y="0" width="900" height="750" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>
   <g id="g-fill">${pf}</g>
-  <g pointer-events="none">${pbInner}</g>
+  <g pointer-events="none">${pbInner}${pbOuter}</g>
   <g pointer-events="none">${wm}</g>
-  <g id="g-roads" pointer-events="none">${roads.join('')}</g>
+  <g id="g-roads" pointer-events="none">${roads.join('')}${hubs}</g>
   <g pointer-events="none">${resVis}</g>
   <g id="g-border" pointer-events="none">${pb}</g>
   ${compass}
@@ -283,7 +214,7 @@ function refreshMap(){
   svgEl.querySelectorAll('.provf').forEach(el=>{
     const n=N[+el.dataset.id];
     el.setAttribute('fill',F[n.o].fill);
-    el.setAttribute('fill-opacity',0.72);
+    el.setAttribute('fill-opacity',0.74);
     el.classList.toggle('sel',+el.dataset.id===S.sel);
   });
   svgEl.querySelectorAll('.provb').forEach(el=>{
@@ -295,22 +226,40 @@ function refreshMap(){
 
 function unitHTML(sym,cnt,flag,veh){
   const file=sym.replace('s-','');
-  return `<div class="unit${veh?' veh':''}"><img src="assets/${file}.png" alt=""/><span class="ucnt" style="border-top:3px solid ${flag}">${cnt}</span></div>`;
+  return `<div class="sup-unit${veh?' veh':''}">
+    <div class="sup-badge">
+      <span class="sup-flag" style="background:${flag}"></span>
+      <span class="sup-num">${cnt}</span>
+      <i class="sup-tip"></i>
+    </div>
+    <div class="sup-shadow"></div>
+    <img class="sup-sprite" src="assets/${file}.png" alt=""/>
+  </div>`;
 }
 
 function renderNodes(){
   nodesEl.innerHTML=N.map(n=>{
     const f=F[n.o];
-    const blds=[];if(n.b.s)blds.push('i-fac');if(n.b.a)blds.push('i-fuel');if(n.b.w)blds.push('i-wall');
+    const infTotal=n.u.i+n.u.h;
+    const blds=[];
+    if(n.b.s)blds.push('⚙');
+    if(n.b.a)blds.push('⛽');
+    if(n.b.w)blds.push('🛡');
     return `<div class="node${S.sel===n.id?' sel':''}${n.o==='neutral'?' neutral':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px">
       <div class="city-art">
-        ${n.cap?`<div class="capbadge" style="background:${f.flag}">${f.em}</div>`:''}
-        ${n.cap?'<img class="hq" src="assets/hq.png" alt=""/>':'<img src="assets/city.png" alt=""/>'}
-        ${blds.length?`<div class="blds">${blds.map(b=>`<svg viewBox="0 0 18 18"><use href="#${b}"/></svg>`).join('')}</div>`:''}
+        ${n.cap?'<img class="hq" src="assets/hq.png" alt=""/>':'<img class="hq" src="assets/city.png" alt=""/>'}
       </div>
-      <div class="city-name">${n.n}</div>
-      <div class="city-res"><svg viewBox="0 0 18 18"><use href="#${n.r==='c'?'i-cash':n.r==='g'?'i-ammo':'i-fuel'}"/></svg><span>${n.prod}</span></div>
-      <div class="troop tl">${n.u.i?unitHTML('s-sold',n.u.i,f.flag,false):''}${n.u.h?unitHTML('s-assault',n.u.h,f.flag,false):''}</div>
+      <div class="sup-plate">
+        <div class="sup-city-title">
+          ${n.cap?`<span class="sup-em" style="background:${f.flag}">${f.em}</span>`:''}
+          <span>${n.n.toUpperCase()}</span>
+        </div>
+        <div class="sup-city-sub">
+          <span>${n.prod}</span>
+          ${blds.length?`<span class="sup-blds">${blds.join(' ')}</span>`:''}
+        </div>
+      </div>
+      <div class="troop tl">${infTotal?unitHTML(n.u.h>n.u.i?'s-assault':'s-sold',infTotal,f.flag,false):''}</div>
       <div class="troop tr">${n.u.v?unitHTML('s-truck',n.u.v,f.flag,true):''}</div>
     </div>`;
   }).join('');
@@ -318,7 +267,6 @@ function renderNodes(){
     el.addEventListener('click',ev=>{ev.stopPropagation();onProvClick(+el.dataset.id);});
   });
 }
-
 function fmtTime(sec){
   sec=Math.max(1,Math.ceil(sec));
   const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
@@ -326,11 +274,19 @@ function fmtTime(sec){
   if(m>0)return m+'м '+String(s).padStart(2,'0')+'с';
   return s+'с';
 }
+
 function renderMarkers(){
   markersEl.innerHTML=S.m.map(m=>{
     const a=N[m.f],b=N[m.t];
     const x=a.x+(b.x-a.x)*m.p,y=a.y+(b.y-a.y)*m.p;
-    return `<div class="mrc" style="left:${x}px;top:${y}px">${unitHTML(m.u.v>0?'s-truck':'s-sold',tot(m.u),F[m.o].flag,m.u.v>0)}<span class="m-eta">${fmtTime(m.tl/(S.spd||1))}</span></div>`;
+    if(m._line){
+      m._line.setAttribute('x1',x);
+      m._line.setAttribute('y1',y);
+    }
+    return `<div class="mrc" style="left:${x}px;top:${y}px">
+      ${unitHTML(m.u.v>0?'s-truck':'s-sold',tot(m.u),F[m.o].flag,m.u.v>0)}
+      <span class="sup-eta">${fmtTime(m.tl/(S.spd||1))}</span>
+    </div>`;
   }).join('');
 }
 
@@ -350,7 +306,7 @@ function renderDock(){
       tcEl.innerHTML=`<div class="dhead"><div class="dtitle">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="dfac" style="color:${f.c}"><i style="background:${f.flag};color:${f.flag}"></i>${f.n}</div></div>
       <div class="dbody">
        <div class="drow">
-                <button class="cbtn" data-act="hire" data-t="i" ${dis(c1,0,0)}><img class="ua" src="assets/sold.png" alt=""/><span class="ct"><b>+2 Шпана</b><span>$${c1}</span></span></button>
+        <button class="cbtn" data-act="hire" data-t="i" ${dis(c1,0,0)}><img class="ua" src="assets/sold.png" alt=""/><span class="ct"><b>+2 Шпана</b><span>$${c1}</span></span></button>
         <button class="cbtn" data-act="hire" data-t="h" ${dis(c2,6,0)}><img class="ua" src="assets/assault.png" alt=""/><span class="ct"><b>+2 Штурм</b><span>$${c2} + 6🔫</span></span></button>
         <button class="cbtn" data-act="hire" data-t="v" ${dis(110,4,8)}><img class="ua veh" src="assets/truck.png" alt=""/><span class="ct"><b>+1 Тачка</b><span>$110 + 4🔫 + 8⛽</span></span></button>
        </div>
@@ -391,8 +347,6 @@ function renderDock(){
     return;
   }
 }
-
-
 function onProvClick(id){
   if(TARGETING){
     const cur=N[S.sel];
@@ -484,26 +438,6 @@ function spawnBattleFX(x,y,txt,col){
   el.className='fx-txt';el.style.left=x+'px';el.style.top=(y-24)+'px';
   el.style.color=col||'#ffe49a';el.textContent=txt;
   markersEl.appendChild(el);setTimeout(()=>el.remove(),1350);
-}
-
-
-function tickEco(){
-  if(!S.ok)return;
-  N.forEach(n=>{
-    if(n.o==='player'){
-      S.c+=18+(n.r==='c'?22:0);
-      S.g+=(n.r==='g'?4:1)+(n.b.s?5:0);
-      S.f+=(n.r==='f'?4:1)+(n.b.a?5:0);
-    }else if(n.o!=='neutral'){
-      const b=aiBud(n.o);
-      b.c+=18+(n.r==='c'?22:0);
-      b.g+=(n.r==='g'?4:1)+(n.b.s?5:0);
-      b.f+=(n.r==='f'?4:1)+(n.b.a?5:0);
-      aiShop(n);
-    }
-  });
-  try{localStorage.setItem('dw8',JSON.stringify({S:S,N:N}));}catch(e){}
-  updateHud();renderNodes();renderDock();
 }
 let ecoAcc=0,aiAcc=0,warAcc=0;
 function updateClock(){
