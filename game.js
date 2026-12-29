@@ -1,10 +1,16 @@
 // === DISTRICT WARS 2.0: ОСАДА И КОНТРОЛЬ ===
 const tg = window.Telegram?.WebApp;
-if (tg) {
-  tg.ready();
-  tg.expand();
-  if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+function lockTelegramSwipe() {
+  try {
+    tg?.ready();
+    tg?.expand();
+    tg?.disableVerticalSwipes?.();
+    window.TelegramWebviewProxy?.postEvent('web_app_setup_swipe_behavior', JSON.stringify({ allow_vertical_swipe: false }));
+  } catch (e) {}
+  window.scrollTo(0, 1);
 }
+lockTelegramSwipe();
+window.addEventListener('load', lockTelegramSwipe);
 const haptic = (type = 'light') => {
   try { tg?.HapticFeedback?.impactOccurred(type); } catch (e) {}
 };
@@ -780,7 +786,7 @@ function zoomCenter(factor) {
 }
 
 function startGame(facKey) {
-    if (tg?.disableVerticalSwipes) tg.disableVerticalSwipes();
+      lockTelegramSwipe();
   haptic('medium');
   S.fac = facKey;
   S.ok = true;
