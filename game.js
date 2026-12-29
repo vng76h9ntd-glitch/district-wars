@@ -282,8 +282,10 @@ function refreshMap(){
 }
 
 function unitHTML(sym,cnt,flag,veh){
-  return `<div class="unit${veh?' veh':''}"><svg viewBox="${veh?'0 0 54 32':'0 0 32 40'}"><use href="#${sym}"/></svg><span class="ucnt" style="border-top:3px solid ${flag}">${cnt}</span></div>`;
+  const file=sym.replace('s-','');
+  return `<div class="unit${veh?' veh':''}"><img src="assets/${file}.png" alt=""/><span class="ucnt" style="border-top:3px solid ${flag}">${cnt}</span></div>`;
 }
+
 function renderNodes(){
   nodesEl.innerHTML=N.map(n=>{
     const f=F[n.o];
@@ -329,9 +331,9 @@ function renderDock(){
       tcEl.innerHTML=`<div class="dhead"><div class="dtitle">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="dfac" style="color:${f.c}"><i style="background:${f.flag};color:${f.flag}"></i>${f.n}</div></div>
       <div class="dbody">
        <div class="drow">
-        <button class="cbtn" data-act="hire" data-t="i" ${dis(c1,0,0)}><svg class="ua" viewBox="0 0 32 40"><use href="#s-sold"/></svg><span class="ct"><b>+2 Шпана</b><span>$${c1}</span></span></button>
-        <button class="cbtn" data-act="hire" data-t="h" ${dis(c2,6,0)}><svg class="ua" viewBox="0 0 32 40"><use href="#s-assault"/></svg><span class="ct"><b>+2 Штурм</b><span>$${c2} + 6🔫</span></span></button>
-        <button class="cbtn" data-act="hire" data-t="v" ${dis(110,4,8)}><svg class="ua veh" viewBox="0 0 54 32"><use href="#s-truck"/></svg><span class="ct"><b>+1 Тачка</b><span>$110 + 4🔫 + 8⛽</span></span></button>
+                <button class="cbtn" data-act="hire" data-t="i" ${dis(c1,0,0)}><img class="ua" src="assets/sold.png" alt=""/><span class="ct"><b>+2 Шпана</b><span>$${c1}</span></span></button>
+        <button class="cbtn" data-act="hire" data-t="h" ${dis(c2,6,0)}><img class="ua" src="assets/assault.png" alt=""/><span class="ct"><b>+2 Штурм</b><span>$${c2} + 6🔫</span></span></button>
+        <button class="cbtn" data-act="hire" data-t="v" ${dis(110,4,8)}><img class="ua veh" src="assets/truck.png" alt=""/><span class="ct"><b>+1 Тачка</b><span>$110 + 4🔫 + 8⛽</span></span></button>
        </div>
        <div class="drow">
         <button class="cbtn ${n.b.s?'done':''}" data-act="build" data-b="s" ${(n.b.s||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fac"/></svg><span class="ct"><b>${n.b.s?'Цех готов':'Цех'}</b><span>${n.b.s?'+5 🔫 / тик':'$380'}</span></span></button>

@@ -1,6 +1,5 @@
-const CACHE = 'dw-pwa-v16';
-const ASSETS = ['./', './index.html', './game.js', './manifest.json', './icon.svg', './assets/map-bg.jpg', './assets/hq.png', './assets/city.png'];
-
+const CACHE = 'dw-pwa-v17';
+const ASSETS = ['./', './index.html', './game.js', './manifest.json', './icon.svg', './assets/map-bg.jpg', './assets/hq.png', './assets/city.png', './assets/sold.png', './assets/assault.png', './assets/truck.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
