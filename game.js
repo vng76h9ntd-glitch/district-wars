@@ -124,6 +124,240 @@ function drawMap() {
     el.addEventListener('click', () => onProvClick(+el.dataset.id));
   });
 }
+// 5. Обновление визуала карты, построек, Тумана войны (?) и разделённых юнитов
+function refreshMap() {
+  const selNode = N[S.sel];
+  const canReach = new Set(selNode && selNode.o === S.fac ? selNode.l : []);
+
+  document.querySelectorAll('.provf').forEach(el => {
+    const id = +el.dataset.id, n = N[id];
+    el.setAttribute('fill', F[n.o].fill);
+    el.classList.toggle('sel', id === S.sel);
+    el.classList.toggle('target-ok', canReach.has(id) && n.o !== S.fac);
+  });
+
+  document.querySelectorAll('.glow-w, .glow-m').forEach(el => {
+    const n = N[+el.dataset.id];
+    el.setAttribute('stroke', F[n.o].c);
+  });
+
+  const bldEl = document.getElementById('g-bld');
+  if (bldEl) {
+    bldEl.innerHTML = N.map(n => {
+      let out = '';
+      if (n.o !== 'neutral' && F[n.o].start === n.id) {
+        out += `<image href="assets/city.png" x="${n.x - 21}" y="${n.y - 34}" width="42" height="42"/>`;
+      }
+      if (n.b.s > 0) out += `<image href="assets/workshop.png" x="${n.x + 15}" y="${n.y - 23}" width="36" height="36"/>`;
+      if (n.b.a > 0) out += `<image href="assets/gas.png" x="${n.x - 19}" y="${n.y + 9}" width="34" height="34"/>`;
+      if (n.b.w > 0) out += `<image href="assets/barricade.png" x="${n.x + 17}" y="${n.y + 7}" width="34" height="34"/>`;
+      return out;
+    }).join('');
+  }
+
+  const svgInf = `<svg width="13" height="9" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 1L13 9M13 1L1 9" stroke="currentColor" stroke-width="1.2"/></svg>`;
+  const svgAsl = `<svg width="13" height="9" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 1L13 9M13 1L1 9M7 1V9" stroke="currentColor" stroke-width="1.2"/></svg>`;
+  const svgVeh = `<svg width="13" height="9" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="7" cy="5" rx="4" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`;
+  const svgApc = `<svg width="13" height="9" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="7" cy="5" rx="4.5" ry="2.4" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.3"/></svg>`;
+  const st = c => c >= 20 ? 'border-color:#ffd166;transform:scale(1.14)' : (c >= 10 ? 'transform:scale(1.06)' : '');
+
+  const uLayer = document.getElementById('units-layer');
+  uLayer.innerHTML = N.map(n => {
+    if (tot(n.u) <= 0) return '';
+    if (!isSectorVisible(n.id)) {
+      return `<div class="sup-stack" style="left:${n.x}px;top:${n.y - 12}px"><div class="fog-tag">?</div></div>`;
+    }
+
+    const isEnemy = n.o !== S.fac;
+    const tagCls = isEnemy ? 'sup-tag enemy' : 'sup-tag';
+    const dotCol = F[n.o].c;
+
+    let figs = '';
+    if (n.u.i > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/sold.png"><span class="${tagCls}" style="${st(n.u.i)}"><i class="dot" style="background:${dotCol}"></i>${svgInf}${n.u.i}</span></div>`;
+    if (n.u.h > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/assault.png"><span class="${tagCls}" style="${st(n.u.h)}"><i class="dot" style="background:${dotCol}"></i>${svgAsl}${n.u.h}</span></div>`;
+    if (n.u.v > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"><span class="${tagCls}" style="${st(n.u.v)}"><i class="dot" style="background:${dotCol}"></i>${svgVeh}${n.u.v}</span></div>`;
+    if (n.u.t > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/apc.png"><span class="${tagCls}" style="${st(n.u.t)}"><i class="dot" style="background:${dotCol}"></i>${svgApc}${n.u.t}</span></div>`;
+
+    return `<div class="sup-stack" style="left:${n.x}px;top:${n.y - 13}px"><div class="sup-row">${figs}</div></div>`;
+  }).join('');
+}
+
+// 6. Запуск марша
+function launchMarch(fromId, toId, pct, onlyType = null) {
+  const a = N[fromId], b = N[toId];
+  if (!a || !b || !a.l.includes(toId)) return;
+
+  if (a.o === S.fac && b.o !== S.fac && S.pacts[b.o] > 0) {
+    logMsg(`🤝 Действует пакт с «${F[b.o].n}» (${S.pacts[b.o]} тик.)!`);
+    return;
+  }
+
+  let si = 0, sh = 0, sv = 0, st = 0;
+  if (onlyType) {
+    if (onlyType === 'i') si = Math.max(1, Math.ceil(a.u.i * pct / 100));
+    if (onlyType === 'h') sh = Math.max(1, Math.ceil(a.u.h * pct / 100));
+    if (onlyType === 'v') sv = Math.max(1, Math.ceil(a.u.v * pct / 100));
+    if (onlyType === 't') st = Math.max(1, Math.ceil(a.u.t * pct / 100));
+  } else {
+    si = Math.floor(a.u.i * pct / 100);
+    sh = Math.floor(a.u.h * pct / 100);
+    sv = Math.floor(a.u.v * pct / 100);
+    st = Math.floor(a.u.t * pct / 100);
+    if (si + sh + sv + st === 0 && tot(a.u) > 0) {
+      if (a.u.i > 0) si = 1; else if (a.u.h > 0) sh = 1; else if (a.u.v > 0) sv = 1; else st = 1;
+    }
+  }
+
+  si = Math.min(si, a.u.i); sh = Math.min(sh, a.u.h); sv = Math.min(sv, a.u.v); st = Math.min(st, a.u.t);
+  if (si + sh + sv + st <= 0) return;
+
+  const fuelNeed = sv * 3 + st * 6;
+  if (a.o === S.fac && S.f < fuelNeed) {
+    logMsg(`Нужно ${fuelNeed} топлива для выезда техники!`);
+    return;
+  }
+  if (a.o === S.fac) S.f -= fuelNeed;
+
+  a.u.i -= si; a.u.h -= sh; a.u.v -= sv; a.u.t -= st;
+
+  const hasVokzal = N.some(x => x.n === 'Вокзал' && x.o === a.o);
+  const spd = (sv > 0 || st > 0 ? 1.3 : 1.0) * (hasVokzal ? 1.25 : 1.0);
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  const sec = Math.max(5, Math.round(dist / (22 * spd)));
+
+  S.m.push({ o: a.o, f: fromId, t: toId, u: { i: si, h: sh, v: sv, t: st }, tt: sec, tl: sec });
+  if (a.o === S.fac) {
+    haptic('medium');
+    logMsg(`${b.o === S.fac ? 'Переброска' : 'Штурм'}: ${a.n} → ${b.n} (${sec}с)`);
+    renderUI();
+  }
+  refreshMap();
+}
+
+// 7. Отрисовка маршей на 60 FPS
+function stepMarches() {
+  const fx = document.getElementById('g-fx');
+  const mLayer = document.getElementById('marches-layer');
+  if (S.m.length === 0) {
+    if (fx && fx.innerHTML) fx.innerHTML = '';
+    if (mLayer && mLayer.innerHTML) mLayer.innerHTML = '';
+    return;
+  }
+
+  let linesHTML = '', squadsHTML = '';
+  for (let i = S.m.length - 1; i >= 0; i--) {
+    const m = S.m[i];
+    m.tl -= 0.25;
+    if (m.tl <= 0) {
+      resolveArrival(m);
+      S.m.splice(i, 1);
+      continue;
+    }
+
+    if (!isSectorVisible(m.f) && !isSectorVisible(m.t)) continue;
+
+    const a = N[m.f], b = N[m.t];
+    const p = 1 - m.tl / m.tt;
+    const cx = a.x + (b.x - a.x) * p;
+    const cy = a.y + (b.y - a.y) * p;
+    const isAtk = b.o !== m.o;
+    const col = isAtk ? '#ff595e' : '#74c69d';
+    const mk = isAtk ? 'url(#atk-arrow)' : 'url(#mov-arrow)';
+
+    linesHTML += `<line x1="${cx}" y1="${cy}" x2="${b.x}" y2="${b.y}" class="mvline" style="stroke:${col}" marker-end="${mk}"/>`;
+
+    const spr = m.u.t > 0 ? 'apc.png' : (m.u.v > 0 ? 'truck.png' : (m.u.h > 0 ? 'assault.png' : 'sold.png'));
+    const cls = (m.u.t > 0 || m.u.v > 0) ? 'sup-unit veh' : 'sup-unit';
+    const tagCls = m.o !== S.fac ? 'sup-tag enemy' : 'sup-tag';
+    squadsHTML += `
+      <div class="sup-stack" style="left:${cx}px;top:${cy}px">
+        <div class="${cls}"><img class="sup-sprite" src="assets/${spr}"></div>
+        <div class="${tagCls}"><i class="dot" style="background:${F[m.o].c}"></i>${tot(m.u)}</div>
+        <div class="march-eta">${Math.ceil(m.tl)}с</div>
+      </div>`;
+  }
+
+  if (fx) fx.innerHTML = linesHTML;
+  if (mLayer) mLayer.innerHTML = squadsHTML;
+}
+
+function spawnBattleFX(x, y, text) {
+  const layer = document.getElementById('fx-layer');
+  if (!layer) return;
+  const el = document.createElement('div');
+  el.className = 'battle-fx';
+  el.style.left = `${x}px`;
+  el.style.top = `${y - 16}px`;
+  el.textContent = text;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1350);
+}
+
+// 8. Бой с учётом Ночного режима, БТР, катакомб Крикова и лесов Кодру
+function resolveArrival(m) {
+  const dest = N[m.t];
+  if (dest.o === m.o) {
+    dest.u.i += m.u.i; dest.u.h += m.u.h; dest.u.v += m.u.v; dest.u.t += m.u.t;
+    refreshMap();
+    return;
+  }
+
+  const nightBonus = S.isNight ? (1 + (m.u.h * 0.4) / Math.max(1, tot(m.u))) : 1.0;
+  let atkPwr = pwr(m.u) * (m.o === 'sport' ? 1.2 : 1.0) * nightBonus;
+
+  const barEff = Math.max(1.0, 1.35 - m.u.t * 0.12);
+  const kodruBonus = dest.l.some(i => N[i].n === 'Кодру' && N[i].o === dest.o) ? 1.2 : 1.0;
+  let defMult = (dest.b.w > 0 ? barEff : 1.0) * (dest.o === 'alko' ? 1.15 : 1.0) * kodruBonus;
+  let defPwr = pwr(dest.u) * defMult;
+
+  if (isSectorVisible(dest.id)) {
+    spawnBattleFX(dest.x, dest.y, `💥 ${Math.round(atkPwr)} vs ${Math.round(defPwr)}`);
+  }
+
+  if (atkPwr > defPwr) {
+    if (dest.n === 'Крикова' && !dest._cricovaUsed && tot(dest.u) > 0) {
+      dest._cricovaUsed = true;
+      dest.u = { i: 2, h: 1, v: 0, t: 0 };
+      if (m.o === S.fac) logMsg('🕳️ Катакомбы Крикова! Гарнизон ушёл в подземелья.');
+      refreshMap();
+      renderUI();
+      return;
+    }
+
+    const surv = Math.max(0.18, (atkPwr - defPwr) / Math.max(1, atkPwr));
+    dest.o = m.o;
+    dest.u = {
+      i: Math.round(m.u.i * surv),
+      h: Math.round(m.u.h * surv),
+      v: Math.round(m.u.v * surv),
+      t: Math.round(m.u.t * surv)
+    };
+    if (tot(dest.u) === 0) dest.u.i = 1;
+    if (dest.b.w > 0) dest.b.w = 0;
+
+    if (m.o === S.fac) {
+      haptic('heavy');
+      logMsg(`🏆 Сектор ${dest.n} взят под контроль!`);
+      checkQuests();
+    } else if (dest.o === S.fac) {
+      haptic('heavy');
+      logMsg(`🚨 Потерян район ${dest.n}!`);
+    }
+  } else {
+    const defRatio = Math.max(0.18, (defPwr - atkPwr) / Math.max(1, defPwr));
+    dest.u = {
+      i: Math.round(dest.u.i * defRatio),
+      h: Math.round(dest.u.h * defRatio),
+      v: Math.round(dest.u.v * defRatio),
+      t: Math.round(dest.u.t * defRatio)
+    };
+    if (m.o === S.fac) logMsg(`❌ Штурм района ${dest.n} захлебнулся.`);
+  }
+
+  checkWin();
+  refreshMap();
+  renderUI();
+}
 
 // 9. Интерфейс 4 вкладок (Манёвр, Найм с БТР, Стройка, Штаб/Дипломатия)
 let moveOnlyType = null;
@@ -436,9 +670,18 @@ function logMsg(txt) {
 // 11. Камера на GPU (translate3d для 60 FPS) и запуск
 let cam = { x: 0, y: 0, s: 1 };
 function applyCam() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const minS = Math.min(vw / 1050, (vh - 180) / 900);
+  cam.s = Math.max(minS, Math.min(2.0, cam.s));
+  // Ограничиваем камеру, чтобы карта не улетала в пустоту
+  const maxX = vw * 0.65, minX = vw * 0.35 - 900 * cam.s;
+  const maxY = vh * 0.65, minY = vh * 0.35 - 750 * cam.s;
+  cam.x = Math.max(minX, Math.min(maxX, cam.x));
+  cam.y = Math.max(minY, Math.min(maxY, cam.y));
   const w = document.getElementById('world');
   if (w) w.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.s})`;
 }
+
 function resetCam() {
   const vw = window.innerWidth, vh = window.innerHeight;
   cam.s = Math.min(vw / 900, (vh - 180) / 750) * 1.1;
@@ -450,6 +693,11 @@ function resetCam() {
 function initCam() {
   const vp = document.getElementById('viewport');
   let drag = false, sx = 0, sy = 0, pinchD = 0;
+
+  // Жёстко блокируем свайп окна Telegram и iOS Safari при касании карты
+  vp.addEventListener('touchstart', e => {
+    if (!e.target.closest('button,.modal,#bottom-panel')) e.preventDefault();
+  }, { passive: false });
 
   vp.addEventListener('pointerdown', e => {
     if (e.target.closest('button,.modal,#bottom-panel')) return;
@@ -463,20 +711,21 @@ function initCam() {
   window.addEventListener('pointerup', () => { drag = false; });
 
   vp.addEventListener('touchmove', e => {
+    e.preventDefault();
     if (e.touches.length === 2) {
       drag = false;
       const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       if (pinchD > 0) {
-        cam.s = Math.max(0.32, Math.min(2.2, cam.s * (d / pinchD)));
+        cam.s *= (d / pinchD);
         applyCam();
       }
       pinchD = d;
     }
-  }, { passive: true });
+  }, { passive: false });
   vp.addEventListener('touchend', () => { pinchD = 0; });
 
-  document.getElementById('z-in').onclick = () => { cam.s = Math.min(2.2, cam.s * 1.2); applyCam(); };
-  document.getElementById('z-out').onclick = () => { cam.s = Math.max(0.32, cam.s / 1.2); applyCam(); };
+  document.getElementById('z-in').onclick = () => { cam.s *= 1.2; applyCam(); };
+  document.getElementById('z-out').onclick = () => { cam.s /= 1.2; applyCam(); };
   document.getElementById('z-rst').onclick = resetCam;
 }
 
