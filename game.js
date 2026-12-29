@@ -367,7 +367,7 @@ function resolveArrival(m) {
 
 // 9. Интерфейс 4 вкладок (Манёвр, Найм с БТР, Стройка, Штаб/Дипломатия)
 let moveOnlyType = null;
-
+window.launchMarch = launchMarch;
 function onProvClick(id) {
   haptic('light');
   const cur = N[S.sel];
@@ -445,23 +445,26 @@ function renderUI() {
 
   // Если выбран чужой сектор
   if (!isMine) {
-    const canReach = N.some(x => x.o === S.fac && x.l.includes(n.id));
-    const bribeCost = 140 + tot(n.u) * 20;
-    const garTxt = vis
-      ? `🪖 ${n.u.i} | 🔫 ${n.u.h} | 🚙 ${n.u.v} | 🛡️ ${n.u.t} ${n.b.w ? '• Радар/Бар.' : ''}`
-      : '❓ Туман войны (подведите войска или постройте Радар)';
-    box.innerHTML = `
-      <div class="split-bar" style="justify-content:space-between">
-        <span class="split-lbl">${garTxt}</span>
-        ${n.o === 'neutral' && canReach
-          ? `<button class="diplo-btn" ${S.c < bribeCost ? 'disabled' : ''} onclick="bribeSector(${n.id},${bribeCost})">Подкуп ${bribeCost} MDL</button>`
-          : ''}
-      </div>
-      <div style="font-size:10.5px;color:#aebaae;text-align:center">
-        ${canReach ? 'Выберите свой соседний район и нажмите сюда для штурма.' : 'Сначала захватите граничащий с ним сектор.'}
-      </div>`;
-    return;
-  }
+  const adjAlly = N.filter(x => x.o === S.fac && x.l.includes(n.id) && tot(x.u) > 0)
+    .sort((a, b) => pwr(b.u) - pwr(a.u))[0];
+  const bribeCost = 140 + tot(n.u) * 20;
+  const garTxt = vis
+    ? `🪖 ${n.u.i} | 🔫 ${n.u.h} | 🚙 ${n.u.v} | 🛡️ ${n.u.t} ${n.b.w ? '• Радар/ДОТ' : ''}`
+    : '❓ Туман войны';
+  box.innerHTML = `
+    <div class="split-bar" style="justify-content:space-between">
+      <span class="split-lbl">${garTxt}</span>
+      ${n.o === 'neutral' && adjAlly
+        ? `<button class="diplo-btn" ${S.c < bribeCost ? 'disabled' : ''} onclick="bribeSector(${n.id},${bribeCost})">Подкуп ${bribeCost}</button>`
+        : ''}
+    </div>
+    ${adjAlly
+      ? `<button class="act-btn" style="width:100%;background:#5c2323;border-color:#ff595e;flex-direction:row;justify-content:center;gap:6px;padding:7px" onclick="launchMarch(${adjAlly.id},${n.id},${S.pct},moveOnlyType)">
+           <span class="act-t">⚔️ Атаковать из «${adjAlly.n}» (${S.pct}%)</span>
+         </button>`
+      : `<div style="font-size:10.5px;color:#aebaae;text-align:center">Захватите граничащий с ним сектор.</div>`}`;
+  return;
+}
 
   // Вкладка 1: МАНЁВР
   if (S.tab === 'move') {
