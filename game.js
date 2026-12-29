@@ -188,10 +188,13 @@ function drawBase(){
     <text x="0" y="-29" text-anchor="middle" font-family="Oswald,sans-serif" font-size="9" font-weight="700" fill="#e6c470">N</text>
   </g>`;
 
-  const resVis=N.map(n=>{
-    const sym=n.r==='c'?'i-cash':n.r==='g'?'i-ammo':'i-fuel';
-    return `<g transform="translate(${n.x-42},${n.y-8})" opacity=".95" pointer-events="none"><circle cx="8" cy="8" r="9" fill="rgba(14,18,13,.9)" stroke="rgba(225,210,165,.7)" stroke-width="1"/><use href="#${sym}" x="1" y="1" width="14" height="14"/></g>`;
-  }).join('');
+  const resVis = N.map(n => {
+  const sym = n.r === 'c' ? 'cash' : n.r === 'a' ? 'ammo' : 'fuel';
+  return `<g transform="translate(${n.x - 42}, ${n.y - 8})" pointer-events="none">
+    <ellipse cx="0" cy="6" rx="11" ry="5.5" fill="rgba(0,0,0,0.45)"/>
+    <image href="assets/${sym}.png" x="-15" y="-15" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>
+  </g>`;
+}).join('');
 
   svgEl.innerHTML=`
     <defs>
