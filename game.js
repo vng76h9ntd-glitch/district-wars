@@ -164,15 +164,15 @@ function drawBase(){
     </g>`).join('');
 
   // 1. Базовая полупрозрачная заливка сектора (чтобы просвечивал рельеф Кишинёва)
-  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.58" style="mix-blend-mode:multiply"/>`).join('');
+  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.14" style="mix-blend-mode:multiply"/>`).join('');
 
   // 2. Быстрый Inner Glow через clipPath (60 FPS на iPhone без feGaussianBlur)
   const clips=N.map(n=>`<clipPath id="cp-${n.id}"><polygon points="${n.p}"/></clipPath>`).join('');
   const innerGlow=N.map(n=>`
     <g clip-path="url(#cp-${n.id})" pointer-events="none">
-      <polygon class="prov-glow-wide" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="24" stroke-opacity="0.34" stroke-linejoin="round"/>
-      <polygon class="prov-glow-mid" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="9" stroke-opacity="0.55" stroke-linejoin="round"/>
-      <polygon points="${n.p}" fill="none" stroke="rgba(255,248,225,0.65)" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon class="prov-glow-wide" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="28" stroke-opacity="0.42" stroke-linejoin="round"/>
+      <polygon class="prov-glow-mid" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="9" stroke-opacity="0.75" stroke-linejoin="round"/>
+      <polygon points="${n.p}" fill="none" stroke="rgba(255,248,225,0.92)" stroke-width="2.2" stroke-linejoin="round"/>
     </g>`).join('');
 
   const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
