@@ -252,15 +252,24 @@ function unitHTML(sym,cnt,flag,veh){
 }
 
 function renderNodes(){
-  nodesEl.innerHTML=N.map(n=>{
-    const f=F[n.o];
-    const infTotal=n.u.i+n.u.h;
-    const blds=[];
-    if(n.b.s)blds.push('⚙');
-    if(n.b.a)blds.push('⛽');
-    if(n.b.w)blds.push('🛡');
-    return `<div class="node${S.sel===n.id?' sel':''}${n.o==='neutral'?' neutral':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px">
+  if(!nodesEl.children.length){
+    nodesEl.innerHTML=N.map(n=>`<div class="node" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px"></div>`).join('');
+    nodesEl.querySelectorAll('.node').forEach(el=>{
+      el.addEventListener('click',ev=>{ev.stopPropagation();onProvClick(+el.dataset.id);});
+    });
+  }
+  N.forEach(n=>{
+    const el=nodesEl.children[n.id];if(!el)return;
+    const f=F[n.o],infTotal=n.u.i+n.u.h;
+    const blds=[];if(n.b.s)blds.push('⚙');if(n.b.a)blds.push('⛽');if(n.b.w)blds.push('🛡');
+    el.className=`node${S.sel===n.id?' sel':''}${n.o==='neutral'?' neutral':''}`;
+    const hasWar=S.wars&&S.wars.some(w=>w.t===n.id);
+    const sig=`${n.o}|${n.cap}|${hasWar}|${blds.join('')}|${n.u.i}|${n.u.h}|${n.u.v}`;
+    if(el.dataset.sig===sig)return;
+    el.dataset.sig=sig;
+    el.innerHTML=`
       <div class="city-art">
+        ${hasWar?'<div class="war-pin">⚔ ИДЁТ БОЙ</div>':''}
         ${n.cap?'<img class="hq" src="assets/hq.png" alt=""/>':'<img class="hq" src="assets/city.png" alt=""/>'}
       </div>
       <div class="sup-plate">
@@ -274,13 +283,10 @@ function renderNodes(){
         </div>
       </div>
       <div class="troop tl">${infTotal?unitHTML(n.u.h>n.u.i?'s-assault':'s-sold',infTotal,f.flag,false):''}</div>
-      <div class="troop tr">${n.u.v?unitHTML('s-truck',n.u.v,f.flag,true):''}</div>
-    </div>`;
-  }).join('');
-  nodesEl.querySelectorAll('.node').forEach(el=>{
-    el.addEventListener('click',ev=>{ev.stopPropagation();onProvClick(+el.dataset.id);});
+      <div class="troop tr">${n.u.v?unitHTML('s-truck',n.u.v,f.flag,true):''}</div>`;
   });
 }
+
 function fmtTime(sec){
   sec=Math.max(1,Math.ceil(sec));
   const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
@@ -602,6 +608,7 @@ function tryLoad(){
     if(Array.isArray(n)&&n.length===N.length){
       n.forEach(saved=>{const cur=N[saved.id];if(!cur)return;cur.o=saved.o||cur.o;if(saved.u)cur.u=Object.assign({i:0,h:0,v:0},saved.u);if(saved.b)cur.b=Object.assign({s:0,a:0,w:0},saved.b);});
     }
+        if(N[0].o!=='player')N[0].o='player';
     S=Object.assign({},S,s);if(!S.ai)S.ai={};if(!S.pct)S.pct=50;if(!S.m)S.m=[];if(!S.wars)S.wars=[];if(!S.spd)S.spd=1;if(!S.mins)S.mins=480;S.atk=0;S.tab='map';
     if(S.fk&&F[S.fk])F.player=Object.assign({},F[S.fk],{c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:F[S.fk].flag,em:'Б',n:'Твоя банда'});
     const offlineSec=S.lastTs?Math.min(86400,Math.max(0,(Date.now()-S.lastTs)/1000))*(S.spd||1):0;
