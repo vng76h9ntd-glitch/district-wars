@@ -341,8 +341,8 @@ function renderDock(){
       tcEl.innerHTML=`<div class="dhead"><div class="dtitle">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="dfac" style="color:${f.c}"><i style="background:${f.flag};color:${f.flag}"></i>${f.n}</div></div>
       <div class="dbody">
        <div class="drow">
-        <button class="cbtn" data-act="hire" data-t="i" ${dis(c1,0,0)}><img class="ua" src="assets/sold.png" alt=""/><span class="ct"><b>+2 Шпана</b><span>$${c1}</span></span></button>
-        <button class="cbtn" data-act="hire" data-t="h" ${dis(c2,6,0)}><img class="ua" src="assets/assault.png" alt=""/><span class="ct"><b>+2 Штурм</b><span>$${c2} + 6🔫</span></span></button>
+        <button class="cbtn" data-act="hire" data-t="i" ${dis(c1,0,0)}><img class="ua" src="assets/sold.png" alt=""/><span class="ct"><b>+2 Шпана</b><span>${c1} MDL</span></span></button>
+        <button class="cbtn" data-act="hire" data-t="h" ${dis(c2,6,0)}><img class="ua" src="assets/assault.png" alt=""/><span class="ct"><b>+2 Штурм</b><span>${c2} MDL + 6🔫</span></span></button>
         <button class="cbtn" data-act="hire" data-t="v" ${dis(110,4,8)}><img class="ua veh" src="assets/truck.png" alt=""/><span class="ct"><b>+1 Тачка</b><span>110 MDL + 4🔫 + 8⛽</span></span></button>
        </div>
        <div class="drow">
