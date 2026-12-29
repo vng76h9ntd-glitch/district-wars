@@ -1,5 +1,11 @@
 /* DISTRICT WARS v14 — tactical map 60fps */
 'use strict';
+if (window.Telegram && window.Telegram.WebApp) {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+}
 
 let snd=1,ac=null;
 function bp(f,t,d){
