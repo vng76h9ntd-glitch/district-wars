@@ -703,6 +703,11 @@ function initCam() {
   const vp = document.getElementById('viewport');
   let drag = false, sx = 0, sy = 0, pinchD = 0;
 
+  // Намертво запрещаем iOS Safari и Telegram тянуть окно свайпом вниз
+  document.addEventListener('touchmove', e => {
+    e.preventDefault();
+  }, { passive: false });
+
   vp.addEventListener('pointerdown', e => {
     if (e.target.closest('button,.modal,#bottom-panel')) return;
     if (pinchD > 0) return;
@@ -732,7 +737,6 @@ function initCam() {
 
   vp.addEventListener('touchmove', e => {
     if (e.touches.length === 2) {
-      e.preventDefault();
       drag = false;
       const t0 = e.touches[0], t1 = e.touches[1];
       const d = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
@@ -749,17 +753,17 @@ function initCam() {
       }
       pinchD = d;
     }
-  }, { passive: false });
+  }, { passive: true });
 
   vp.addEventListener('touchend', e => {
     if (e.touches.length < 2) {
       pinchD = 0;
-      drag = false; // не даём оставшемуся пальцу дёрнуть карту
+      drag = false;
     }
   }, { passive: true });
 
   document.getElementById('z-in').onclick = () => zoomCenter(1.2);
-  document.getElementById('z-out').onclick = () => zoomCenter(1 / 1.2);
+  document.getElementById('z-out').onclick = () => { zoomCenter(1 / 1.2); };
   document.getElementById('z-rst').onclick = resetCam;
 }
 
@@ -776,6 +780,7 @@ function zoomCenter(factor) {
 }
 
 function startGame(facKey) {
+    if (tg?.disableVerticalSwipes) tg.disableVerticalSwipes();
   haptic('medium');
   S.fac = facKey;
   S.ok = true;
