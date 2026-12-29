@@ -188,7 +188,7 @@ function launchMarch(fromId, toId, pct, onlyType = null) {
   a.u.i -= si; a.u.h -= sh; a.u.v -= sv;
 
   // Бонус скорости от захваченного Вокзала (+25%)
-  const hasVokzal = N.some(x => x.n === 'Вокзал' && x.o === a.o);
+    const hasVokzal = N.some(x => x.n === 'Вокзал' && x.o === a.o);
   const spd = (sv > 0 ? 1.35 : 1.0) * (hasVokzal ? 1.25 : 1.0);
   const dist = Math.hypot(b.x - a.x, b.y - a.y);
   const sec = Math.max(5, Math.round(dist / (22 * spd)));
@@ -202,9 +202,14 @@ function launchMarch(fromId, toId, pct, onlyType = null) {
 }
 
 // 7. Обновление движения отрядов по дорогам и расчёт боя при прибытии
-function stepMarches() {
+  function stepMarches() {
   const fx = document.getElementById('g-fx');
   const mLayer = document.getElementById('marches-layer');
+  if (S.m.length === 0) {
+    if (fx && fx.innerHTML) fx.innerHTML = '';
+    if (mLayer && mLayer.innerHTML) mLayer.innerHTML = '';
+    return;
+  }
   let linesHTML = '', squadsHTML = '';
 
   for (let i = S.m.length - 1; i >= 0; i--) {
