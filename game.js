@@ -146,10 +146,15 @@ function refreshMap() {
     const tagCls = isEnemy ? 'sup-tag enemy' : 'sup-tag';
     const dotCol = F[n.o].c;
 
+            const svgInf = `<svg width="14" height="10" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 1L13 9M13 1L1 9" stroke="currentColor" stroke-width="1.2"/></svg>`;
+    const svgAsl = `<svg width="14" height="10" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 1L13 9M13 1L1 9M7 1V9" stroke="currentColor" stroke-width="1.2"/></svg>`;
+    const svgVeh = `<svg width="14" height="10" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="7" cy="5" rx="4" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`;
+    const st = c => c >= 20 ? 'border-color:#ffd166;transform:scale(1.15);box-shadow:0 0 8px rgba(255,209,102,0.75)' : (c >= 10 ? 'transform:scale(1.08)' : '');
+
     let figs = '';
-    if (n.u.i > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/sold.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${n.u.i}</span></div>`;
-    if (n.u.h > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/assault.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${n.u.h}</span></div>`;
-    if (n.u.v > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${n.u.v}</span></div>`;
+    if (n.u.i > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/sold.png"><span class="${tagCls}" style="${st(n.u.i)}"><i class="dot" style="background:${dotCol}"></i>${svgInf}${n.u.i}</span></div>`;
+    if (n.u.h > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/assault.png"><span class="${tagCls}" style="${st(n.u.h)}"><i class="dot" style="background:${dotCol}"></i>${svgAsl}${n.u.h}</span></div>`;
+    if (n.u.v > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"><span class="${tagCls}" style="${st(n.u.v)}"><i class="dot" style="background:${dotCol}"></i>${svgVeh}${n.u.v}</span></div>`;
 
     return `<div class="sup-stack" style="left:${n.x}px;top:${n.y - 14}px"><div class="sup-row">${figs}</div></div>`;
   }).join('');
@@ -233,11 +238,18 @@ function launchMarch(fromId, toId, pct, onlyType = null) {
 
     const spr = m.u.v > 0 ? 'truck.png' : (m.u.h > 0 ? 'assault.png' : 'sold.png');
     const cls = m.u.v > 0 ? 'sup-unit veh' : 'sup-unit';
-    const tagCls = m.o !== S.fac ? 'sup-tag enemy' : 'sup-tag';
+        const tagCls = m.o !== S.fac ? 'sup-tag enemy' : 'sup-tag';
+    const cnt = tot(m.u);
+    const tierStyle = cnt >= 20 ? 'border-color:#ffd166;transform:scale(1.15);box-shadow:0 0 8px rgba(255,209,102,0.75)' : (cnt >= 10 ? 'transform:scale(1.08);font-weight:900' : '');
+    const natoSvg = m.u.v > 0
+      ? `<svg width="14" height="10" viewBox="0 0 14 10" style="flex-shrink:0"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="7" cy="5" rx="4" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`
+      : (m.u.h > 0
+        ? `<svg width="14" height="10" viewBox="0 0 14 10" style="flex-shrink:0"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 1L13 9M13 1L1 9M7 1V9" stroke="currentColor" stroke-width="1.2"/></svg>`
+        : `<svg width="14" height="10" viewBox="0 0 14 10" style="flex-shrink:0"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 1L13 9M13 1L1 9" stroke="currentColor" stroke-width="1.2"/></svg>`);
     squadsHTML += `
       <div class="sup-stack" style="left:${cx}px;top:${cy}px">
         <div class="${cls}"><img class="sup-sprite" src="assets/${spr}"></div>
-        <div class="${tagCls}"><i class="dot" style="background:${F[m.o].c}"></i>${tot(m.u)}</div>
+        <div class="${tagCls}" style="${tierStyle}"><i class="dot" style="background:${F[m.o].c}"></i>${natoSvg}${cnt}</div>
         <div class="march-eta">${Math.ceil(m.tl)}с</div>
       </div>`;
   }
