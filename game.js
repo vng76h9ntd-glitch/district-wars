@@ -215,8 +215,9 @@ function drawBase(){
   <g id="g-roads" pointer-events="none">${roads.join('')}${hubs}</g>
   <g pointer-events="none">${resVis}</g>
   <g id="g-border" pointer-events="none">${pb}</g>
-  ${compass}
-  <g id="g-fx"></g>`;
+<image href="assets/desk-frame.png" x="-110" y="-95" width="1120" height="940" preserveAspectRatio="none" pointer-events="none"/>
+${compass}
+<g id="g-fx"></g>`;
   svgEl.querySelectorAll('.provf').forEach(el=>{
     el.addEventListener('click',()=>onProvClick(+el.dataset.id));
   });
