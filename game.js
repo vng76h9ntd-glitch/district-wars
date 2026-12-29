@@ -87,7 +87,7 @@ const vp=document.getElementById('vp');
 const wld=document.getElementById('wld');
 
 let cam={x:0,y:0,s:1},userMoved=false;
-function acam(){wld.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;}
+function acam(){wld.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;nodesEl.classList.toggle('zoom-far',cam.s<0.65);}
 function fitView(){
   const r=vp.getBoundingClientRect(),vw=r.width,vh=r.height;
   if(!vw||!vh)return;
@@ -163,12 +163,20 @@ function drawBase(){
       <circle cx="0" cy="0" r="2.2" fill="#efe4c4"/>
     </g>`).join('');
 
-  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.74" style="mix-blend-mode:multiply"/>`).join('');
-  const pbInner=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(12,18,14,0.65)" stroke-width="7" stroke-linejoin="round" pointer-events="none"/>`).join('');
-  const pbOuter=N.map(n=>`<polygon points="${n.p}" fill="none" stroke="rgba(245,236,208,0.55)" stroke-width="1.6" stroke-linejoin="round" pointer-events="none"/>`).join('');
-  const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
+  // 1. Базовая полупрозрачная заливка сектора (чтобы просвечивал рельеф Кишинёва)
+  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.58" style="mix-blend-mode:multiply"/>`).join('');
 
-  const wm=N.map(n=>`<text x="${n.x}" y="${n.y-36}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="${n.cap?21:16}" font-weight="700" letter-spacing="3.5" fill="rgba(255,250,232,0.20)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
+  // 2. Быстрый Inner Glow через clipPath (60 FPS на iPhone без feGaussianBlur)
+  const clips=N.map(n=>`<clipPath id="cp-${n.id}"><polygon points="${n.p}"/></clipPath>`).join('');
+  const innerGlow=N.map(n=>`
+    <g clip-path="url(#cp-${n.id})" pointer-events="none">
+      <polygon class="prov-glow-wide" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="24" stroke-opacity="0.34" stroke-linejoin="round"/>
+      <polygon class="prov-glow-mid" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="9" stroke-opacity="0.55" stroke-linejoin="round"/>
+      <polygon points="${n.p}" fill="none" stroke="rgba(255,248,225,0.65)" stroke-width="2.2" stroke-linejoin="round"/>
+    </g>`).join('');
+
+  const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
+  const wm=N.map(n=>`<text x="${n.x}" y="${n.y-36}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="${n.cap?21:16}" font-weight="700" letter-spacing="3.5" fill="rgba(255,250,232,0.22)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
 
   const compass=`<g transform="translate(835,65)" opacity="0.82" pointer-events="none">
     <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.82)" stroke="#c7b075" stroke-width="1.3"/>
@@ -187,6 +195,7 @@ function drawBase(){
 
   svgEl.innerHTML=`
     <defs>
+   ${clips}
    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
    <radialGradient id="grad-player" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#76c454"/><stop offset="100%" stop-color="#386b24"/></radialGradient>
    <radialGradient id="grad-sport" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#e06552"/><stop offset="100%" stop-color="#8f2d20"/></radialGradient>
@@ -198,7 +207,7 @@ function drawBase(){
   <rect x="-600" y="-600" width="2100" height="1950" fill="#1e251b" pointer-events="none"/>
   <image href="assets/map-bg.jpg" x="0" y="0" width="900" height="750" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>
   <g id="g-fill">${pf}</g>
-  <g pointer-events="none">${pbInner}${pbOuter}</g>
+  <g id="g-glow" pointer-events="none">${innerGlow}</g>
   <g pointer-events="none">${wm}</g>
   <g id="g-roads" pointer-events="none">${roads.join('')}${hubs}</g>
   <g pointer-events="none">${resVis}</g>
@@ -214,8 +223,13 @@ function refreshMap(){
   svgEl.querySelectorAll('.provf').forEach(el=>{
     const n=N[+el.dataset.id];
     el.setAttribute('fill',F[n.o].fill);
-    el.setAttribute('fill-opacity',0.74);
+    el.setAttribute('fill-opacity',0.58);
     el.classList.toggle('sel',+el.dataset.id===S.sel);
+  });
+  // Обновляем цвет внутреннего свечения при захвате сектора другой бандой
+  svgEl.querySelectorAll('.prov-glow-wide, .prov-glow-mid').forEach(el=>{
+    const n=N[+el.dataset.id];
+    el.setAttribute('stroke',F[n.o].c);
   });
   svgEl.querySelectorAll('.provb').forEach(el=>{
     const id=+el.dataset.id,cur=N[S.sel];
