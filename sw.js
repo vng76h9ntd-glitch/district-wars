@@ -1,4 +1,4 @@
-const CACHE = 'dw-v300';
+const CACHE = 'dw-v350';
 const ASSETS = [
   './',
   './index.html',

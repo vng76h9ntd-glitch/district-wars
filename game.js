@@ -1,4 +1,4 @@
-// === DISTRICT WARS 3.0: ТАКТИЧЕСКАЯ СЕТКА И ОБОРОНА РУБЕЖЕЙ ===
+// === DISTRICT WARS 3.5: СВОБОДНЫЙ МАНЁВР (FREE-MOVE) ===
 const tg = window.Telegram?.WebApp;
 function lockTelegramSwipe() {
   try {
@@ -26,7 +26,7 @@ const F = {
   neutral: { n: 'Местные',          c: '#8c948e', fill: '#4c524e', d: 'Нейтральный сектор',                       start: -1 }
 };
 
-// 2. 16 базовых районов Кишинёва
+// 2. 16 районов Кишинёва
 const P = [
   { id: 0,  n: 'Ботаника',     x: 655, y: 515, r: 'c', inc: 40, o: 'neutral', l: new Array(1, 8, 9, 15),      b: { s: 0, a: 0, w: 0 }, p: '565,445 735,445 775,565 695,620 555,585' },
   { id: 1,  n: 'Вокзал',       x: 545, y: 405, r: 'f', inc: 25, o: 'neutral', l: new Array(0, 2, 4, 8),       b: { s: 0, a: 0, w: 0 }, p: '485,355 615,345 645,440 565,450 485,435' },
@@ -45,72 +45,16 @@ const P = [
   { id: 14, n: 'Крикова',      x: 735, y: 105, r: 'a', inc: 30, o: 'neutral', l: new Array(2, 10),          b: { s: 0, a: 0, w: 0 }, p: '645,45 845,50 855,185 655,165' },
   { id: 15, n: 'Сынжера',      x: 835, y: 505, r: 'c', inc: 30, o: 'neutral', l: new Array(0, 9),           b: { s: 0, a: 0, w: 0 }, p: '745,425 875,430 880,585 775,565' }
 ];
-// 3. Генератор 48 тактических узлов (по 3 ячейки в каждом из 16 районов: Штаб + 2 приграничных рубежа)
-const N = [];
-function buildTacticalNodes() {
-  N.length = 0;
-  P.forEach(p => {
-    const n1 = P[p.l[0]];
-    const n2 = P[p.l[1] !== undefined ? p.l[1] : p.l[0]];
-    // Узел 0: Центральный штаб района
-    N.push({
-      id: p.id * 3, pid: p.id, kind: 'hq', name: `${p.n} • Штаб`,
-      x: p.x, y: p.y, o: 'neutral', l: new Array(),
-      u: { i: 3, h: 1, v: 0, t: 0 }
-    });
-    // Узел 1: Передовой рубеж №1 (сдвинут к первому соседу на 34%)
-    N.push({
-      id: p.id * 3 + 1, pid: p.id, kind: 'outpost', name: `${p.n} • Рубеж Сев/Зап`,
-      x: Math.round(p.x + (n1.x - p.x) * 0.34),
-      y: Math.round(p.y + (n1.y - p.y) * 0.34),
-      o: 'neutral', l: new Array(),
-      u: { i: 1, h: 0, v: 0, t: 0 }
-    });
-    // Узел 2: Передовой рубеж №2 (сдвинут ко второму соседу на 34%)
-    const dx2 = n2.id === n1.id ? -(n1.x - p.x) * 0.3 : (n2.x - p.x) * 0.34;
-    const dy2 = n2.id === n1.id ? -(n1.y - p.y) * 0.3 : (n2.y - p.y) * 0.34;
-    N.push({
-      id: p.id * 3 + 2, pid: p.id, kind: 'outpost', name: `${p.n} • Рубеж Юг/Вост`,
-      x: Math.round(p.x + dx2),
-      y: Math.round(p.y + dy2),
-      o: 'neutral', l: new Array(),
-      u: { i: 1, h: 0, v: 0, t: 0 }
-    });
-  });
 
-  const link = (a, b) => {
-    if (a === b) return;
-    if (!N[a].l.includes(b)) N[a].l.push(b);
-    if (!N[b].l.includes(a)) N[b].l.push(a);
-  };
-
-  P.forEach(p => {
-    const hq = p.id * 3, o1 = p.id * 3 + 1, o2 = p.id * 3 + 2;
-    link(hq, o1);
-    link(hq, o2);
-    link(o1, o2);
-
-    p.l.forEach(nbPid => {
-      const myCandidates = new Array(o1, o2);
-      const nbCandidates = new Array(nbPid * 3 + 1, nbPid * 3 + 2);
-      let bestA = o1, bestB = nbPid * 3 + 1, bestD = 99999;
-      myCandidates.forEach(ca => nbCandidates.forEach(cb => {
-        const d = Math.hypot(N[ca].x - N[cb].x, N[ca].y - N[cb].y);
-        if (d < bestD) { bestD = d; bestA = ca; bestB = cb; }
-      }));
-      link(bestA, bestB);
-    });
-  });
-}
-
-// 4. Состояние кампании 3.0
+// 3. Состояние кампании 3.5 со свободными отрядами (S.squads)
+let nextSquadId = 1;
 const S = {
   ok: false, fac: 'player',
-  selNode: 0,      // выбранный узел для просмотра/стройки (0..47)
-  selUnitNode: -1, // узел с ВЫДЕЛЕННЫМ отрядом (-1 = отряд не выделен)
+  selProv: 0,      // выбранный район (0..15) для обзора/стройки/найма
+  selSquadId: -1,  // ID выделенного отряда (-1 = не выделен)
   tab: 'move', pct: 100,
   c: 500, a: 80, f: 60, ecoSec: 20, tickCount: 0, isNight: false, questStep: 0,
-  m: [],
+  squads: [],      // { id, o, pid, x, y, tx, ty, tPid, u:{i,h,v,t} }
   pacts: {},
   marketRate: 1.0,
   ai: { sport: { c: 360, a: 60, f: 45 }, shpana: { c: 360, a: 60, f: 45 }, alko: { c: 360, a: 60, f: 45 }, torchi: { c: 360, a: 60, f: 45 } }
@@ -119,14 +63,27 @@ const S = {
 const tot = u => (u.i || 0) + (u.h || 0) + (u.v || 0) + (u.t || 0);
 const pwr = u => (u.i || 0) * 1.0 + (u.h || 0) * 2.2 + (u.v || 0) * 4.8 + (u.t || 0) * 9.5;
 
-function isNodeVisible(nid) {
-  const nd = N[nid];
-  if (nd.o === S.fac) return true;
-  if (nd.l.some(i => N[i].o === S.fac)) return true;
-  return N.some(rad => rad.o === S.fac && P[rad.pid].b.w > 0 && rad.l.some(mid => N[mid].l.includes(nid)));
+function createSquad(owner, pid, x, y, units) {
+  const sq = {
+    id: nextSquadId++, o: owner, pid,
+    x: Math.round(x), y: Math.round(y),
+    tx: null, ty: null, tPid: null,
+    u: { i: units.i || 0, h: units.h || 0, v: units.v || 0, t: units.t || 0 }
+  };
+  S.squads.push(sq);
+  return sq;
 }
 
-// 5. Отрисовка SVG-карты (16 районов и 48 тактических узлов)
+// Проверка видимости точки (Туман войны + Радар + радиус обзора отрядов)
+function isPointVisible(x, y, pid) {
+  if (P[pid] && P[pid].o === S.fac) return true;
+  if (P[pid] && P[pid].l.some(i => P[i].o === S.fac)) return true;
+  // Видим всё в радиусе 140px от любого нашего отряда или Радара
+  if (S.squads.some(sq => sq.o === S.fac && Math.hypot(sq.x - x, sq.y - y) < 145)) return true;
+  return P.some(rad => rad.o === S.fac && rad.b.w > 0 && rad.l.some(mid => P[mid].l.includes(pid)));
+}
+
+// 4. Отрисовка SVG-карты Кишинёва
 function drawMap() {
   const svg = document.getElementById('map-svg');
   const clips = P.map(p => `<clipPath id="cp-${p.id}"><polygon points="${p.p}"/></clipPath>`).join('');
@@ -141,20 +98,14 @@ function drawMap() {
 
   const drawn = new Set();
   let roads = '';
-  N.forEach(a => a.l.forEach(bi => {
+  P.forEach(a => a.l.forEach(bi => {
     const key = a.id < bi ? `${a.id}-${bi}` : `${bi}-${a.id}`;
     if (drawn.has(key)) return;
     drawn.add(key);
-    const b = N[bi];
-    const isInternal = a.pid === b.pid;
-    roads += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(20,24,20,0.55)" stroke-width="${isInternal ? 2.5 : 3.5}" stroke-linecap="round"/>
-              <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${isInternal ? 'rgba(210,225,210,0.45)' : 'rgba(245,235,195,0.65)'}" stroke-width="${isInternal ? 1.1 : 1.5}" stroke-dasharray="${isInternal ? '3 3' : '5 3'}" stroke-linecap="round"/>`;
+    const b = P[bi];
+    roads += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(20,24,20,0.55)" stroke-width="3.2" stroke-linecap="round"/>
+              <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(245,235,195,0.52)" stroke-width="1.3" stroke-dasharray="5 3" stroke-linecap="round"/>`;
   }));
-
-  const nodesSvg = N.map(nd => {
-    const r = nd.kind === 'hq' ? 5.5 : 4.2;
-    return `<circle class="t-node" data-nid="${nd.id}" cx="${nd.x}" cy="${nd.y}" r="${r}" fill="#1b211d" stroke="#e8ece6" stroke-width="1.6"/>`;
-  }).join('');
 
   const specialNames = new Set(['Центр', 'Рынок', 'Вокзал', 'Кодру', 'Ватра', 'Крикова', 'Сынжера']);
   const hubs = P.map(p => {
@@ -163,6 +114,7 @@ function drawMap() {
     return `
       <g pointer-events="none">
         <image href="assets/${resIcon}.png" x="${p.x - 42}" y="${p.y - 12}" width="21" height="21"/>
+        <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#181c19" stroke="#f3f0e6" stroke-width="1.6"/>
         <text x="${p.x}" y="${p.y + 18}" class="prov-lbl">${star}${p.n.toUpperCase()}</text>
         <text x="${p.x}" y="${p.y + 28}" class="prov-sub">+${p.inc} MDL</text>
       </g>`;
@@ -182,53 +134,36 @@ function drawMap() {
     ${polys}
     <g id="g-roads">${roads}</g>
     <g id="g-bld" pointer-events="none"></g>
-    <g id="g-nodes">${nodesSvg}</g>
     ${hubs}
     <g id="g-fx" pointer-events="none"></g>
     <image href="assets/desk-frame.png" x="-110" y="-95" width="1120" height="940" preserveAspectRatio="none" pointer-events="none"/>
   `;
 
-  const bindTap = (selector, fn) => {
-    svg.querySelectorAll(selector).forEach(el => {
-      let tx = 0, ty = 0;
-      el.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
-      el.addEventListener('pointerup', e => {
-        if (Math.hypot(e.clientX - tx, e.clientY - ty) < 8) {
-          e.stopPropagation();
-          fn(el);
-        }
-      });
+  // Точный тап по любой точке района: переводим экранные координаты пальца в координаты карты (900x750)
+  svg.querySelectorAll('.provf').forEach(el => {
+    let tx = 0, ty = 0;
+    el.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
+    el.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - tx, e.clientY - ty) < 8) {
+        e.stopPropagation();
+        const mapX = Math.round((e.clientX - cam.x) / cam.s);
+        const mapY = Math.round((e.clientY - cam.y) / cam.s);
+        onMapPointClick(+el.dataset.pid, mapX, mapY);
+      }
     });
-  };
-
-  bindTap('.t-node', el => onNodeClick(+el.dataset.nid));
-  bindTap('.provf', el => onNodeClick((+el.dataset.pid) * 3));
+  });
 }
-// 6. Отрисовка 48 тактических узлов, выделенного отряда и подсветка маршрутов
+// 5. Отрисовка карты, построек и свободных отрядов (S.squads)
 function refreshMap() {
-  const curNode = N[S.selNode];
-  const curPid = curNode ? curNode.pid : 0;
-
   document.querySelectorAll('.provf').forEach(el => {
     const pid = +el.dataset.pid, p = P[pid];
     el.setAttribute('fill', F[p.o].fill);
-    el.classList.toggle('sel', pid === curPid);
+    el.classList.toggle('sel', pid === S.selProv);
   });
 
   document.querySelectorAll('.glow-w, .glow-m').forEach(el => {
     const p = P[+el.dataset.pid];
     el.setAttribute('stroke', F[p.o].c);
-  });
-
-  const unitSource = S.selUnitNode >= 0 ? N[S.selUnitNode] : null;
-  const reachSet = new Set(unitSource ? unitSource.l : []);
-
-  document.querySelectorAll('.t-node').forEach(el => {
-    const nid = +el.dataset.nid, nd = N[nid];
-    el.setAttribute('fill', F[nd.o].c);
-    el.classList.toggle('sel-node', nid === S.selNode);
-    el.classList.toggle('reach-ally', reachSet.has(nid) && nd.o === S.fac);
-    el.classList.toggle('reach-enemy', reachSet.has(nid) && nd.o !== S.fac);
   });
 
   const bldEl = document.getElementById('g-bld');
@@ -245,184 +180,256 @@ function refreshMap() {
     }).join('');
   }
 
+  renderSquads();
+}
+
+function renderSquads() {
   const svgInf = `<svg width="12" height="8" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 1L13 9M13 1L1 9" stroke="currentColor" stroke-width="1.2"/></svg>`;
   const svgAsl = `<svg width="12" height="8" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 1L13 9M13 1L1 9M7 1V9" stroke="currentColor" stroke-width="1.2"/></svg>`;
   const svgVeh = `<svg width="12" height="8" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="7" cy="5" rx="4" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`;
   const svgApc = `<svg width="12" height="8" viewBox="0 0 14 10"><rect x="1" y="1" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="7" cy="5" rx="4.5" ry="2.4" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.3"/></svg>`;
 
   const uLayer = document.getElementById('units-layer');
-  uLayer.innerHTML = N.map(nd => {
-    if (tot(nd.u) <= 0) return '';
-    if (!isNodeVisible(nd.id)) {
-      return `<div class="sup-stack" style="left:${nd.x}px;top:${nd.y - 10}px;pointer-events:none"><div class="fog-tag">?</div></div>`;
+  const fx = document.getElementById('g-fx');
+  let linesHTML = '';
+
+  uLayer.innerHTML = S.squads.map(sq => {
+    if (tot(sq.u) <= 0) return '';
+    if (!isPointVisible(sq.x, sq.y, sq.pid)) {
+      return `<div class="sup-stack" style="left:${sq.x}px;top:${sq.y}px;pointer-events:none"><div class="fog-tag">?</div></div>`;
     }
 
-    const isEnemy = nd.o !== S.fac;
-    const isSelUnit = (nd.id === S.selUnitNode);
+    if (sq.tx !== null && sq.ty !== null) {
+      const targetProv = P[sq.tPid];
+      const isAtk = targetProv && targetProv.o !== sq.o;
+      const col = isAtk ? '#ff595e' : '#74c69d';
+      const mk = isAtk ? 'url(#atk-arrow)' : 'url(#mov-arrow)';
+      linesHTML += `<line x1="${sq.x}" y1="${sq.y}" x2="${sq.tx}" y2="${sq.ty}" class="mvline" style="stroke:${col}" marker-end="${mk}"/>`;
+    }
+
+    const isEnemy = sq.o !== S.fac;
+    const isSel = (sq.id === S.selSquadId);
     const tagCls = isEnemy ? 'sup-tag enemy' : 'sup-tag';
-    const dotCol = F[nd.o].c;
+    const dotCol = F[sq.o].c;
 
     let figs = '';
-    if (nd.u.i > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/sold.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgInf}${nd.u.i}</span></div>`;
-    if (nd.u.h > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/assault.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgAsl}${nd.u.h}</span></div>`;
-    if (nd.u.v > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgVeh}${nd.u.v}</span></div>`;
-    if (nd.u.t > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/apc.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgApc}${nd.u.t}</span></div>`;
+    if (sq.u.i > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/sold.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgInf}${sq.u.i}</span></div>`;
+    if (sq.u.h > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/assault.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgAsl}${sq.u.h}</span></div>`;
+    if (sq.u.v > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgVeh}${sq.u.v}</span></div>`;
+    if (sq.u.t > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/apc.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgApc}${sq.u.t}</span></div>`;
 
-    return `<div class="sup-stack ${isSelUnit ? 'selected-unit' : ''}" data-nid="${nd.id}" style="left:${nd.x}px;top:${nd.y - 12}px"><div class="sup-row">${figs}</div></div>`;
+    const movingBadge = sq.tx !== null ? `<div class="march-eta">▶</div>` : '';
+    return `<div class="sup-stack ${isSel ? 'selected-unit' : ''}" data-sqid="${sq.id}" style="left:${sq.x}px;top:${sq.y}px"><div class="sup-row">${figs}</div>${movingBadge}</div>`;
   }).join('');
 
-  uLayer.querySelectorAll('.sup-stack[data-nid]').forEach(el => {
+  if (fx) fx.innerHTML = linesHTML;
+
+  uLayer.querySelectorAll('.sup-stack[data-sqid]').forEach(el => {
     let tx = 0, ty = 0;
     el.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
     el.addEventListener('pointerup', e => {
       if (Math.hypot(e.clientX - tx, e.clientY - ty) < 8) {
         e.stopPropagation();
-        onUnitClick(+el.dataset.nid);
+        onSquadClick(+el.dataset.sqid);
       }
     });
   });
 }
 
-// 7. Чёткое разделение: клик по отряду VS клик по ячейке
-function onUnitClick(nid) {
-  const nd = N[nid];
-  if (S.selUnitNode >= 0 && nd.o !== S.fac && N[S.selUnitNode].l.includes(nid)) {
-    launchMarch(S.selUnitNode, nid, S.pct, moveOnlyType);
-    S.selUnitNode = -1;
-    refreshMap();
-    renderUI();
+// 6. Клик по отряду VS клик по любой точке карты
+function onSquadClick(sqId) {
+  const sq = S.squads.find(x => x.id === sqId);
+  if (!sq) return;
+
+  if (S.selSquadId >= 0 && sq.o !== S.fac) {
+    orderSquadMove(S.selSquadId, sq.pid, sq.x, sq.y);
     return;
   }
 
-  if (nd.o === S.fac && tot(nd.u) > 0) {
+  if (sq.o === S.fac) {
     haptic('medium');
-    S.selUnitNode = (S.selUnitNode === nid) ? -1 : nid;
-    S.selNode = nid;
+    S.selSquadId = (S.selSquadId === sqId) ? -1 : sqId;
+    S.selProv = sq.pid;
     S.tab = 'move';
-    logMsg(S.selUnitNode >= 0
-      ? `🎯 Отряд выделен (${nd.name}). Укажите зелёный рубеж или красную цель.`
+    logMsg(S.selSquadId >= 0
+      ? '🎯 Отряд выделен! Тапните в любую точку на карте, куда его отправить.'
       : 'Выделение отряда снято.');
     refreshMap();
     renderUI();
     return;
   }
 
-  onNodeClick(nid);
-}
-
-function onNodeClick(nid) {
-  haptic('light');
-  if (S.selUnitNode >= 0 && nid !== S.selUnitNode && N[S.selUnitNode].l.includes(nid)) {
-    launchMarch(S.selUnitNode, nid, S.pct, moveOnlyType);
-    S.selUnitNode = -1;
-    refreshMap();
-    renderUI();
-    return;
-  }
-
-  S.selUnitNode = -1;
-  S.selNode = nid;
+  S.selSquadId = -1;
+  S.selProv = sq.pid;
   refreshMap();
   renderUI();
 }
-// 8. Марш между любыми связанными узлами (внутри района на границу или в атаку)
-function launchMarch(fromNid, toNid, pct, onlyType = null) {
-  const a = N[fromNid], b = N[toNid];
-  if (!a || !b || !a.l.includes(toNid)) return;
 
-  if (a.o === S.fac && b.o !== S.fac && S.pacts[b.o] > 0) {
-    logMsg(`🤝 Действует пакт с «${F[b.o].n}» (${S.pacts[b.o]} тик.)!`);
+function onMapPointClick(pid, mapX, mapY) {
+  haptic('light');
+  if (S.selSquadId >= 0) {
+    orderSquadMove(S.selSquadId, pid, mapX, mapY);
     return;
   }
 
-  let si = 0, sh = 0, sv = 0, st = 0;
-  if (onlyType) {
-    if (onlyType === 'i') si = Math.max(1, Math.ceil(a.u.i * pct / 100));
-    if (onlyType === 'h') sh = Math.max(1, Math.ceil(a.u.h * pct / 100));
-    if (onlyType === 'v') sv = Math.max(1, Math.ceil(a.u.v * pct / 100));
-    if (onlyType === 't') st = Math.max(1, Math.ceil(a.u.t * pct / 100));
-  } else {
-    si = Math.floor(a.u.i * pct / 100);
-    sh = Math.floor(a.u.h * pct / 100);
-    sv = Math.floor(a.u.v * pct / 100);
-    st = Math.floor(a.u.t * pct / 100);
-    if (si + sh + sv + st === 0 && tot(a.u) > 0) {
-      if (a.u.i > 0) si = 1; else if (a.u.h > 0) sh = 1; else if (a.u.v > 0) sv = 1; else st = 1;
+  S.selProv = pid;
+  refreshMap();
+  renderUI();
+}
+// 7. Приказ на свободное перемещение (с разделением отряда или целиком)
+function orderSquadMove(sqId, targetPid, targetX, targetY) {
+  const sq = S.squads.find(x => x.id === sqId);
+  if (!sq) return;
+
+  const fromProv = P[sq.pid], toProv = P[targetPid];
+  if (!toProv) return;
+
+  const canEnter = (toProv.o === sq.o) ||
+                   (fromProv.id === toProv.id) ||
+                   fromProv.l.includes(toProv.id) ||
+                   P.some(x => x.o === sq.o && x.l.includes(toProv.id));
+
+  if (!canEnter) {
+    logMsg('⚠️ Слишком далеко! Сначала выйдите к границе этого сектора.');
+    return;
+  }
+
+  if (sq.o === S.fac && toProv.o !== S.fac && S.pacts[toProv.o] > 0) {
+    logMsg(`🤝 Действует пакт с «${F[toProv.o].n}» (${S.pacts[toProv.o]} тик.)!`);
+    return;
+  }
+
+  let mover = sq;
+  const needSplit = (S.pct < 100 || moveOnlyType !== null);
+  if (sq.o === S.fac && needSplit) {
+    let si = 0, sh = 0, sv = 0, st = 0;
+    if (moveOnlyType) {
+      if (moveOnlyType === 'i') si = Math.max(1, Math.ceil(sq.u.i * S.pct / 100));
+      if (moveOnlyType === 'h') sh = Math.max(1, Math.ceil(sq.u.h * S.pct / 100));
+      if (moveOnlyType === 'v') sv = Math.max(1, Math.ceil(sq.u.v * S.pct / 100));
+      if (moveOnlyType === 't') st = Math.max(1, Math.ceil(sq.u.t * S.pct / 100));
+    } else {
+      si = Math.floor(sq.u.i * S.pct / 100);
+      sh = Math.floor(sq.u.h * S.pct / 100);
+      sv = Math.floor(sq.u.v * S.pct / 100);
+      st = Math.floor(sq.u.t * S.pct / 100);
+      if (si + sh + sv + st === 0 && tot(sq.u) > 0) {
+        if (sq.u.i > 0) si = 1; else if (sq.u.h > 0) sh = 1; else if (sq.u.v > 0) sv = 1; else st = 1;
+      }
+    }
+    si = Math.min(si, sq.u.i); sh = Math.min(sh, sq.u.h); sv = Math.min(sv, sq.u.v); st = Math.min(st, sq.u.t);
+    if (si + sh + sv + st <= 0) return;
+
+    if (si + sh + sv + st < tot(sq.u)) {
+      sq.u.i -= si; sq.u.h -= sh; sq.u.v -= sv; sq.u.t -= st;
+      mover = createSquad(sq.o, sq.pid, sq.x, sq.y, { i: si, h: sh, v: sv, t: st });
     }
   }
 
-  si = Math.min(si, a.u.i); sh = Math.min(sh, a.u.h); sv = Math.min(sv, a.u.v); st = Math.min(st, a.u.t);
-  if (si + sh + sv + st <= 0) return;
-
-  const fuelNeed = sv * 2 + st * 4;
-  if (a.o === S.fac && S.f < fuelNeed) {
-    logMsg(`Нужно ${fuelNeed} топлива для выезда техники!`);
-    return;
+  // Внутри своего района манёвры бесплатные, топливо тратится только при переходе в другой район на технике
+  if (sq.o === S.fac && targetPid !== sq.pid) {
+    const fuelNeed = mover.u.v * 2 + mover.u.t * 4;
+    if (S.f < fuelNeed) {
+      logMsg(`Нужно ${fuelNeed} топлива для марша техники в другой район!`);
+      return;
+    }
+    S.f -= fuelNeed;
   }
-  if (a.o === S.fac) S.f -= fuelNeed;
 
-  a.u.i -= si; a.u.h -= sh; a.u.v -= sv; a.u.t -= st;
+  mover.tx = Math.max(40, Math.min(860, targetX));
+  mover.ty = Math.max(45, Math.min(710, targetY));
+  mover.tPid = targetPid;
 
-  const hasVokzal = P.some(x => x.n === 'Вокзал' && x.o === a.o);
-  const spd = (sv > 0 || st > 0 ? 1.35 : 1.0) * (hasVokzal ? 1.25 : 1.0);
-  const dist = Math.hypot(b.x - a.x, b.y - a.y);
-  const sec = Math.max(3, Math.round(dist / (24 * spd)));
-
-  S.m.push({ o: a.o, f: fromNid, t: toNid, u: { i: si, h: sh, v: sv, t: st }, tt: sec, tl: sec });
-  if (a.o === S.fac) {
+  if (sq.o === S.fac) {
     haptic('medium');
-    logMsg(`${b.o === S.fac ? 'Передислокация' : 'Штурм рубежа'}: ${a.name} → ${b.name} (${sec}с)`);
+    S.selSquadId = -1;
+    logMsg(toProv.o === S.fac ? `▶ Манёвр в секторе «${toProv.n}»` : `⚔️ Наступление на «${toProv.n}»!`);
     renderUI();
   }
   refreshMap();
 }
-window.launchMarch = launchMarch;
 
-// 9. Движение по дорогам и поэтапные бои на рубежах
-function stepMarches() {
-  const fx = document.getElementById('g-fx');
-  const mLayer = document.getElementById('marches-layer');
-  if (S.m.length === 0) {
-    if (fx && fx.innerHTML) fx.innerHTML = '';
-    if (mLayer && mLayer.innerHTML) mLayer.innerHTML = '';
-    return;
-  }
+// 8. Плавное движение отрядов в реальном времени и столкновения
+function stepSquads() {
+  let moved = false;
+  const hasVokzalMap = {};
+  P.forEach(p => { if (p.n === 'Вокзал' && p.o !== 'neutral') hasVokzalMap[p.o] = true; });
 
-  let linesHTML = '', squadsHTML = '';
-  for (let i = S.m.length - 1; i >= 0; i--) {
-    const m = S.m[i];
-    m.tl -= 0.25;
-    if (m.tl <= 0) {
-      resolveArrival(m);
-      S.m.splice(i, 1);
-      continue;
+  for (let i = S.squads.length - 1; i >= 0; i--) {
+    const sq = S.squads[i];
+    if (sq.tx === null || sq.ty === null) continue;
+
+    moved = true;
+    const dx = sq.tx - sq.x, dy = sq.ty - sq.y;
+    const dist = Math.hypot(dx, dy);
+    const baseSpd = (sq.u.v > 0 || sq.u.t > 0) ? 7.5 : 5.2;
+    const spd = baseSpd * (hasVokzalMap[sq.o] ? 1.25 : 1.0);
+
+    if (dist <= spd) {
+      sq.x = sq.tx;
+      sq.y = sq.ty;
+      sq.pid = sq.tPid;
+      sq.tx = null;
+      sq.ty = null;
+      onSquadArrived(sq);
+    } else {
+      sq.x += (dx / dist) * spd;
+      sq.y += (dy / dist) * spd;
     }
-
-    if (!isNodeVisible(m.f) && !isNodeVisible(m.t)) continue;
-
-    const a = N[m.f], b = N[m.t];
-    const p = 1 - m.tl / m.tt;
-    const cx = a.x + (b.x - a.x) * p;
-    const cy = a.y + (b.y - a.y) * p;
-    const isAtk = b.o !== m.o;
-    const col = isAtk ? '#ff595e' : '#74c69d';
-    const mk = isAtk ? 'url(#atk-arrow)' : 'url(#mov-arrow)';
-
-    linesHTML += `<line x1="${cx}" y1="${cy}" x2="${b.x}" y2="${b.y}" class="mvline" style="stroke:${col}" marker-end="${mk}"/>`;
-
-    const spr = m.u.t > 0 ? 'apc.png' : (m.u.v > 0 ? 'truck.png' : (m.u.h > 0 ? 'assault.png' : 'sold.png'));
-    const cls = (m.u.t > 0 || m.u.v > 0) ? 'sup-unit veh' : 'sup-unit';
-    const tagCls = m.o !== S.fac ? 'sup-tag enemy' : 'sup-tag';
-    squadsHTML += `
-      <div class="sup-stack" style="left:${cx}px;top:${cy}px;pointer-events:none">
-        <div class="${cls}"><img class="sup-sprite" src="assets/${spr}"></div>
-        <div class="${tagCls}"><i class="dot" style="background:${F[m.o].c}"></i>${tot(m.u)}</div>
-        <div class="march-eta">${Math.ceil(m.tl)}с</div>
-      </div>`;
   }
 
-  if (fx) fx.innerHTML = linesHTML;
-  if (mLayer) mLayer.innerHTML = squadsHTML;
+  for (let i = 0; i < S.squads.length; i++) {
+    const a = S.squads[i];
+    if (tot(a.u) <= 0) continue;
+    for (let j = i + 1; j < S.squads.length; j++) {
+      const b = S.squads[j];
+      if (tot(b.u) <= 0 || a.o === b.o) continue;
+      if (Math.hypot(a.x - b.x, a.y - b.y) < 28) {
+        resolveSquadClash(a, b);
+        moved = true;
+      }
+    }
+  }
+
+  for (let i = S.squads.length - 1; i >= 0; i--) {
+    if (tot(S.squads[i].u) <= 0) {
+      if (S.selSquadId === S.squads[i].id) S.selSquadId = -1;
+      S.squads.splice(i, 1);
+      moved = true;
+    }
+  }
+
+  if (moved) renderSquads();
+}
+
+function onSquadArrived(sq) {
+  const prov = P[sq.pid];
+  if (prov.o !== sq.o) {
+    const defenders = S.squads.filter(x => x.pid === prov.id && x.o !== sq.o && tot(x.u) > 0);
+    if (defenders.length === 0) {
+      if (prov.n === 'Крикова' && !prov._cricovaUsed && prov.o !== 'neutral') {
+        prov._cricovaUsed = true;
+        createSquad(prov.o, prov.id, prov.x, prov.y, { i: 2, h: 1, v: 0, t: 0 });
+        if (sq.o === S.fac) logMsg('🕳️ Катакомбы Крикова! Из подземелий вышел резерв.');
+        refreshMap();
+        return;
+      }
+      const oldOwner = prov.o;
+      prov.o = sq.o;
+      if (prov.b.w > 0) prov.b.w = 0;
+      if (sq.o === S.fac) {
+        haptic('heavy');
+        logMsg(`🏆 Район «${prov.n}» захвачен!`);
+        checkQuests();
+      } else if (oldOwner === S.fac) {
+        haptic('heavy');
+        logMsg(`🚨 Враг захватил район «${prov.n}»!`);
+      }
+      checkWin();
+      refreshMap();
+      renderUI();
+    }
+  }
 }
 
 function spawnBattleFX(x, y, text) {
@@ -437,90 +444,46 @@ function spawnBattleFX(x, y, text) {
   setTimeout(() => el.remove(), 1350);
 }
 
-function syncProvinceOwner(pid) {
-  P[pid].o = N[pid * 3].o;
-}
+function resolveSquadClash(a, b) {
+  const prov = P[b.pid];
+  const nightA = S.isNight ? (1 + (a.u.h * 0.4) / Math.max(1, tot(a.u))) : 1.0;
+  const nightB = S.isNight ? (1 + (b.u.h * 0.4) / Math.max(1, tot(b.u))) : 1.0;
 
-function resolveArrival(m) {
-  const dest = N[m.t];
-  if (dest.o === m.o) {
-    dest.u.i += m.u.i; dest.u.h += m.u.h; dest.u.v += m.u.v; dest.u.t += m.u.t;
-    refreshMap();
-    return;
+  let pwrA = pwr(a.u) * (a.o === 'sport' ? 1.2 : 1.0) * nightA;
+  let pwrB = pwr(b.u) * (b.o === 'sport' ? 1.2 : 1.0) * nightB;
+
+  if (prov.o === b.o) {
+    const barEff = Math.max(1.0, 1.35 - a.u.t * 0.12);
+    const kodruBonus = prov.l.some(i => P[i].n === 'Кодру' && P[i].o === b.o) ? 1.2 : 1.0;
+    pwrB *= (prov.b.w > 0 ? barEff : 1.0) * (b.o === 'alko' ? 1.15 : 1.0) * kodruBonus;
   }
 
-  const prov = P[dest.pid];
-  const nightBonus = S.isNight ? (1 + (m.u.h * 0.4) / Math.max(1, tot(m.u))) : 1.0;
-  let atkPwr = pwr(m.u) * (m.o === 'sport' ? 1.2 : 1.0) * nightBonus;
-
-  const barEff = Math.max(1.0, 1.35 - m.u.t * 0.12);
-  const kodruBonus = prov.l.some(i => P[i].n === 'Кодру' && P[i].o === dest.o) ? 1.2 : 1.0;
-  let defMult = (prov.b.w > 0 ? barEff : 1.0) * (dest.o === 'alko' ? 1.15 : 1.0) * kodruBonus;
-  let defPwr = pwr(dest.u) * defMult;
-
-  if (isNodeVisible(dest.id)) {
-    spawnBattleFX(dest.x, dest.y, `💥 ${Math.round(atkPwr)} vs ${Math.round(defPwr)}`);
+  if (isPointVisible(b.x, b.y, b.pid)) {
+    spawnBattleFX(b.x, b.y, `💥 ${Math.round(pwrA)} vs ${Math.round(pwrB)}`);
   }
 
-  if (atkPwr > defPwr) {
-    if (prov.n === 'Крикова' && dest.kind === 'hq' && !prov._cricovaUsed && tot(dest.u) > 0) {
-      prov._cricovaUsed = true;
-      dest.u = { i: 2, h: 1, v: 0, t: 0 };
-      if (m.o === S.fac) logMsg('🕳️ Катакомбы Крикова! Гарнизон ушёл в подземелья.');
-      refreshMap();
-      renderUI();
-      return;
-    }
-
-    const surv = Math.max(0.2, (atkPwr - defPwr) / Math.max(1, atkPwr));
-    dest.o = m.o;
-    dest.u = {
-      i: Math.round(m.u.i * surv),
-      h: Math.round(m.u.h * surv),
-      v: Math.round(m.u.v * surv),
-      t: Math.round(m.u.t * surv)
-    };
-    if (tot(dest.u) === 0) dest.u.i = 1;
-
-    if (dest.kind === 'hq') {
-      syncProvinceOwner(dest.pid);
-      if (prov.b.w > 0) prov.b.w = 0;
-    }
-
-    if (m.o === S.fac) {
-      haptic('heavy');
-      logMsg(dest.kind === 'hq' ? `🏆 Район ${prov.n} захвачен!` : `🚩 Занят рубеж: ${dest.name}`);
-      checkQuests();
-    } else if (dest.o === S.fac) {
-      haptic('heavy');
-      logMsg(`🚨 Враг прорвал рубеж: ${dest.name}!`);
-    }
+  if (pwrA >= pwrB) {
+    const surv = Math.max(0.2, (pwrA - pwrB) / Math.max(1, pwrA));
+    a.u = { i: Math.round(a.u.i * surv), h: Math.round(a.u.h * surv), v: Math.round(a.u.v * surv), t: Math.round(a.u.t * surv) };
+    if (tot(a.u) === 0) a.u.i = 1;
+    b.u = { i: 0, h: 0, v: 0, t: 0 };
+    a.tx = null; a.ty = null;
+    onSquadArrived(a);
   } else {
-    const defRatio = Math.max(0.2, (defPwr - atkPwr) / Math.max(1, defPwr));
-    dest.u = {
-      i: Math.round(dest.u.i * defRatio),
-      h: Math.round(dest.u.h * defRatio),
-      v: Math.round(dest.u.v * defRatio),
-      t: Math.round(dest.u.t * defRatio)
-    };
-    if (m.o === S.fac) logMsg(`❌ Атака на ${dest.name} отбита.`);
+    const surv = Math.max(0.2, (pwrB - pwrA) / Math.max(1, pwrB));
+    b.u = { i: Math.round(b.u.i * surv), h: Math.round(b.u.h * surv), v: Math.round(b.u.v * surv), t: Math.round(b.u.t * surv) };
+    if (tot(b.u) === 0) b.u.i = 1;
+    a.u = { i: 0, h: 0, v: 0, t: 0 };
   }
-
-  checkWin();
-  refreshMap();
-  renderUI();
 }
-// 10. Нижняя панель управления узлом и выделенным отрядом
+// 9. Нижняя панель управления районом и выделенным отрядом
 let moveOnlyType = null;
 
 function renderUI() {
-  const nd = N[S.selNode];
-  const prov = P[nd.pid];
-  const isMineNode = nd.o === S.fac;
-  const isMineProv = prov.o === S.fac;
-  const vis = isNodeVisible(nd.id);
+  const prov = P[S.selProv];
+  const isMine = prov.o === S.fac;
 
-  // Расчёт дохода по захваченным районам
+  // Расчёт дохода по 16 районам
   let incC = 0, incA = 0, incF = 0;
   P.forEach(x => {
     if (x.o !== S.fac) return;
@@ -537,11 +500,10 @@ function renderUI() {
   document.getElementById('r-fuel').textContent = S.f;
   document.getElementById('i-fuel').textContent = `+${incF}/тик`;
 
-  // Заголовок выбранного тактического узла
-  document.getElementById('p-name').textContent = nd.name;
+  document.getElementById('p-name').textContent = prov.n;
   const ow = document.getElementById('p-owner');
-  ow.textContent = isMineNode ? (nd.kind === 'hq' ? 'Ваш штаб' : 'Ваш рубеж') : F[nd.o].n;
-  ow.style.background = F[nd.o].fill;
+  ow.textContent = isMine ? 'Ваш сектор' : F[prov.o].n;
+  ow.style.background = F[prov.o].fill;
 
   const perks = {
     'Центр': '+25 MDL', 'Рынок': '+6 патр.', 'Вокзал': '+25% скор.',
@@ -552,7 +514,7 @@ function renderUI() {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('act', t.dataset.tab === S.tab));
   const box = document.getElementById('tab-content');
 
-  // Вкладка 4: ШТАБ (Пакты, Подкуп нейтральных районов, Чёрный рынок)
+  // Вкладка 4: ШТАБ (Дипломатия, Пакты, Подкуп нейтралов, Чёрный рынок)
   if (S.tab === 'diplo') {
     const ammoCost = Math.round(45 * S.marketRate);
     const fuelCost = Math.round(40 * S.marketRate);
@@ -579,31 +541,31 @@ function renderUI() {
     return;
   }
 
-  // Если выбран вражеский/нейтральный узел
-  if (!isMineNode) {
-    const canBribe = (prov.o === 'neutral' && nd.kind === 'hq' && P.some(x => x.o === S.fac && x.l.includes(prov.id)));
+  // Если выбран чужой сектор (и при этом не выделен свой отряд)
+  if (!isMine && S.selSquadId < 0) {
+    const canBribe = (prov.o === 'neutral' && P.some(x => x.o === S.fac && x.l.includes(prov.id)));
     const bribeCost = 160;
-    const garTxt = vis
-      ? `Гарнизон узла: 🪖 ${nd.u.i} | 🔫 ${nd.u.h} | 🚙 ${nd.u.v} | 🛡️ ${nd.u.t}`
-      : '❓ Туман войны (подведите войска к соседнему рубежу)';
+    const enemiesHere = S.squads.filter(x => x.pid === prov.id && x.o !== S.fac);
+    const totalEnemy = enemiesHere.reduce((acc, s) => acc + tot(s.u), 0);
+    const vis = isPointVisible(prov.x, prov.y, prov.id);
+
     box.innerHTML = `
       <div class="split-bar" style="justify-content:space-between">
-        <span class="split-lbl">${garTxt}</span>
+        <span class="split-lbl">${vis ? `Силы в районе: ~${totalEnemy} ед. (${enemiesHere.length} отр.)` : '❓ Туман войны (подведите разведку)'}</span>
         ${canBribe
           ? `<button class="diplo-btn" ${S.c < bribeCost ? 'disabled' : ''} onclick="bribeProv(${prov.id},${bribeCost})">Подкуп ${bribeCost}</button>`
           : ''}
       </div>
       <div style="font-size:10.5px;color:#aebaae;text-align:center">
-        Нажмите на <b>свой отряд</b> на карте (выделится золотым кольцом), затем нажмите сюда для штурма.
+        Нажмите на <b>свой отряд</b> на карте, затем тапните в любую точку этого района для штурма.
       </div>`;
     return;
   }
-  // Вкладка 1: ОТРЯД (управление выделенным юнитом или выбор отряда в узле)
+  // Вкладка 1: ОТРЯД (свободное перемещение по кликам и слияние групп)
   if (S.tab === 'move') {
-    const activeNid = S.selUnitNode >= 0 ? S.selUnitNode : nd.id;
-    const activeNd = N[activeNid];
-    const hasUnits = tot(activeNd.u) > 0;
-    const isArmed = (S.selUnitNode === activeNid && hasUnits);
+    const selSq = S.squads.find(x => x.id === S.selSquadId && x.o === S.fac);
+    const localSquads = S.squads.filter(x => x.pid === prov.id && x.o === S.fac && tot(x.u) > 0);
+    const firstLocal = localSquads[0];
 
     box.innerHTML = `
       <div class="split-bar">
@@ -616,17 +578,24 @@ function renderUI() {
         <button class="pct-btn ${moveOnlyType === 'v' ? 'act' : ''}" onclick="setType('v')">Тач</button>
         <button class="pct-btn ${moveOnlyType === 't' ? 'act' : ''}" onclick="setType('t')">БТР</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-        <span style="font-size:10.5px;color:${isArmed ? '#ffd166' : '#b7c2b8'};font-weight:700">
-          ${isArmed ? '🎯 Отряд готов к маршу! Тапните по зелёному/красному узлу.' : (hasUnits ? 'Нажмите на свой отряд на карте или кнопку справа:' : 'В этом узле нет войск.')}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:5px">
+        <span style="font-size:10px;color:${selSq ? '#ffd166' : '#b7c2b8'};font-weight:700">
+          ${selSq
+            ? `🎯 Отряд #${selSq.id} (${tot(selSq.u)} ед.) — тапните в ЛЮБУЮ точку на карте!`
+            : `Отрядов в районе: ${localSquads.length}. Нажмите на отряд на карте для манёвра.`}
         </span>
-        ${hasUnits
-          ? `<button class="diplo-btn" style="background:${isArmed ? '#5c2323' : '#2d3b2f'};border-color:${isArmed ? '#ff595e' : '#ffd166'};white-space:nowrap" onclick="toggleArm(${activeNid})">${isArmed ? '✕ Отмена' : '🎯 Выделить'}</button>`
-          : ''}
+        <div style="display:flex;gap:4px;flex-shrink:0">
+          ${localSquads.length >= 2
+            ? `<button class="diplo-btn" onclick="mergeSquads(${prov.id})">Слить</button>`
+            : ''}
+          ${selSq
+            ? `<button class="diplo-btn" style="background:#5c2323;border-color:#ff595e" onclick="clearSquadSel()">✕</button>`
+            : (firstLocal ? `<button class="diplo-btn" style="border-color:#ffd166" onclick="selectSquad(${firstLocal.id})">🎯 Выбрать</button>` : '')}
+        </div>
       </div>`;
   }
 
-  // Вкладка 2: НАЙМ (можно нанять бойцов сразу в Штаб или прямо на приграничный Рубеж)
+  // Вкладка 2: НАЙМ
   if (S.tab === 'hire') {
     const disc = S.fac === 'shpana' ? 0.85 : 1.0;
     const vehDisc = P.some(x => x.n === 'Сынжера' && x.o === S.fac) ? 0.8 : 1.0;
@@ -649,45 +618,72 @@ function renderUI() {
       </div>`;
   }
 
-  // Вкладка 3: СТРОЙКА (на уровне района)
+  // Вкладка 3: СТРОЙКА
   if (S.tab === 'build') {
     box.innerHTML = `
       <div class="grid-btns three">
-        <button class="act-btn" ${!isMineProv || prov.b.s > 0 || S.c < 260 ? 'disabled' : ''} onclick="build('s',260)">
+        <button class="act-btn" ${!isMine || prov.b.s > 0 || S.c < 260 ? 'disabled' : ''} onclick="build('s',260)">
           <img src="assets/workshop.png"><span class="act-t">${prov.b.s ? '✓ Цех' : 'Цех'}</span><span class="act-c">${prov.b.s ? '+20 MDL' : '260 MDL'}</span>
         </button>
-        <button class="act-btn" ${!isMineProv || prov.b.a > 0 || S.c < 200 ? 'disabled' : ''} onclick="build('a',200)">
+        <button class="act-btn" ${!isMine || prov.b.a > 0 || S.c < 200 ? 'disabled' : ''} onclick="build('a',200)">
           <img src="assets/gas.png"><span class="act-t">${prov.b.a ? '✓ АЗС' : 'АЗС'}</span><span class="act-c">${prov.b.a ? '+5 топл.' : '200 MDL'}</span>
         </button>
-        <button class="act-btn" ${!isMineProv || prov.b.w > 0 || S.c < 180 ? 'disabled' : ''} onclick="build('w',180)">
+        <button class="act-btn" ${!isMine || prov.b.w > 0 || S.c < 180 ? 'disabled' : ''} onclick="build('w',180)">
           <img src="assets/barricade.png"><span class="act-t">${prov.b.w ? '✓ Радар+ДОТ' : 'Радар+ДОТ'}</span><span class="act-c">${prov.b.w ? 'Обзор+Защ' : '180 MDL'}</span>
         </button>
       </div>`;
   }
 }
 
-window.toggleArm = nid => {
-  S.selUnitNode = (S.selUnitNode === nid) ? -1 : nid;
-  haptic('medium');
-  refreshMap();
-  renderUI();
-};
+window.selectSquad = id => { S.selSquadId = id; haptic('medium'); refreshMap(); renderUI(); };
+window.clearSquadSel = () => { S.selSquadId = -1; refreshMap(); renderUI(); };
 window.setPct = v => { S.pct = v; renderUI(); };
 window.setType = t => { moveOnlyType = t; renderUI(); };
 
-window.hire = (type, costC, costA, costF) => {
-  const nd = N[S.selNode];
-  if (nd.o !== S.fac || S.c < costC || S.a < costA || S.f < costF) return;
-  S.c -= costC; S.a -= costA; S.f -= costF;
-  nd.u[type] += (type === 'i' || type === 'h') ? 2 : 1;
+window.mergeSquads = pid => {
+  const list = S.squads.filter(x => x.pid === pid && x.o === S.fac && tot(x.u) > 0);
+  if (list.length < 2) return;
+  const main = list[0];
+  for (let k = 1; k < list.length; k++) {
+    main.u.i += list[k].u.i;
+    main.u.h += list[k].u.h;
+    main.u.v += list[k].u.v;
+    main.u.t += list[k].u.t;
+    list[k].u = { i: 0, h: 0, v: 0, t: 0 };
+  }
+  S.squads = S.squads.filter(x => tot(x.u) > 0);
+  S.selSquadId = main.id;
   haptic('medium');
-  logMsg(`Пополнение прибыло: ${nd.name}`);
+  logMsg(`Отряды в секторе «${P[pid].n}» объединены!`);
+  refreshMap();
+  renderUI();
+};
+
+window.hire = (type, costC, costA, costF) => {
+  const prov = P[S.selProv];
+  if (prov.o !== S.fac || S.c < costC || S.a < costA || S.f < costF) return;
+  S.c -= costC; S.a -= costA; S.f -= costF;
+  const add = (type === 'i' || type === 'h') ? 2 : 1;
+
+  let sq = S.squads.find(x => x.pid === prov.id && x.o === S.fac && x.tx === null && Math.hypot(x.x - prov.x, x.y - prov.y) < 35);
+  if (sq) {
+    sq.u[type] += add;
+  } else {
+    const ox = prov.x + (Math.random() * 28 - 14);
+    const oy = prov.y + (Math.random() * 28 - 14);
+    const u = { i: 0, h: 0, v: 0, t: 0 };
+    u[type] = add;
+    sq = createSquad(S.fac, prov.id, ox, oy, u);
+  }
+  S.selSquadId = sq.id;
+  haptic('medium');
+  logMsg(`Пополнение в «${prov.n}» готово к манёвру!`);
   refreshMap();
   renderUI();
 };
 
 window.build = (type, cost) => {
-  const prov = P[N[S.selNode].pid];
+  const prov = P[S.selProv];
   if (prov.o !== S.fac || prov.b[type] > 0 || S.c < cost) return;
   S.c -= cost;
   prov.b[type] = 1;
@@ -712,9 +708,9 @@ window.bribeProv = (pid, cost) => {
   if (!prov || prov.o !== 'neutral' || S.c < cost) return;
   S.c -= cost;
   prov.o = S.fac;
-  [0, 1, 2].forEach(off => { N[pid * 3 + off].o = S.fac; });
+  S.squads.forEach(sq => { if (sq.pid === pid && sq.o === 'neutral') sq.o = S.fac; });
   haptic('heavy');
-  logMsg(`💰 Весь район ${prov.n} (штаб и рубежи) перешёл к вам!`);
+  logMsg(`💰 Район ${prov.n} перешёл на вашу сторону без боя!`);
   checkQuests();
   checkWin();
   refreshMap();
@@ -730,7 +726,7 @@ window.buyRes = (res, cost, amt) => {
   logMsg(`Куплено +${amt} ${res === 'a' ? 'патронов' : 'топлива'} на Чёрном рынке`);
   renderUI();
 };
-// 11. Экономика 16 районов, Ночной цикл и умный ИИ с обороной границ
+// 10. Экономика 16 районов, Ночной цикл и умный ИИ со свободными отрядами
 function tickEconomy() {
   S.tickCount++;
   S.isNight = (S.tickCount % 4 === 3);
@@ -764,43 +760,54 @@ function tickAI() {
   const facs = Object.keys(S.ai).filter(k => k !== S.fac);
   const fk = facs[aiIdx % facs.length]; aiIdx++;
   const myProvs = P.filter(x => x.o === fk);
-  const myNodes = N.filter(x => x.o === fk);
-  if (!myProvs.length || !myNodes.length) return;
+  const mySquads = S.squads.filter(x => x.o === fk && tot(x.u) > 0);
+  if (!myProvs.length) return;
   const b = S.ai[fk];
 
-  // Стройка в штабах ИИ и найм войск сразу на приграничные рубежи
   const prov = myProvs.find(x => x.l.some(i => P[i].o !== fk)) || myProvs[0];
-  const borderNd = myNodes.find(x => x.kind === 'outpost' && x.l.some(i => N[i].o !== fk)) || myNodes[0];
+  let sq = mySquads.find(x => x.pid === prov.id && x.tx === null);
+
+  const addAiUnit = (type, cnt) => {
+    if (sq) { sq.u[type] += cnt; }
+    else {
+      const u = { i: 0, h: 0, v: 0, t: 0 }; u[type] = cnt;
+      sq = createSquad(fk, prov.id, prov.x + (Math.random() * 24 - 12), prov.y + (Math.random() * 24 - 12), u);
+    }
+    refreshMap();
+  };
 
   if (b.c >= 260 && !prov.b.s) { b.c -= 260; prov.b.s = 1; refreshMap(); }
-  else if (b.c >= 240 && b.a >= 25 && b.f >= 18) { b.c -= 240; b.a -= 25; b.f -= 18; borderNd.u.t += 1; refreshMap(); }
+  else if (b.c >= 240 && b.a >= 25 && b.f >= 18) { b.c -= 240; b.a -= 25; b.f -= 18; addAiUnit('t', 1); }
   else if (b.c >= 180 && !prov.b.w) { b.c -= 180; prov.b.w = 1; refreshMap(); }
-  else if (b.c >= 130 && b.a >= 15 && b.f >= 10) { b.c -= 130; b.a -= 15; b.f -= 10; borderNd.u.v += 1; refreshMap(); }
-  else if (b.c >= 70 && b.a >= 10) { b.c -= 70; b.a -= 10; borderNd.u.h += 2; refreshMap(); }
+  else if (b.c >= 130 && b.a >= 15 && b.f >= 10) { b.c -= 130; b.a -= 15; b.f -= 10; addAiUnit('v', 1); }
+  else if (b.c >= 70 && b.a >= 10) { b.c -= 70; b.a -= 10; addAiUnit('h', 2); }
 
-  // Атака ИИ по пограничным узлам или переброска из штаба на границу
-  const atk = myNodes.filter(x => tot(x.u) >= 5).sort((a, b) => pwr(b.u) - pwr(a.u))[0];
+  const atk = mySquads.filter(x => tot(x.u) >= 8 && x.tx === null).sort((a, b) => pwr(b.u) - pwr(a.u))[0];
   if (atk) {
-    const targets = atk.l.map(i => N[i])
+    const atkProv = P[atk.pid];
+    const targets = atkProv.l.map(i => P[i])
       .filter(x => x.o !== fk && !(x.o === S.fac && S.pacts[fk] > 0))
-      .sort((a, b) => pwr(a.u) - pwr(b.u));
+      .sort((a, b) => {
+        const pa = S.squads.filter(s => s.pid === a.id && s.o !== fk).reduce((acc, s) => acc + pwr(s.u), 0);
+        const pb = S.squads.filter(s => s.pid === b.id && s.o !== fk).reduce((acc, s) => acc + pwr(s.u), 0);
+        return pa - pb;
+      });
     const tgt = targets[0];
-    if (tgt && pwr(atk.u) * 0.8 > pwr(tgt.u)) {
-      if (tgt.o === S.fac) logMsg(`⚠️ ${F[fk].n} атакуют узел ${tgt.name}!`);
-      launchMarch(atk.id, tgt.id, 75);
-    } else if (atk.kind === 'hq') {
-      const outpost = atk.l.map(i => N[i]).find(x => x.o === fk && x.kind === 'outpost');
-      if (outpost && tot(outpost.u) < 4) launchMarch(atk.id, outpost.id, 60);
+    if (tgt) {
+      const defPwr = S.squads.filter(s => s.pid === tgt.id && s.o !== fk).reduce((acc, s) => acc + pwr(s.u), 0);
+      if (pwr(atk.u) * 0.8 > defPwr) {
+        if (tgt.o === S.fac) logMsg(`⚠️ ${F[fk].n} наступают на «${tgt.n}»!`);
+        orderSquadMove(atk.id, tgt.id, tgt.x, tgt.y);
+      }
     }
   }
 }
 
 function checkQuests() {
   const mineProvs = P.filter(x => x.o === S.fac).length;
-  const hasOutpostMove = N.some(x => x.o === S.fac && x.kind === 'outpost' && tot(x.u) >= 3);
   const qt = document.getElementById('quest-text');
 
-  if (S.questStep === 0 && (mineProvs >= 2 || hasOutpostMove)) {
+  if (S.questStep === 0 && mineProvs >= 2) {
     S.questStep = 1; S.c += 150;
     logMsg('★ Задача выполнена! Награда: +150 MDL');
     qt.textContent = 'Захватите пригород (Кодру, Ватра, Крикова, Сынжера) или ключевой узел (+200 MDL).';
@@ -816,10 +823,10 @@ function checkWin() {
   if (mine === P.length) {
     S.ok = false;
     document.getElementById('m-win').classList.remove('hide');
-  } else if (mine === 0) {
+  } else if (mine === 0 && S.squads.filter(x => x.o === S.fac).length === 0) {
     S.ok = false;
     document.getElementById('win-t').textContent = 'ПОРАЖЕНИЕ';
-    document.getElementById('win-d').textContent = 'Все ваши штабы в Кишинёве захвачены.';
+    document.getElementById('win-d').textContent = 'Ваша группировка выбита из Кишинёва.';
     document.getElementById('m-win').classList.remove('hide');
   }
 }
@@ -829,7 +836,7 @@ function logMsg(txt) {
   if (el) el.textContent = txt;
 }
 
-// 12. Камера 60 FPS (плавный зум в точку между двумя пальцами + блокировка свайпа)
+// 11. Камера 60 FPS (плавный зум в точку между двумя пальцами + блокировка свайпа)
 let cam = { x: 0, y: 0, s: 1 };
 function applyCam() {
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -932,23 +939,24 @@ function startGame(facKey) {
   haptic('medium');
   S.fac = facKey;
   S.ok = true;
-  buildTacticalNodes();
+  S.squads = [];
+  nextSquadId = 1;
 
-  Object.entries(F).forEach(([k, v]) => {
-    if (v.start >= 0) {
-      const pid = v.start;
-      P[pid].o = k;
-      N[pid * 3].o = k;
-      N[pid * 3].u = { i: 5, h: 2, v: 1, t: 0 };
-      N[pid * 3 + 1].o = k;
-      N[pid * 3 + 1].u = { i: 2, h: 0, v: 0, t: 0 };
-      N[pid * 3 + 2].o = k;
-      N[pid * 3 + 2].u = { i: 2, h: 0, v: 0, t: 0 };
+  P.forEach(p => {
+    // Проверяем, является ли район стартовым для одной из банд
+    const ownerEntry = Object.entries(F).find(([k, v]) => v.start === p.id);
+    if (ownerEntry) {
+      const k = ownerEntry[0];
+      p.o = k;
+      createSquad(k, p.id, p.x, p.y, { i: 6, h: 2, v: 1, t: 0 });
+    } else {
+      p.o = 'neutral';
+      createSquad('neutral', p.id, p.x, p.y, { i: 4, h: 1, v: 0, t: 0 });
     }
   });
 
-  S.selNode = F[facKey].start * 3;
-  S.selUnitNode = -1;
+  S.selProv = F[facKey].start;
+  S.selSquadId = -1;
   document.getElementById('m-start').classList.add('hide');
   drawMap();
   refreshMap();
@@ -976,8 +984,8 @@ function init() {
 
   setInterval(() => {
     if (!S.ok) return;
-    stepMarches();
-  }, 250);
+    stepSquads();
+  }, 200);
 
   setInterval(() => {
     if (!S.ok) return;
