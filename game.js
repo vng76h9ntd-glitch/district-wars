@@ -120,8 +120,14 @@ function drawMap() {
     <image href="assets/desk-frame.png" x="-110" y="-95" width="1120" height="940" preserveAspectRatio="none" pointer-events="none"/>
   `;
 
-  svg.querySelectorAll('.provf').forEach(el => {
-    el.addEventListener('click', () => onProvClick(+el.dataset.id));
+    svg.querySelectorAll('.provf').forEach(el => {
+    let tx = 0, ty = 0;
+    el.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
+    el.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - tx, e.clientY - ty) < 8) {
+        onProvClick(+el.dataset.id);
+      }
+    });
   });
 }
 // 5. Обновление визуала карты, построек, Тумана войны (?) и разделённых юнитов
@@ -694,8 +700,24 @@ function initCam() {
   const vp = document.getElementById('viewport');
   let drag = false, sx = 0, sy = 0, pinchD = 0;
 
+  vp.addEventListener('pointerdown', e => {
+    if (e.target.closest('button,.modal,#bottom-panel')) return;
+    if (pinchD > 0) return;
+    drag = true;
+    sx = e.clientX - cam.x;
+    sy = e.clientY - cam.y;
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!drag || pinchD > 0) return;
+    cam.x = e.clientX - sx;
+    cam.y = e.clientY - sy;
+    applyCam();
+  });
+
+  window.addEventListener('pointerup', () => { drag = false; });
+
   vp.addEventListener('touchstart', e => {
-    if (!e.target.closest('button,.modal,#bottom-panel')) e.preventDefault();
     if (e.touches.length === 2) {
       drag = false;
       pinchD = Math.hypot(
@@ -703,31 +725,20 @@ function initCam() {
         e.touches[0].clientY - e.touches[1].clientY
       );
     }
-  }, { passive: false });
-
-  vp.addEventListener('pointerdown', e => {
-    if (e.target.closest('button,.modal,#bottom-panel')) return;
-    drag = true; sx = e.clientX - cam.x; sy = e.clientY - cam.y;
-  });
-  window.addEventListener('pointermove', e => {
-    if (!drag) return;
-    cam.x = e.clientX - sx; cam.y = e.clientY - sy;
-    applyCam();
-  });
-  window.addEventListener('pointerup', () => { drag = false; });
+  }, { passive: true });
 
   vp.addEventListener('touchmove', e => {
-    e.preventDefault();
     if (e.touches.length === 2) {
+      e.preventDefault();
       drag = false;
       const t0 = e.touches[0], t1 = e.touches[1];
       const d = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-      if (pinchD > 0) {
+      if (pinchD > 0 && d > 10) {
         const midX = (t0.clientX + t1.clientX) / 2;
         const midY = (t0.clientY + t1.clientY) / 2;
         const oldS = cam.s;
         cam.s *= (d / pinchD);
-        applyCam(); // внутри applyCam сработает ограничение minS..maxS
+        applyCam();
         const ratio = cam.s / oldS;
         cam.x = midX - (midX - cam.x) * ratio;
         cam.y = midY - (midY - cam.y) * ratio;
@@ -738,11 +749,14 @@ function initCam() {
   }, { passive: false });
 
   vp.addEventListener('touchend', e => {
-    if (e.touches.length < 2) pinchD = 0;
-  });
+    if (e.touches.length < 2) {
+      pinchD = 0;
+      drag = false; // не даём оставшемуся пальцу дёрнуть карту
+    }
+  }, { passive: true });
 
   document.getElementById('z-in').onclick = () => zoomCenter(1.2);
-  document.getElementById('z-out').onclick = () => { zoomCenter(1 / 1.2); };
+  document.getElementById('z-out').onclick = () => zoomCenter(1 / 1.2);
   document.getElementById('z-rst').onclick = resetCam;
 }
 
