@@ -1,7 +1,26 @@
-const CACHE = 'dw-pwa-v27';
-const ASSETS = ['./', './index.html', './game.js?v=27', './manifest.json', './icon.svg', './assets/map-bg.jpg', './assets/desk-frame.png', './assets/cash.png', './assets/fuel.png', './assets/ammo.png', './assets/workshop.png', './assets/gas.png', './assets/barricade.png', './assets/sold.png', './assets/assault.png', './assets/truck.png'];
+const CACHE = 'dw-v100';
+const ASSETS = [
+  './',
+  './index.html',
+  './game.js',
+  './manifest.json',
+  './assets/map-bg.jpg',
+  './assets/desk-frame.png',
+  './assets/city.png',
+  './assets/sold.png',
+  './assets/assault.png',
+  './assets/truck.png',
+  './assets/cash.png',
+  './assets/fuel.png',
+  './assets/ammo.png',
+  './assets/workshop.png',
+  './assets/gas.png',
+  './assets/barricade.png'
+];
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(() => {})));
 });
 
 self.addEventListener('activate', e => {
@@ -14,10 +33,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy));
-      return res;
-    }).catch(() => caches.match(e.request))
+    fetch(e.request)
+      .then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });

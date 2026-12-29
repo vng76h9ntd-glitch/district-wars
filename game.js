@@ -1,679 +1,596 @@
-/* DISTRICT WARS v15 — Supremacy 1914 Remaster Style */
-'use strict';
-document.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-function lockTG(){
-  if (window.Telegram && window.Telegram.WebApp) {
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
-  }
-}
-lockTG();
-window.addEventListener('load', lockTG);
+// === DISTRICT WARS v1.0 — SUPREMACY EDITION ===
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
 
-let snd=1,ac=null;
-function bp(f,t,d){
-  if(!snd)return;
-  try{
-    if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
-    let now=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();
-    if(f<300){
-      o.type='triangle';o.frequency.setValueAtTime(105,now);o.frequency.exponentialRampToValueAtTime(36,now+.32);
-      g.gain.setValueAtTime(.22,now);g.gain.exponentialRampToValueAtTime(.001,now+.32);
-    }else if(f>580){
-      o.type='sine';o.frequency.setValueAtTime(750,now);o.frequency.exponentialRampToValueAtTime(210,now+.045);
-      g.gain.setValueAtTime(.05,now);g.gain.exponentialRampToValueAtTime(.001,now+.045);
-    }else{
-      o.type='sine';o.frequency.setValueAtTime(175,now);o.frequency.exponentialRampToValueAtTime(310,now+.14);
-      g.gain.setValueAtTime(.11,now);g.gain.exponentialRampToValueAtTime(.001,now+.14);
-    }
-    o.connect(g);g.connect(ac.destination);o.start();o.stop(now+(f<300?.32:f>580?.045:.14));
-  }catch(e){}
-}
-
-const F={
-  player:{n:'Твоя банда',c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:'#4d7a40',em:'Б',a:1,d:1,k:1,s:1},
-  sport:{n:'Спортики',c:'#d38a7c',fill:'url(#grad-sport)',fo:.85,flag:'#a34a3a',em:'С',a:1.2,d:1,k:1,s:1},
-  shpana:{n:'Шпана',c:'#8fb0cf',fill:'url(#grad-shpana)',fo:.85,flag:'#3f6a92',em:'Ш',a:1,d:1,k:.75,s:1},
-  alko:{n:'Авторитеты',c:'#dbb777',fill:'url(#grad-alko)',fo:.85,flag:'#9c742c',em:'А',a:1,d:1.25,k:1,s:1},
-  torchi:{n:'Гонщики',c:'#b79bc9',fill:'url(#grad-torchi)',fo:.85,flag:'#6b4f85',em:'Г',a:1,d:1,k:1,s:1.35},
-  neutral:{n:'Нейтралы',c:'#c3c4b1',fill:'url(#grad-neutral)',fo:.78,flag:'#646958',em:'Н',a:1,d:1,k:1,s:1}
+// 1. Благородная штабная палитра в стиле Supremacy 1914
+const F = {
+  player:  { n: 'Ботаника (Вы)',   c: '#6ba378', fill: '#3d6b48', d: 'Баланс: +10% доход MDL, старт в Ботанике', start: 0 },
+  sport:   { n: 'Спортсмены',      c: '#c96a5b', fill: '#7d382d', d: 'Атака +20%, старт на Рышкановке',        start: 3 },
+  shpana:  { n: 'Шпана',           c: '#6e8eb5', fill: '#385170', d: 'Дешёвый найм, старт на Буюканах',        start: 5 },
+  alko:    { n: 'Старая гвардия',  c: '#c7a454', fill: '#785e22', d: 'Крепкая оборона, старт на Телецентре',   start: 7 },
+  torchi:  { n: 'Теневой синдикат',c: '#9a73b5', fill: '#573a6e', d: 'Бонус патронов, старт на Чеканах',       start: 2 },
+  neutral: { n: 'Местные',         c: '#8c948e', fill: '#4c524e', d: 'Нейтральный сектор',                     start: -1 }
 };
 
-const N0=[
- {id:0,n:'Ботаника',x:520,y:620,o:'player',u:{i:10,h:2,v:1},r:'c',prod:'+40 MDL',cap:1,b:{s:0,a:0,w:0},l:[1,10,4],p:'340,585 350,445 380,465 440,515 535,555 620,520 665,600 645,725 520,748 400,720 350,635'},
- {id:1,n:'Вокзал',x:470,y:470,o:'neutral',u:{i:6,h:1,v:0},r:'g',prod:'+1',cap:0,b:{s:0,a:0,w:0},l:[0,2,3,4],p:'350,445 435,385 565,355 640,425 620,520 535,555 440,515 380,465'},
- {id:2,n:'Центр',x:340,y:360,o:'neutral',u:{i:8,h:2,v:1},r:'c',prod:'+40 MDL',cap:0,b:{s:1,a:0,w:0},l:[1,3,5,6],p:'245,235 390,225 445,275 435,385 350,445 285,420 305,315'},
- {id:3,n:'Рынок',x:580,y:330,o:'neutral',u:{i:7,h:1,v:0},r:'g',prod:'+4',cap:0,b:{s:0,a:0,w:0},l:[1,2,4,8],p:'445,275 500,260 625,235 690,265 770,320 800,410 730,445 640,425 565,355'},
- {id:4,n:'Промзона',x:750,y:480,o:'neutral',u:{i:6,h:1,v:1},r:'f',prod:'+4',cap:0,b:{s:0,a:1,w:0},l:[0,1,3,10],p:'730,445 800,410 815,275 900,215 900,590 815,640 735,610 620,520 640,425'},
- {id:5,n:'Телецентр',x:200,y:520,o:'neutral',u:{i:6,h:1,v:0},r:'c',prod:'+40 MDL',cap:0,b:{s:0,a:0,w:1},l:[2,6,11],p:'165,455 285,420 335,475 340,585 240,650 195,550'},
- {id:6,n:'Буюканы',x:160,y:310,o:'sport',u:{i:8,h:3,v:1},r:'g',prod:'+4',cap:1,b:{s:0,a:0,w:0},l:[2,5,7,11],p:'70,215 245,235 305,315 285,420 165,455 55,405 40,295'},
- {id:7,n:'Скулянка',x:230,y:160,o:'neutral',u:{i:5,h:1,v:0},r:'f',prod:'+4',cap:0,b:{s:0,a:0,w:0},l:[6,8],p:'90,45 335,40 380,120 350,205 245,235 120,215 65,140'},
- {id:8,n:'Рышкановка',x:470,y:170,o:'shpana',u:{i:11,h:2,v:1},r:'c',prod:'+40 MDL',cap:1,b:{s:0,a:0,w:0},l:[2,3,7,9],p:'380,40 605,45 655,130 625,235 500,260 390,225 350,205 380,120'},
- {id:9,n:'Чеканы',x:730,y:170,o:'alko',u:{i:9,h:3,v:1},r:'f',prod:'+4',cap:1,b:{s:0,a:0,w:0},l:[3,8],p:'655,45 905,65 900,215 815,275 690,265 625,235 655,130'},
- {id:10,n:'Аэропорт',x:760,y:660,o:'torchi',u:{i:8,h:2,v:2},r:'f',prod:'+4',cap:1,b:{s:0,a:0,w:0},l:[0,4],p:'735,610 815,640 900,590 900,735 765,748 665,725 645,645'},
- {id:11,n:'Дурлешты',x:90,y:470,o:'neutral',u:{i:5,h:1,v:0},r:'g',prod:'+1',cap:0,b:{s:0,a:0,w:0},l:[5,6],p:'55,405 165,455 195,550 150,660 35,650 10,510'}
+// 2. Полигоны и узлы 12 районов Кишинёва
+const N = [
+  { id: 0,  n: 'Ботаника',     x: 685, y: 545, r: 'c', inc: 40, o: 'neutral', l:,       u: { i: 5, h: 2, v: 1 }, b: { s: 0, a: 0, w: 0 }, p: '580,455 775,455 835,585 735,665 565,620' },
+  { id: 1,  n: 'Вокзал',       x: 560, y: 420, r: 'f', inc: 25, o: 'neutral', l:,    u: { i: 4, h: 1, v: 0 }, b: { s: 0, a: 0, w: 0 }, p: '495,365 625,355 660,445 580,465 495,445' },
+  { id: 2,  n: 'Чеканы',       x: 725, y: 270, r: 'a', inc: 30, o: 'neutral', l:,      u: { i: 5, h: 2, v: 1 }, b: { s: 0, a: 0, w: 0 }, p: '620,165 825,180 845,355 645,355 615,260' },
+  { id: 3,  n: 'Рышкановка',   x: 530, y: 215, r: 'c', inc: 35, o: 'neutral', l:,  u: { i: 5, h: 2, v: 1 }, b: { s: 0, a: 0, w: 0 }, p: '435,135 620,150 615,275 495,310 425,245' },
+  { id: 4,  n: 'Центр',        x: 435, y: 365, r: 'c', inc: 45, o: 'neutral', l:, u: { i: 6, h: 2, v: 1 }, b: { s: 0, a: 0, w: 0 }, p: '365,305 495,310 500,435 375,435 350,365' },
+  { id: 5,  n: 'Буюканы',      x: 245, y: 285, r: 'a', inc: 35, o: 'neutral', l:,   u: { i: 5, h: 2, v: 1 }, b: { s: 0, a: 0, w: 0 }, p: '115,205 355,215 365,355 215,380 105,310' },
+  { id: 6,  n: 'Дурлешты',     x: 165, y: 435, r: 'f', inc: 25, o: 'neutral', l:,          u: { i: 3, h: 1, v: 0 }, b: { s: 0, a: 0, w: 0 }, p: '85,365 245,375 265,495 110,515 70,440' },
+  { id: 7,  n: 'Телецентр',    x: 335, y: 495, r: 'f', inc: 30, o: 'neutral', l:,    u: { i: 5, h: 2, v: 1 }, b: { s: 0, a: 0, w: 0 }, p: '255,425 415,435 425,565 265,575 245,495' },
+  { id: 8,  n: 'Рынок',        x: 495, y: 505, r: 'a', inc: 30, o: 'neutral', l:,    u: { i: 4, h: 2, v: 0 }, b: { s: 0, a: 0, w: 0 }, p: '420,440 575,455 565,580 425,565' },
+  { id: 9,  n: 'Аэропорт',     x: 785, y: 655, r: 'f', inc: 35, o: 'neutral', l:,             u: { i: 4, h: 2, v: 1 }, b: { s: 0, a: 0, w: 0 }, p: '735,600 865,595 875,710 715,715' },
+  { id: 10, n: 'Старая Почта', x: 545, y: 105, r: 'f', inc: 25, o: 'neutral', l:,      u: { i: 3, h: 1, v: 0 }, b: { s: 0, a: 0, w: 0 }, p: '445,55 655,60 665,155 440,140' },
+  { id: 11, n: 'Скулянка',     x: 315, y: 155, r: 'c', inc: 25, o: 'neutral', l:,      u: { i: 3, h: 1, v: 0 }, b: { s: 0, a: 0, w: 0 }, p: '215,95 435,115 425,220 210,205' }
 ];
-let N=JSON.parse(JSON.stringify(N0));
 
-let S={c:450,g:50,f:50,o:35,sel:0,atk:0,tab:'map',frz:0,m:[],wars:[],spd:1,mins:480,lastTs:Date.now(),nw:['Оперативная обстановка: война за сектора началась!'],ok:0,fk:'sport',pct:50,ai:{}};
-let TARGETING=false,PCT=50,PICK_MODE=1;
-const ECO_GAP=900,WAR_GAP=600,AI_GAP=1800,MARCH_BASE=1200;
+// 3. Состояние кампании
+const S = {
+  ok: false, fac: 'player', sel: 0, tab: 'move', pct: 50,
+  c: 450, a: 60, f: 40, ecoSec: 20, questStep: 0,
+  m: [], // активные марши отрядов по дорогам
+  ai: { sport: { c: 320, a: 50, f: 35 }, shpana: { c: 320, a: 50, f: 35 }, alko: { c: 320, a: 50, f: 35 }, torchi: { c: 320, a: 50, f: 35 } }
+};
 
-const pwr=u=>u.i+u.h*2.2+u.v*3.5;
-const tot=u=>u.i+u.h+u.v;
-function pwrAtk(units,def){
-  let p=units.i;
-  p+=units.h*2.2*(def.u.i>0?1.25:1);
-  p+=units.v*3.5*(def.b&&def.b.w?0.8:1);
-  return p;
-}
-function aiBud(k){if(!S.ai[k])S.ai[k]={c:0,g:0,f:0};return S.ai[k];}
-function logBattle(e){
-  try{let a=JSON.parse(localStorage.getItem('dw8_logs')||'[]');a.push(e);if(a.length>50)a=a.slice(-50);localStorage.setItem('dw8_logs',JSON.stringify(a));}catch(x){}
-}
-function lg(s){
-  const el=document.getElementById('log');if(!el)return;
-  el.textContent=s;el.classList.add('show');clearTimeout(lg._t);
-  lg._t=setTimeout(()=>el.classList.remove('show'),3200);
-}
+const tot = u => (u.i || 0) + (u.h || 0) + (u.v || 0);
+const pwr = u => (u.i || 0) * 1.0 + (u.h || 0) * 2.2 + (u.v || 0) * 5.0;
 
-const svgEl=document.getElementById('svg');
-const nodesEl=document.getElementById('nodes');
-const markersEl=document.getElementById('markers');
-const tcEl=document.getElementById('tc');
-const vp=document.getElementById('vp');
-const wld=document.getElementById('wld');
+// 4. Генерация SVG-карты в стиле Supremacy 1914
+function drawMap() {
+  const svg = document.getElementById('map-svg');
+  const clips = N.map(n => `<clipPath id="cp-${n.id}"><polygon points="${n.p}"/></clipPath>`).join('');
 
-let cam={x:0,y:0,s:1},userMoved=false;
-function acam(){wld.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;nodesEl.classList.toggle('zoom-far',cam.s<0.65);}
-function fitView(){
-  const r=vp.getBoundingClientRect(),vw=r.width,vh=r.height;
-  if(!vw||!vh)return;
-  const k=Math.min(vw/900,vh/750);
-  cam.s=k;cam.x=(vw-900*k)/2;cam.y=(vh-750*k)/2;
-  userMoved=false;acam();
-}
-function zoomAt(factor,cx,cy){
-  const r=vp.getBoundingClientRect();
-  cx=cx??r.width/2;cy=cy??r.height/2;
-  const wx=(cx-cam.x)/cam.s,wy=(cy-cam.y)/cam.s;
-  cam.s=Math.max(.42,Math.min(1.75,cam.s*factor));
-  cam.x=cx-wx*cam.s;cam.y=cy-wy*cam.s;userMoved=true;acam();
-}
-const ptrs=new Map();let drag=null,pinch=null,downPos=null,dragged=false;
-vp.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.node'))return;
-  vp.setPointerCapture(e.pointerId);
-  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(ptrs.size===1){drag={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y};dragged=false;downPos={x:e.clientX,y:e.clientY};pinch=null;}
-  else if(ptrs.size===2){const a=[...ptrs.values()];pinch={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),s:cam.s};drag=null;}
-});
-vp.addEventListener('pointermove',e=>{
-  if(!ptrs.has(e.pointerId))return;
-  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(ptrs.size===2&&pinch){
-    const a=[...ptrs.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
-    if(pinch.d>0){
-      const r=vp.getBoundingClientRect(),mx=(a[0].x+a[1].x)/2-r.left,my=(a[0].y+a[1].y)/2-r.top;
-      const ns=Math.max(.42,Math.min(1.75,pinch.s*d/pinch.d));
-      const wx=(mx-cam.x)/cam.s,wy=(my-cam.y)/cam.s;
-      cam.s=ns;cam.x=mx-wx*ns;cam.y=my-wy*ns;userMoved=true;acam();
-    }
-    dragged=true;
-  }else if(ptrs.size===1&&drag){
-    const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
-    if(Math.hypot(dx,dy)>4)dragged=true;
-    cam.x=drag.cx+dx;cam.y=drag.cy+dy;userMoved=true;acam();
-  }
-});
-function ptrEnd(e){
-  if(!ptrs.has(e.pointerId))return;
-  if(ptrs.size===1&&!dragged&&downPos){
-    const el=document.elementFromPoint(e.clientX,e.clientY);
-    const sec=el&&el.closest?el.closest('.provf'):null;
-    if(sec)onProvClick(+sec.dataset.id);
-  }
-  ptrs.delete(e.pointerId);
-  if(ptrs.size<2)pinch=null;
-  if(ptrs.size===0){drag=null;downPos=null;setTimeout(()=>{dragged=false;},0);}
-}
-vp.addEventListener('pointerup',ptrEnd);
-vp.addEventListener('pointercancel',ptrEnd);
-vp.addEventListener('wheel',e=>{
-  e.preventDefault();const r=vp.getBoundingClientRect();
-  zoomAt(e.deltaY<0?1.12:.89,e.clientX-r.left,e.clientY-r.top);
-},{passive:false});
-document.getElementById('zp').onclick=()=>zoomAt(1.2);
-document.getElementById('zm').onclick=()=>zoomAt(.83);
-document.getElementById('zr').onclick=()=>fitView();
-window.addEventListener('resize',()=>{if(!userMoved)fitView();});
-function drawBase(){
-  const roads=[];const seen=new Set();
-  N.forEach(a=>a.l.forEach(b=>{
-    const key=Math.min(a.id,b)+'-'+Math.max(a.id,b);if(seen.has(key))return;seen.add(key);
-    const bb=N[b];
-    roads.push(`<line class="road-c" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}" stroke="rgba(15,18,12,0.55)" stroke-width="3" stroke-linecap="round"/><line class="road" x1="${a.x}" y1="${a.y}" x2="${bb.x}" y2="${bb.y}" stroke="rgba(235,225,195,0.45)" stroke-width="1.2" stroke-dasharray="4 3"/>`);
+  // Заливка и внутреннее свечение от границ (Supremacy 1914)
+  const polys = N.map(n => `
+    <polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.16"/>
+    <g clip-path="url(#cp-${n.id})" pointer-events="none">
+      <polygon class="glow-w" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="26" stroke-opacity="0.38" stroke-linejoin="round"/>
+      <polygon class="glow-m" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="9" stroke-opacity="0.72" stroke-linejoin="round"/>
+      <polygon points="${n.p}" fill="none" stroke="rgba(245,242,230,0.85)" stroke-width="2" stroke-linejoin="round"/>
+    </g>`).join('');
+
+  // Дороги и узлы между районами
+  const drawn = new Set();
+  let roads = '';
+  N.forEach(a => a.l.forEach(bi => {
+    const key = a.id < bi ? `${a.id}-${bi}` : `${bi}-${a.id}`;
+    if (drawn.has(key)) return;
+    drawn.add(key);
+    const b = N[bi];
+    roads += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(20,24,20,0.65)" stroke-width="4" stroke-linecap="round"/>
+              <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(235,230,210,0.55)" stroke-width="1.5" stroke-dasharray="4 3" stroke-linecap="round"/>`;
   }));
 
-  const hubs=N.map(n=>`
-    <g transform="translate(${n.x},${n.y})" pointer-events="none">
-      <circle cx="0" cy="0" r="6.5" fill="rgba(20,24,18,0.85)" stroke="#efe4c4" stroke-width="1.5"/>
-      <circle cx="0" cy="0" r="2.2" fill="#efe4c4"/>
-    </g>`).join('');
+  // Городские центры, 2.5D-ресурсы и подписи районов
+  const hubs = N.map(n => {
+    const resIcon = n.r === 'c' ? 'cash' : n.r === 'a' ? 'ammo' : 'fuel';
+    const star = (n.n === 'Центр' || n.n === 'Рынок' || n.n === 'Вокзал') ? '★ ' : '';
+    return `
+      <g pointer-events="none">
+        <ellipse cx="${n.x - 36}" cy="${n.y + 4}" rx="10" ry="5" fill="rgba(0,0,0,0.45)"/>
+        <image href="assets/${resIcon}.png" x="${n.x - 49}" y="${n.y - 14}" width="26" height="26"/>
+        <circle cx="${n.x}" cy="${n.y}" r="5.5" fill="#181c19" stroke="#f3f0e6" stroke-width="2"/>
+        <text x="${n.x}" y="${n.y + 20}" class="prov-lbl">${star}${n.n.toUpperCase()}</text>
+        <text x="${n.x}" y="${n.y + 31}" class="prov-sub">+${n.inc} MDL</text>
+      </g>`;
+  }).join('');
 
-  // 1. Базовая полупрозрачная заливка сектора (чтобы просвечивал рельеф Кишинёва)
-  const pf=N.map(n=>`<polygon class="provf" data-id="${n.id}" points="${n.p}" fill="${F[n.o].fill}" fill-opacity="0.14" style="mix-blend-mode:multiply"/>`).join('');
-
-  // 2. Быстрый Inner Glow через clipPath (60 FPS на iPhone без feGaussianBlur)
-  const clips=N.map(n=>`<clipPath id="cp-${n.id}"><polygon points="${n.p}"/></clipPath>`).join('');
-  const innerGlow=N.map(n=>`
-    <g clip-path="url(#cp-${n.id})" pointer-events="none">
-      <polygon class="prov-glow-wide" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="28" stroke-opacity="0.42" stroke-linejoin="round"/>
-      <polygon class="prov-glow-mid" data-id="${n.id}" points="${n.p}" fill="none" stroke="${F[n.o].c}" stroke-width="9" stroke-opacity="0.75" stroke-linejoin="round"/>
-      <polygon points="${n.p}" fill="none" stroke="rgba(255,248,225,0.92)" stroke-width="2.2" stroke-linejoin="round"/>
-    </g>`).join('');
-
-  const pb=N.map(n=>`<polygon class="provb" data-id="${n.id}" points="${n.p}"/>`).join('');
-  const wm=N.map(n=>`<text x="${n.x}" y="${n.y-36}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="${n.cap?21:16}" font-weight="700" letter-spacing="3.5" fill="rgba(255,250,232,0.22)" pointer-events="none">${n.n.toUpperCase()}</text>`).join('');
-
-  const compass=`<g transform="translate(835,65)" opacity="0.82" pointer-events="none">
-    <circle cx="0" cy="0" r="26" fill="rgba(12,18,14,0.82)" stroke="#c7b075" stroke-width="1.3"/>
-    <circle cx="0" cy="0" r="21" fill="none" stroke="rgba(210,190,140,0.35)" stroke-width="0.7" stroke-dasharray="2 2"/>
-    <polygon points="0,-20 4,-4 0,-7 -4,-4" fill="#e6c470"/>
-    <polygon points="0,20 4,4 0,7 -4,4" fill="#7c8772"/>
-    <polygon points="20,0 4,4 7,0 4,-4" fill="#9ea892"/>
-    <polygon points="-20,0 -4,4 -7,0 -4,-4" fill="#9ea892"/>
-    <text x="0" y="-29" text-anchor="middle" font-family="Oswald,sans-serif" font-size="9" font-weight="700" fill="#e6c470">N</text>
-  </g>`;
-
-  const resVis = N.map(n => {
-  const sym = n.r === 'c' ? 'cash' : n.r === 'a' ? 'ammo' : 'fuel';
-  return `<g transform="translate(${n.x - 42}, ${n.y - 8})" pointer-events="none">
-    <ellipse cx="0" cy="6" rx="11" ry="5.5" fill="rgba(0,0,0,0.45)"/>
-    <image href="assets/${sym}.png" x="-15" y="-15" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>
-  </g>`;
-}).join('');
-
-  svgEl.innerHTML=`
+  svg.innerHTML = `
     <defs>
-   ${clips}
-   <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
-   <radialGradient id="grad-player" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#76c454"/><stop offset="100%" stop-color="#386b24"/></radialGradient>
-   <radialGradient id="grad-sport" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#e06552"/><stop offset="100%" stop-color="#8f2d20"/></radialGradient>
-   <radialGradient id="grad-shpana" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#5c9ee0"/><stop offset="100%" stop-color="#2b5a8a"/></radialGradient>
-   <radialGradient id="grad-alko" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#e6ad45"/><stop offset="100%" stop-color="#946519"/></radialGradient>
-   <radialGradient id="grad-torchi" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#b57ce0"/><stop offset="100%" stop-color="#693b8c"/></radialGradient>
-   <radialGradient id="grad-neutral" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#969c84"/><stop offset="100%" stop-color="#595e4c"/></radialGradient>
-   <marker id="atk-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-  <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 z" fill="#ff4d3d" stroke="#1b1410" stroke-width="1"/>
-</marker>
-  </defs>
-  <rect x="-600" y="-600" width="2100" height="1950" fill="#1e251b" pointer-events="none"/>
-  <image href="assets/map-bg.jpg" x="0" y="0" width="900" height="750" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>
-  <g id="g-fill">${pf}</g>
-  <g id="g-glow" pointer-events="none">${innerGlow}</g>
-  <g pointer-events="none">${wm}</g>
-  <g id="g-roads" pointer-events="none">${roads.join('')}${hubs}</g>
-<g id="g-bld" pointer-events="none"></g>
-<g pointer-events="none">${resVis}</g>
-  <g id="g-border" pointer-events="none">${pb}</g>
-<image href="assets/desk-frame.png" x="-110" y="-95" width="1120" height="940" preserveAspectRatio="none" pointer-events="none"/>
-${compass}
-<g id="g-fx"></g>`;
-  svgEl.querySelectorAll('.provf').forEach(el=>{
-    el.addEventListener('click',()=>onProvClick(+el.dataset.id));
+      <marker id="atk-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 z" fill="#ff595e" stroke="#181412" stroke-width="1"/>
+      </marker>
+      <marker id="mov-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 z" fill="#74c69d" stroke="#181412" stroke-width="1"/>
+      </marker>
+      ${clips}
+    </defs>
+    <image href="assets/map-bg.jpg" x="0" y="0" width="900" height="750" preserveAspectRatio="xMidYMid slice"/>
+    ${polys}
+    <g id="g-roads">${roads}</g>
+    <g id="g-bld" pointer-events="none"></g>
+    ${hubs}
+    <g id="g-fx" pointer-events="none"></g>
+    <image href="assets/desk-frame.png" x="-110" y="-95" width="1120" height="940" preserveAspectRatio="none" pointer-events="none"/>
+  `;
+
+  svg.querySelectorAll('.provf').forEach(el => {
+    el.addEventListener('click', () => onProvClick(+el.dataset.id));
   });
 }
+// 5. Обновление визуала карты, 2.5D-построек и разделённых юнитов (Supremacy 1914)
+function refreshMap() {
+  const selNode = N[S.sel];
+  const canReach = new Set(selNode && selNode.o === S.fac ? selNode.l : []);
 
-function refreshMap(){
-  svgEl.querySelectorAll('.provf').forEach(el=>{
-    const n=N[+el.dataset.id];
-    el.setAttribute('fill',F[n.o].fill);
-    el.setAttribute('fill-opacity',0.14);
-    el.classList.toggle('sel',+el.dataset.id===S.sel);
+  document.querySelectorAll('.provf').forEach(el => {
+    const id = +el.dataset.id, n = N[id];
+    el.setAttribute('fill', F[n.o].fill);
+    el.classList.toggle('sel', id === S.sel);
+    el.classList.toggle('target-ok', canReach.has(id) && n.o !== S.fac);
   });
-  // Обновляем цвет внутреннего свечения при захвате сектора другой бандой
-  svgEl.querySelectorAll('.prov-glow-wide, .prov-glow-mid').forEach(el=>{
-    const n=N[+el.dataset.id];
-    el.setAttribute('stroke',F[n.o].c);
+
+  document.querySelectorAll('.glow-w, .glow-m').forEach(el => {
+    const n = N[+el.dataset.id];
+    el.setAttribute('stroke', F[n.o].c);
   });
-  svgEl.querySelectorAll('.provb').forEach(el=>{
-    const id=+el.dataset.id,cur=N[S.sel];
-    el.classList.toggle('sel',id===S.sel);
-    el.classList.toggle('targetable',TARGETING&&cur&&cur.o==='player'&&cur.l.includes(id)&&N[id].o!=='player');
-  });
+
+  // Отрисовка 2.5D-построек (Цех, АЗС, Баррикады) и штаба
   const bldEl = document.getElementById('g-bld');
   if (bldEl) {
     bldEl.innerHTML = N.map(n => {
       let out = '';
-      if (n.b.s > 0) out += `<image href="assets/workshop.png" x="${n.x + 14}" y="${n.y - 26}" width="38" height="38" pointer-events="none"/>`;
-      if (n.b.a > 0) out += `<image href="assets/gas.png" x="${n.x - 16}" y="${n.y + 8}" width="36" height="36" pointer-events="none"/>`;
-      if (n.b.w > 0) out += `<image href="assets/barricade.png" x="${n.x + 18}" y="${n.y + 6}" width="36" height="36" pointer-events="none"/>`;
+      if (n.o !== 'neutral' && F[n.o].start === n.id) {
+        out += `<image href="assets/city.png" x="${n.x - 22}" y="${n.y - 36}" width="44" height="44"/>`;
+      }
+      if (n.b.s > 0) out += `<image href="assets/workshop.png" x="${n.x + 16}" y="${n.y - 24}" width="38" height="38"/>`;
+      if (n.b.a > 0) out += `<image href="assets/gas.png" x="${n.x - 20}" y="${n.y + 10}" width="36" height="36"/>`;
+      if (n.b.w > 0) out += `<image href="assets/barricade.png" x="${n.x + 18}" y="${n.y + 8}" width="36" height="36"/>`;
       return out;
     }).join('');
   }
-}
 
-function unitHTML(sym,cnt,flag,veh){
-  const file=sym.replace('s-','');
-  return `<div class="sup-unit${veh?' veh':''}">
-    <div class="sup-badge">
-      <span class="sup-flag" style="background:${flag}"></span>
-      <span class="sup-num">${cnt}</span>
-      <i class="sup-tip"></i>
-    </div>
-    <div class="sup-shadow"></div>
-    <img class="sup-sprite" src="assets/${file}.png" alt=""/>
-  </div>`;
-}
+  // Отрисовка гарнизонов: каждый тип войск стоит отдельной 2.5D-фигуркой со своей табличкой
+  const uLayer = document.getElementById('units-layer');
+  uLayer.innerHTML = N.map(n => {
+    if (tot(n.u) <= 0) return '';
+    const isEnemy = n.o !== S.fac;
+    const tagCls = isEnemy ? 'sup-tag enemy' : 'sup-tag';
+    const dotCol = F[n.o].c;
 
-function renderNodes(){
-  if(!nodesEl.children.length){
-    nodesEl.innerHTML=N.map(n=>`<div class="node" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px"></div>`).join('');
-    nodesEl.querySelectorAll('.node').forEach(el=>{
-      el.addEventListener('click',ev=>{ev.stopPropagation();onProvClick(+el.dataset.id);});
-    });
-  }
-  N.forEach(n=>{
-    const el=nodesEl.children[n.id];if(!el)return;
-    const f=F[n.o],infTotal=n.u.i+n.u.h;
-    const blds=[];if(n.b.s)blds.push('⚙');if(n.b.a)blds.push('⛽');if(n.b.w)blds.push('🛡');
-    el.className=`node${S.sel===n.id?' sel':''}${n.o==='neutral'?' neutral':''}`;
-    const hasWar=S.wars&&S.wars.some(w=>w.t===n.id);
-    const sig=`${n.o}|${n.cap}|${hasWar}|${blds.join('')}|${n.u.i}|${n.u.h}|${n.u.v}`;
-    if(el.dataset.sig===sig)return;
-    el.dataset.sig=sig;
-    el.innerHTML=`
-      <div class="city-art">
-        ${hasWar?'<div class="war-pin">⚔ ИДЁТ БОЙ</div>':''}
-        ${n.cap?'<img class="hq" src="assets/hq.png" alt=""/>':'<img class="hq" src="assets/city.png" alt=""/>'}
-      </div>
-      <div class="sup-plate">
-        <div class="sup-city-title">
-          ${n.cap?`<span class="sup-em" style="background:${f.flag}">${f.em}</span>`:''}
-          <span>${n.n.toUpperCase()}</span>
-        </div>
-        <div class="sup-city-sub">
-          <span>${n.prod}</span>
-          ${blds.length?`<span class="sup-blds">${blds.join(' ')}</span>`:''}
-        </div>
-      </div>
-      <div class="troop tl">${infTotal?unitHTML(n.u.h>n.u.i?'s-assault':'s-sold',infTotal,f.flag,false):''}</div>
-      <div class="troop tr">${n.u.v?unitHTML('s-truck',n.u.v,f.flag,true):''}</div>`;
-  });
-}
+    let figs = '';
+    if (n.u.i > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/sold.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${n.u.i}</span></div>`;
+    if (n.u.h > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/assault.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${n.u.h}</span></div>`;
+    if (n.u.v > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${n.u.v}</span></div>`;
 
-function fmtTime(sec){
-  sec=Math.max(1,Math.ceil(sec));
-  const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
-  if(h>0)return h+'ч '+String(m).padStart(2,'0')+'м';
-  if(m>0)return m+'м '+String(s).padStart(2,'0')+'с';
-  return s+'с';
-}
-
-function renderMarkers(){
-  markersEl.innerHTML=S.m.map(m=>{
-    const a=N[m.f],b=N[m.t];
-    const x=a.x+(b.x-a.x)*m.p,y=a.y+(b.y-a.y)*m.p;
-    if(m._line){
-      m._line.setAttribute('x1',x);
-      m._line.setAttribute('y1',y);
-    }
-    return `<div class="mrc" style="left:${x}px;top:${y}px">
-      ${unitHTML(m.u.v>0?'s-truck':'s-sold',tot(m.u),F[m.o].flag,m.u.v>0)}
-      <span class="sup-eta">${fmtTime(m.tl/(S.spd||1))}</span>
-    </div>`;
+    return `<div class="sup-stack" style="left:${n.x}px;top:${n.y - 14}px"><div class="sup-row">${figs}</div></div>`;
   }).join('');
 }
 
-function updateHud(){
-  document.getElementById('rc').textContent=Math.floor(S.c);
-  document.getElementById('rg').textContent=Math.floor(S.g);
-  document.getElementById('rf').textContent=Math.floor(S.f);
-  document.getElementById('ro').textContent=S.o;
+// 6. Запуск марша (разделение отряда по проценту или типу)
+function launchMarch(fromId, toId, pct, onlyType = null) {
+  const a = N[fromId], b = N[toId];
+  if (!a || !b || !a.l.includes(toId)) return;
+
+  let si = 0, sh = 0, sv = 0;
+  if (onlyType) {
+    if (onlyType === 'i') si = Math.max(1, Math.ceil(a.u.i * pct / 100));
+    if (onlyType === 'h') sh = Math.max(1, Math.ceil(a.u.h * pct / 100));
+    if (onlyType === 'v') sv = Math.max(1, Math.ceil(a.u.v * pct / 100));
+  } else {
+    si = Math.floor(a.u.i * pct / 100);
+    sh = Math.floor(a.u.h * pct / 100);
+    sv = Math.floor(a.u.v * pct / 100);
+    if (si + sh + sv === 0 && tot(a.u) > 0) {
+      if (a.u.i > 0) si = 1; else if (a.u.h > 0) sh = 1; else sv = 1;
+    }
+  }
+
+  si = Math.min(si, a.u.i); sh = Math.min(sh, a.u.h); sv = Math.min(sv, a.u.v);
+  if (si + sh + sv <= 0) return;
+
+  // Затраты топлива на технику
+  const fuelNeed = sv * 4;
+  if (a.o === S.fac && S.f < fuelNeed) {
+    logMsg('Недостаточно топлива для выезда тачек!');
+    return;
+  }
+  if (a.o === S.fac) S.f -= fuelNeed;
+
+  a.u.i -= si; a.u.h -= sh; a.u.v -= sv;
+
+  // Бонус скорости от захваченного Вокзала (+25%)
+  const hasVokzal = N.some(x => x.n === 'Вокзал' && x.o === a.o);
+  const spd = (sv > 0 ? 1.35 : 1.0) * (hasVokzal ? 1.25 : 1.0);
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  const sec = Math.max(5, Math.round(dist / (22 * spd)));
+
+  S.m.push({ o: a.o, f: fromId, t: toId, u: { i: si, h: sh, v: sv }, tt: sec, tl: sec });
+  if (a.o === S.fac) {
+    logMsg(`${b.o === S.fac ? 'Переброска' : 'Атака'}: ${a.n} → ${b.n} (${sec}с)`);
+    renderUI();
+  }
+  refreshMap();
 }
 
-function renderDock(){
-  const n=N[S.sel],f=F[n.o];
-  if(S.tab==='map'){
-    if(n.o==='player'){
-      const c1=Math.round(30*F.player.k),c2=Math.round(70*F.player.k);
-      const dis=(c,g,fu)=>((S.c<c||S.g<(g||0)||S.f<(fu||0))?'disabled':'');
-      tcEl.innerHTML=`<div class="dhead"><div class="dtitle">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="dfac" style="color:${f.c}"><i style="background:${f.flag};color:${f.flag}"></i>${f.n}</div></div>
-      <div class="dbody">
-       <div class="drow">
-        <button class="cbtn" data-act="hire" data-t="i" ${dis(c1,0,0)}><img class="ua" src="assets/sold.png" alt=""/><span class="ct"><b>+2 Шпана</b><span>${c1} MDL</span></span></button>
-        <button class="cbtn" data-act="hire" data-t="h" ${dis(c2,6,0)}><img class="ua" src="assets/assault.png" alt=""/><span class="ct"><b>+2 Штурм</b><span>${c2} MDL + 6🔫</span></span></button>
-        <button class="cbtn" data-act="hire" data-t="v" ${dis(110,4,8)}><img class="ua veh" src="assets/truck.png" alt=""/><span class="ct"><b>+1 Тачка</b><span>110 MDL + 4🔫 + 8⛽</span></span></button>
-       </div>
-       <div class="drow">
-        <button class="cbtn ${n.b.s?'done':''}" data-act="build" data-b="s" ${(n.b.s||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fac"/></svg><span class="ct"><b>${n.b.s?'Цех готов':'Цех'}</b><span>${n.b.s?'+5 🔫 / тик':'380 MDL'}</span></span></button>
-        <button class="cbtn ${n.b.a?'done':''}" data-act="build" data-b="a" ${(n.b.a||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>${n.b.a?'АЗС готова':'АЗС'}</b><span>${n.b.a?'+5 ⛽ / тик':'380 MDL'}</span></span></button>
-        <button class="cbtn ${n.b.w?'done':''}" data-act="build" data-b="w" ${(n.b.w||S.c<220)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-wall"/></svg><span class="ct"><b>${n.b.w?'Баррикады':'Баррикады'}</b><span>${n.b.w?'+35% оборона':'220 MDL'}</span></span></button>
-       </div>
-       <div class="brow">
-        <div class="pctrow">${[25,50,100].map(p=>`<button class="pctb${PCT===p?' on':''}" data-act="pct" data-p="${p}">${p}%</button>`).join('')}</div>
-        <button class="attack${TARGETING?' targeting':''}" data-act="atk">${TARGETING?'ВЫБЕРИ ЦЕЛЬ НА КАРТЕ':'⚔ АТАКА • '+PCT+'% • СИЛА '+Math.round(pwr(n.u)*PCT/100)}</button>
-       </div>
-      </div>`;
-    }else{
-      tcEl.innerHTML=`<div class="dhead"><div class="dtitle">${n.n} <small>МОЩЬ ${Math.round(pwr(n.u))}</small></div><div class="dfac" style="color:${f.c}"><i style="background:${f.flag};color:${f.flag}"></i>${f.n}</div></div>
-      <div class="hint"><b>${f.n}</b> контролируют сектор «${n.n}».<br>Выбери свой район, затем нажми «Атака» и укажи цель на карте.</div>`;
-    }
-    return;
-  }
-  if(S.tab==='nws'){
-    tcEl.innerHTML=`<div class="dhead"><div class="dtitle">Криминальная хроника</div><div class="dfac" style="color:#d3b475">ГАЗЕТА</div></div><div class="news-list">${S.nw.slice(0,12).map(x=>`<div>• ${x}</div>`).join('')||'<div style="color:#8b9bb0">Пока тихо...</div>'}</div>`;
-    return;
-  }
-  if(S.tab==='mkt'){
-    tcEl.innerHTML=`<div class="dhead"><div class="dtitle">Чёрный рынок</div><div class="dfac" style="color:#d3b475">6 MDL / 7 MDL</div></div>
-    <div class="dbody"><div class="drow">
-      <button class="cbtn" data-act="trade" data-r="g" data-dir="sell" ${(S.g<20)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-ammo"/></svg><span class="ct"><b>Продать 20🔫</b><span>+120 MDL</span></span></button>
-      <button class="cbtn" data-act="trade" data-r="g" data-dir="buy" ${(S.c<140)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-ammo"/></svg><span class="ct"><b>Купить 20🔫</b><span>−140 MDL</span></span></button>
-      <button class="cbtn" data-act="trade" data-r="f" data-dir="sell" ${(S.f<20)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>Продать 20⛽</b><span>+120 MDL</span></span></button>
-      <button class="cbtn" data-act="trade" data-r="f" data-dir="buy" ${(S.c<140)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>Купить 20⛽</b><span>−140 MDL</span></span></button>
-    </div></div>`;
-    return;
-  }
-  if(S.tab==='gangs'){
-    const keys=['player','sport','shpana','alko','torchi'];
-    tcEl.innerHTML=`<div class="dhead"><div class="dtitle">Контроль секторов</div><div class="dfac" style="color:#d3b475">${N.filter(x=>x.o==='player').length}/12</div></div>
-    <div class="gang-grid">${keys.map(k=>`<div class="gang-row"><span>● ${F[k].n}</span><b>${N.filter(x=>x.o===k).length}</b></div>`).join('')}</div>`;
-    return;
-  }
-}
-function onProvClick(id){
-  if(TARGETING){
-    const cur=N[S.sel];
-    if(cur&&cur.o==='player'&&cur.l.includes(id)&&N[id].o!=='player'){
-      TARGETING=false;refreshMap();renderDock();go(S.sel,id,PCT);return;
-    }
-    TARGETING=false;
-  }
-  S.sel=id;S.tab='map';refreshMap();renderNodes();renderDock();
-}
-function rec(tp){
-  const c=N[S.sel];
-  if(tot(c.u)>=40){lg('[ШТАБ]: Гарнизон переполнен (макс. 40)');return;}
-  const c1=Math.round(30*F.player.k),c2=Math.round(70*F.player.k);
-  if(tp==='i'&&S.c>=c1){S.c-=c1;c.u.i+=2;bp(450,'triangle',.08);updateHud();renderNodes();renderDock();}
-  else if(tp==='h'&&S.c>=c2&&S.g>=6){S.c-=c2;S.g-=6;c.u.h+=2;bp(450,'triangle',.08);updateHud();renderNodes();renderDock();}
-  else if(tp==='v'&&S.c>=110&&S.g>=4&&S.f>=8){S.c-=110;S.g-=4;S.f-=8;c.u.v+=1;bp(450,'triangle',.08);updateHud();renderNodes();renderDock();}
-  lg('[ШТАБ]: Пополнение в секторе '+c.n);
-}
-function bld(t){
-  const c=N[S.sel],p=t==='w'?220:380;
-  if(S.c>=p&&!c.b[t]){
-    S.c-=p;c.b[t]=1;bp(450,'square',.12);
-    lg('[ШТАБ]: Инфраструктура развернута в '+c.n);
-    S.nw.unshift('В секторе '+c.n+' запущен новый объект.');
-    updateHud();renderNodes();renderDock();
-  }
-}
-function go(f,t,pct){
-  pct=pct||S.pct||50;
-  const a=N[f];
-  let si=Math.floor(a.u.i*pct/100),sh=Math.floor(a.u.h*pct/100),sv=Math.floor(a.u.v*pct/100);
-  if(si+sh+sv<1){if(a.u.i>0)si=1;else if(a.u.h>0)sh=1;else if(a.u.v>0)sv=1;else return;}
-  if(sv>0){
-    if(a.o==='player'){if(S.f>=sv*3)S.f-=sv*3;else sv=0;}
-    else if(a.o!=='neutral'){const b=aiBud(a.o);if(b.f>=sv*3)b.f-=sv*3;else sv=0;}
-  }
-  if(si+sh+sv<1)return;
-  a.u.i-=si;a.u.h-=sh;a.u.v-=sv;
-    const hasVokzal = N.some(x => x.n === 'Вокзал' && x.o === a.o);
-  const spd = (F[a.o].s || 1) * (sv > 0 ? 1.5 : 1) * (hasVokzal ? 1.25 : 1), d = Math.max(60, Math.round(MARCH_BASE / spd));
-  S.m.push({ o: a.o, f, t, u: { i: si, h: sh, v: sv }, tt: d, tl: d, p: 0 });
-  if (a.o === 'player') bp(200, 'sawtooth', .15);
+// 7. Обновление движения отрядов по дорогам и расчёт боя при прибытии
+function stepMarches() {
   const fx = document.getElementById('g-fx');
-if (fx) {
-  const isAtk = N[t].o !== N[f].o;
-  const col = isAtk ? '#ff4d3d' : '#52d681';
-  const marker = isAtk ? ' marker-end="url(#atk-arrow)"' : '';
-  fx.insertAdjacentHTML('beforeend', `<line x1="${a.x}" y1="${a.y}" x2="${N[t].x}" y2="${N[t].y}" class="mvline" style="stroke:${col}"${marker}/>`);
-  S.m[S.m.length - 1]._line = fx.lastElementChild;
-}
-  }
-  lg('[ШТАБ]: Отряд выдвинулся на '+N[t].n);
-  updateHud();renderNodes();renderMarkers();
+  const mLayer = document.getElementById('marches-layer');
+  let linesHTML = '', squadsHTML = '';
 
-function aiShop(n){
-  const b=aiBud(n.o),f=F[n.o],cap=40,need=cap-tot(n.u);
-  const cI=Math.round(30*f.k),cH=Math.round(70*f.k);
-  if(need>=1&&b.c>=110&&b.g>=4&&b.f>=8){b.c-=110;b.g-=4;b.f-=8;n.u.v+=1;return;}
-  if(need>=2&&b.c>=cH&&b.g>=6){b.c-=cH;b.g-=6;n.u.h+=2;return;}
-  if(need>=2&&b.c>=cI){b.c-=cI;n.u.i+=2;return;}
-  if(!n.b.s&&b.c>=380){b.c-=380;n.b.s=1;return;}
-  if(!n.b.a&&b.c>=380){b.c-=380;n.b.a=1;return;}
-  if(!n.b.w&&b.c>=220){b.c-=220;n.b.w=1;}
+  for (let i = S.m.length - 1; i >= 0; i--) {
+    const m = S.m[i];
+    m.tl -= 0.25;
+    if (m.tl <= 0) {
+      resolveArrival(m);
+      S.m.splice(i, 1);
+      continue;
+    }
+
+    const a = N[m.f], b = N[m.t];
+    const p = 1 - m.tl / m.tt;
+    const cx = a.x + (b.x - a.x) * p;
+    const cy = a.y + (b.y - a.y) * p;
+    const isAtk = b.o !== m.o;
+    const col = isAtk ? '#ff595e' : '#74c69d';
+    const mk = isAtk ? 'url(#atk-arrow)' : 'url(#mov-arrow)';
+
+    linesHTML += `<line x1="${cx}" y1="${cy}" x2="${b.x}" y2="${b.y}" class="mvline" style="stroke:${col}" marker-end="${mk}"/>`;
+
+    const spr = m.u.v > 0 ? 'truck.png' : (m.u.h > 0 ? 'assault.png' : 'sold.png');
+    const cls = m.u.v > 0 ? 'sup-unit veh' : 'sup-unit';
+    const tagCls = m.o !== S.fac ? 'sup-tag enemy' : 'sup-tag';
+    squadsHTML += `
+      <div class="sup-stack" style="left:${cx}px;top:${cy}px">
+        <div class="${cls}"><img class="sup-sprite" src="assets/${spr}"></div>
+        <div class="${tagCls}"><i class="dot" style="background:${F[m.o].c}"></i>${tot(m.u)}</div>
+        <div class="march-eta">${Math.ceil(m.tl)}с</div>
+      </div>`;
+  }
+
+  if (fx) fx.innerHTML = linesHTML;
+  if (mLayer) mLayer.innerHTML = squadsHTML;
 }
-let aiTurn=0;
-function aiAttackTick() {
-  if (!S.ok || Date.now() < S.frz) return;
-  const fl = ['sport', 'shpana', 'alko', 'torchi'];
-  const fk = fl[aiTurn % 4]; aiTurn++;
+
+function resolveArrival(m) {
+  const dest = N[m.t];
+  // Подкрепление в свой сектор
+  if (dest.o === m.o) {
+    dest.u.i += m.u.i; dest.u.h += m.u.h; dest.u.v += m.u.v;
+    refreshMap();
+    return;
+  }
+
+  // Бой с учётом бонусов фракции и баррикад
+  let atkPwr = pwr(m.u) * (m.o === 'sport' ? 1.2 : 1.0);
+  let defMult = (dest.b.w > 0 ? 1.35 : 1.0) * (dest.o === 'alko' ? 1.15 : 1.0);
+  let defPwr = pwr(dest.u) * defMult;
+
+  if (atkPwr > defPwr) {
+    const survRatio = Math.max(0.15, (atkPwr - defPwr) / Math.max(1, atkPwr));
+    dest.o = m.o;
+    dest.u = {
+      i: Math.round(m.u.i * survRatio),
+      h: Math.round(m.u.h * survRatio),
+      v: Math.round(m.u.v * survRatio)
+    };
+    if (tot(dest.u) === 0) dest.u.i = 1;
+    if (dest.b.w > 0) dest.b.w = Math.max(0, dest.b.w - 1);
+
+    if (m.o === S.fac) {
+      logMsg(`🏆 Сектор ${dest.n} захвачен!`);
+      checkQuests();
+    } else if (dest.o === S.fac) {
+      logMsg(`💥 Враг прорвал оборону: ${dest.n}!`);
+    }
+  } else {
+    const defRatio = Math.max(0.15, (defPwr - atkPwr) / Math.max(1, defPwr));
+    dest.u = {
+      i: Math.round(dest.u.i * defRatio),
+      h: Math.round(dest.u.h * defRatio),
+      v: Math.round(dest.u.v * defRatio)
+    };
+    if (m.o === S.fac) logMsg(`❌ Штурм района ${dest.n} отбит.`);
+  }
+
+  checkWin();
+  refreshMap();
+  renderUI();
+}
+
+// 8. Взаимодействие с картой и нижняя тактическая панель
+let moveOnlyType = null; // null = все типы, 'i' = шпана, 'h' = штурм, 'v' = тачки
+
+function onProvClick(id) {
+  const cur = N[S.sel];
+  if (cur && cur.o === S.fac && id !== S.sel && cur.l.includes(id)) {
+    launchMarch(S.sel, id, S.pct, moveOnlyType);
+    return;
+  }
+  S.sel = id;
+  refreshMap();
+  renderUI();
+}
+
+function renderUI() {
+  const n = N[S.sel];
+  const isMine = n.o === S.fac;
+
+  let incC = 0, incA = 0, incF = 0;
+  N.forEach(x => {
+    if (x.o !== S.fac) return;
+    incC += x.inc + (x.b.s * 20) + (x.n === 'Центр' ? 25 : 0) + (x.n === 'Рынок' ? 10 : 0);
+    incA += 2 + (x.r === 'a' ? 4 : 0) + (x.n === 'Рынок' ? 6 : 0);
+    incF += 2 + (x.r === 'f' ? 4 : 0) + (x.b.a * 5) + (x.n === 'Вокзал' ? 6 : 0);
+  });
+  if (S.fac === 'player') incC = Math.round(incC * 1.1);
+
+  document.getElementById('r-cash').textContent = `${S.c} MDL`;
+  document.getElementById('i-cash').textContent = `+${incC}/тик`;
+  document.getElementById('r-ammo').textContent = S.a;
+  document.getElementById('i-ammo').textContent = `+${incA}/тик`;
+  document.getElementById('r-fuel').textContent = S.f;
+  document.getElementById('i-fuel').textContent = `+${incF}/тик`;
+
+  document.getElementById('p-name').textContent = n.n;
+  const ow = document.getElementById('p-owner');
+  ow.textContent = isMine ? 'Ваш сектор' : F[n.o].n;
+  ow.style.background = F[n.o].fill;
+
+  let spec = `+${n.inc} MDL`;
+  if (n.n === 'Центр') spec += ' • ★ +25 MDL';
+  if (n.n === 'Рынок') spec += ' • ★ +6 патр.';
+  if (n.n === 'Вокзал') spec += ' • ★ +25% скор.';
+  document.getElementById('p-bonus').textContent = spec;
+
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('act', t.dataset.tab === S.tab));
+  const box = document.getElementById('tab-content');
+
+  if (!isMine) {
+    const canAtk = N.some(x => x.o === S.fac && x.l.includes(n.id) && tot(x.u) > 0);
+    box.innerHTML = `
+      <div class="split-bar" style="justify-content:space-between">
+        <span class="split-lbl">Гарнизон: 🪖 ${n.u.i} | 🔫 ${n.u.h} | 🚙 ${n.u.v} ${n.b.w ? '• 🛡️ Баррикады' : ''}</span>
+        <span class="sec-bonus">Сила: ${Math.round(pwr(n.u) * (n.b.w ? 1.35 : 1))}</span>
+      </div>
+      <div style="font-size:11px;color:#aebaae;text-align:center;padding:4px">
+        ${canAtk ? '💡 Выберите свой соседний район и нажмите сюда, чтобы начать штурм.' : 'Захватите соседний район, чтобы пробить дорогу сюда.'}
+      </div>`;
+    return;
+  }
+
+  if (S.tab === 'move') {
+    box.innerHTML = `
+      <div class="split-bar">
+        <span class="split-lbl">Доля:</span>
+        ${[25, 50, 100].map(v => `<button class="pct-btn ${S.pct === v ? 'act' : ''}" onclick="setPct(${v})">${v}%</button>`).join('')}
+        <span class="split-lbl" style="margin-left:4px">Род:</span>
+        <button class="pct-btn ${moveOnlyType === null ? 'act' : ''}" onclick="setType(null)">Все</button>
+        <button class="pct-btn ${moveOnlyType === 'i' ? 'act' : ''}" onclick="setType('i')">Шпана</button>
+        <button class="pct-btn ${moveOnlyType === 'h' ? 'act' : ''}" onclick="setType('h')">Штурм</button>
+        <button class="pct-btn ${moveOnlyType === 'v' ? 'act' : ''}" onclick="setType('v')">Тачки</button>
+      </div>
+      <div style="font-size:11px;color:#b7c2b8;text-align:center">
+        Нажмите на <b>соседний свой</b> район (переброска) или <b>вражеский</b> (штурм).
+      </div>`;
+  }
+
+  if (S.tab === 'hire') {
+    const disc = S.fac === 'shpana' ? 0.85 : 1.0;
+    const c1 = Math.round(30 * disc), c2 = Math.round(70 * disc), c3 = Math.round(130 * disc);
+    box.innerHTML = `
+      <div class="grid-btns">
+        <button class="act-btn" ${S.c < c1 || S.a < 4 ? 'disabled' : ''} onclick="hire('i',${c1},4,0)">
+          <img src="assets/sold.png"><span class="act-t">+2 Шпана</span><span class="act-c">${c1} MDL • 4 патр</span>
+        </button>
+        <button class="act-btn" ${S.c < c2 || S.a < 10 ? 'disabled' : ''} onclick="hire('h',${c2},10,0)">
+          <img src="assets/assault.png"><span class="act-t">+2 Штурм</span><span class="act-c">${c2} MDL • 10 патр</span>
+        </button>
+        <button class="act-btn" ${S.c < c3 || S.a < 15 || S.f < 10 ? 'disabled' : ''} onclick="hire('v',${c3},15,10)">
+          <img src="assets/truck.png"><span class="act-t">+1 Тачка</span><span class="act-c">${c3} MDL • 10 топл</span>
+        </button>
+      </div>`;
+  }
+
+  if (S.tab === 'build') {
+    box.innerHTML = `
+      <div class="grid-btns">
+        <button class="act-btn" ${n.b.s > 0 || S.c < 260 ? 'disabled' : ''} onclick="build('s',260)">
+          <img src="assets/workshop.png"><span class="act-t">${n.b.s ? '✓ Цех' : 'Цех'}</span><span class="act-c">${n.b.s ? '+20 MDL/тик' : '260 MDL'}</span>
+        </button>
+        <button class="act-btn" ${n.b.a > 0 || S.c < 200 ? 'disabled' : ''} onclick="build('a',200)">
+          <img src="assets/gas.png"><span class="act-t">${n.b.a ? '✓ АЗС' : 'АЗС'}</span><span class="act-c">${n.b.a ? '+5 топл/тик' : '200 MDL'}</span>
+        </button>
+        <button class="act-btn" ${n.b.w > 0 || S.c < 180 ? 'disabled' : ''} onclick="build('w',180)">
+          <img src="assets/barricade.png"><span class="act-t">${n.b.w ? '✓ Баррикады' : 'Баррикады'}</span><span class="act-c">${n.b.w ? '+35% защита' : '180 MDL'}</span>
+        </button>
+      </div>`;
+  }
+}
+
+window.setPct = v => { S.pct = v; renderUI(); };
+window.setType = t => { moveOnlyType = t; renderUI(); };
+
+window.hire = (type, costC, costA, costF) => {
+  const n = N[S.sel];
+  if (n.o !== S.fac || S.c < costC || S.a < costA || S.f < costF) return;
+  S.c -= costC; S.a -= costA; S.f -= costF;
+  if (type === 'i') n.u.i += 2;
+  if (type === 'h') n.u.h += 2;
+  if (type === 'v') n.u.v += 1;
+  logMsg(`Пополнение в районе ${n.n}`);
+  refreshMap();
+  renderUI();
+};
+
+window.build = (type, cost) => {
+  const n = N[S.sel];
+  if (n.o !== S.fac || n.b[type] > 0 || S.c < cost) return;
+  S.c -= cost;
+  n.b[type] = 1;
+  logMsg(`Построено в районе ${n.n}!`);
+  checkQuests();
+  refreshMap();
+  renderUI();
+};
+// 9. Экономика, умный ИИ и миссии
+function tickEconomy() {
+  N.forEach(n => {
+    if (n.o === 'neutral') return;
+    const b = n.o === S.fac ? S : S.ai[n.o];
+    let cAdd = n.inc + (n.b.s * 20) + (n.n === 'Центр' ? 25 : 0) + (n.n === 'Рынок' ? 10 : 0);
+    if (n.o === 'player') cAdd = Math.round(cAdd * 1.1);
+    b.c += cAdd;
+    b.a += 2 + (n.r === 'a' ? 4 : 0) + (n.n === 'Рынок' ? 6 : 0) + (n.o === 'torchi' ? 3 : 0);
+    b.f += 2 + (n.r === 'f' ? 4 : 0) + (n.b.a * 5) + (n.n === 'Вокзал' ? 6 : 0);
+  });
+  renderUI();
+}
+
+let aiIdx = 0;
+function tickAI() {
+  if (!S.ok) return;
+  const facs = Object.keys(S.ai).filter(k => k !== S.fac);
+  const fk = facs[aiIdx % facs.length]; aiIdx++;
   const mine = N.filter(x => x.o === fk);
   if (!mine.length) return;
+  const b = S.ai[fk];
 
-  // Ищем лучший ударный кулак банды
-  const attackers = mine.filter(x => tot(x.u) >= 12).sort((a, b) => pwr(b.u) - pwr(a.u));
-  for (const atk of attackers) {
-    // Ищем соседние цели, которые по силам пробить с учётом баррикад
-    const targets = atk.l.map(i => N[i]).filter(x => x.o !== fk && (x.o !== 'neutral' || pwr(atk.u) > pwr(x.u) * 1.1));
-    targets.sort((a, b) => (pwr(a.u) * (a.b.w ? 1.35 : 1)) - (pwr(b.u) * (b.b.w ? 1.35 : 1)));
+  const frontNode = mine.find(x => x.l.some(i => N[i].o !== fk)) || mine[0];
+  if (b.c >= 260 && !frontNode.b.s) { b.c -= 260; frontNode.b.s = 1; refreshMap(); }
+  else if (b.c >= 180 && !frontNode.b.w) { b.c -= 180; frontNode.b.w = 1; refreshMap(); }
+  else if (b.c >= 130 && b.a >= 15 && b.f >= 10) { b.c -= 130; b.a -= 15; b.f -= 10; frontNode.u.v += 1; refreshMap(); }
+  else if (b.c >= 70 && b.a >= 10) { b.c -= 70; b.a -= 10; frontNode.u.h += 2; refreshMap(); }
 
-    const target = targets[0];
-    if (target && pwr(atk.u) * 0.75 > pwr(target.u) * (target.b.w ? 1.35 : 1)) {
-      if (target.o === 'player') {
-        bp(200, 'sawtooth', .25);
-        lg(`⚠️ ${F[fk].n} атакуют ${target.n}!`);
-      }
-      go(atk.id, target.id, 75);
-      return;
+  const atk = mine.filter(x => tot(x.u) >= 9).sort((a, b) => pwr(b.u) - pwr(a.u))[0];
+  if (atk) {
+    const targets = atk.l.map(i => N[i]).filter(x => x.o !== fk)
+      .sort((a, b) => (pwr(a.u) * (a.b.w ? 1.35 : 1)) - (pwr(b.u) * (b.b.w ? 1.35 : 1)));
+    const tgt = targets[0];
+    if (tgt && pwr(atk.u) * 0.75 > pwr(tgt.u) * (tgt.b.w ? 1.35 : 1)) {
+      if (tgt.o === S.fac) logMsg(`⚠️ ${F[fk].n} наступают на ${tgt.n}!`);
+      launchMarch(atk.id, tgt.id, 75);
     }
   }
+}
 
-  // Если сил для штурма мало — стягиваем войска из тыла к границе фронта
-  const rear = mine.find(x => tot(x.u) >= 10 && x.l.every(i => N[i].o === fk));
-  if (rear) {
-    const front = rear.l.map(i => N[i]).find(x => x.l.some(j => N[j].o !== fk));
-    if (front) go(rear.id, front.id, 60);
+function checkQuests() {
+  const mineCount = N.filter(x => x.o === S.fac).length;
+  const hasBld = N.some(x => x.o === S.fac && (x.b.s || x.b.a || x.b.w));
+  const qt = document.getElementById('quest-text');
+
+  if (S.questStep === 0 && (mineCount >= 2 || hasBld)) {
+    S.questStep = 1; S.c += 150;
+    logMsg('★ Задача выполнена! Награда: +150 MDL');
+    qt.textContent = 'Захватите стратегический узел: Вокзал, Рынок или Центр (+200 MDL).';
+  } else if (S.questStep === 1 && N.some(x => x.o === S.fac && (x.n === 'Центр' || x.n === 'Рынок' || x.n === 'Вокзал'))) {
+    S.questStep = 2; S.c += 200; S.a += 25;
+    logMsg('★ Узел захвачен! Награда: +200 MDL и +25 патр.');
+    qt.textContent = 'Установите полный контроль над Кишинёвом (12/12 секторов).';
   }
 }
-function spawnBattleFX(x,y,txt,col){
-  const fx=document.getElementById('g-fx');
-  if(fx){
-    fx.insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${y}" r="26" class="fx-wave" style="stroke:${col||'#ffcf70'}"/>`);
-    const c=fx.lastElementChild;if(c)setTimeout(()=>c.remove(),800);
+
+function checkWin() {
+  const mine = N.filter(x => x.o === S.fac).length;
+  if (mine === N.length) {
+    S.ok = false;
+    document.getElementById('m-win').classList.remove('hide');
+  } else if (mine === 0) {
+    S.ok = false;
+    document.getElementById('win-t').textContent = 'ПОРАЖЕНИЕ';
+    document.getElementById('win-d').textContent = 'Ваша группировка выбита из города.';
+    document.getElementById('m-win').classList.remove('hide');
   }
-  const el=document.createElement('div');
-  el.className='fx-txt';el.style.left=x+'px';el.style.top=(y-24)+'px';
-  el.style.color=col||'#ffe49a';el.textContent=txt;
-  markersEl.appendChild(el);setTimeout(()=>el.remove(),1350);
 }
-let ecoAcc=0,aiAcc=0,warAcc=0;
-function updateClock(){
-  const day=Math.floor(S.mins/1440)+1;
-  const h=String(Math.floor((S.mins%1440)/60)).padStart(2,'0');
-  const m=String(Math.floor(S.mins%60)).padStart(2,'0');
-  const el=document.getElementById('gclock'),gm=document.getElementById('gmode');
-  if(el)el.innerHTML=`ДЕНЬ <b>${day}</b> • ${h}:${m}`;
-  if(gm)gm.textContent=(S.spd||1)+'x';
+
+function logMsg(txt) {
+  const el = document.getElementById('log-box');
+  if (el) el.textContent = txt;
 }
-function saveGame(){
-  S.lastTs=Date.now();
-  try{localStorage.setItem('dw8',JSON.stringify({S:S,N:N}));}catch(e){}
+
+// 10. Управление камерой и запуск
+let cam = { x: 0, y: 0, s: 1 };
+function applyCam() {
+  const w = document.getElementById('world');
+  if (w) w.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`;
 }
-function tickEco(silent){
-  N.forEach(n=>{
-    if(n.o==='player'){
-      S.c+=18+(n.r==='c'?22:0);
-      S.g+=(n.r==='g'?4:1)+(n.b.s?5:0);
-      S.f+=(n.r==='f'?4:1)+(n.b.a?5:0);
-    }else if(n.o!=='neutral'){
-      const b=aiBud(n.o);
-      b.c+=18+(n.r==='c'?22:0);
-      b.g+=(n.r==='g'?4:1)+(n.b.s?5:0);
-      b.f+=(n.r==='f'?4:1)+(n.b.a?5:0);
-      aiShop(n);
-    }
+function resetCam() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  cam.s = Math.min(vw / 900, (vh - 180) / 750) * 1.15;
+  cam.x = (vw - 900 * cam.s) / 2;
+  cam.y = (vh - 750 * cam.s) / 2 - 20;
+  applyCam();
+}
+
+function initCam() {
+  const vp = document.getElementById('viewport');
+  let drag = false, sx = 0, sy = 0, pinchD = 0;
+
+  vp.addEventListener('pointerdown', e => {
+    if (e.target.closest('button,.modal,#bottom-panel')) return;
+    drag = true; sx = e.clientX - cam.x; sy = e.clientY - cam.y;
   });
-    N.forEach(n => {
-    if (n.o === 'neutral') return;
-    const isPl = n.o === 'player';
-    const b = isPl ? S : aiBud(n.o);
-    if (n.n === 'Центр') b.c += 25;
-    if (n.n === 'Рынок') { b.a += 6; b.c += 10; }
-    if (n.n === 'Вокзал') b.f += 6;
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    cam.x = e.clientX - sx; cam.y = e.clientY - sy;
+    applyCam();
   });
-  if(!silent){saveGame();updateHud();renderNodes();renderDock();}
-}
-function resolveWarRound(w,silent){
-  const t=N[w.t];
-  if(t.o===w.o){t.u.i+=w.u.i;t.u.h+=w.u.h;t.u.v+=w.u.v;return true;}
-  const df=F[t.o].d*(t.b.w?1.35:1);
-  const ap=pwrAtk(w.u,t)*F[w.o].a*(0.85+Math.random()*0.3);
-  const dp=pwr(t.u)*df*(0.85+Math.random()*0.3);
-  const dmgToDef=Math.max(1,Math.round(ap*0.32));
-  const dmgToAtk=Math.max(1,Math.round(dp*0.32));
-  const hit=(u,dmg)=>{
-    let rem=dmg;
-    const di=Math.min(u.i,rem);u.i-=di;rem-=di;
-    if(rem>0){const dh=Math.min(u.h,Math.ceil(rem/2));u.h-=dh;rem-=dh*2;}
-    if(rem>0){const dv=Math.min(u.v,Math.ceil(rem/3));u.v-=dv;}
-  };
-  hit(t.u,dmgToDef);hit(w.u,dmgToAtk);
-  if(!silent)spawnBattleFX(t.x,t.y,`-${dmgToDef} / -${dmgToAtk}`,'#ffcf70');
-  if(tot(t.u)<=0){
-    t.o=w.o;t.u={i:Math.max(1,w.u.i),h:w.u.h,v:w.u.v};
-    S.nw.unshift('«'+F[w.o].n+'» захватили сектор '+t.n+'!');
-    if(!silent)spawnBattleFX(t.x,t.y,'⚔ ЗАХВАТ!','#8ef08a');
-    if(w.o==='player'){S.o+=10;if(!silent){bp(450,'triangle',.25);lg('🔥 Сектор '+t.n+' взят! (+10 🪙)');}S.sel=w.t;}
-    return true;
-  }
-  if(tot(w.u)<=0){
-    if(!silent)spawnBattleFX(t.x,t.y,'🛡 ОТБИТО!','#ff9878');
-    if(t.o==='player')S.nw.unshift('«'+F[w.o].n+'» разбились о '+t.n+' — оборона держится.');
-    return true;
-  }
-  return false;
-}
-function stepWorld(dt,silent){
-  S.mins+=(dt/60);
-  ecoAcc+=dt;if(ecoAcc>=ECO_GAP){ecoAcc-=ECO_GAP;tickEco(silent);}
-  aiAcc+=dt;if(aiAcc>=AI_GAP){aiAcc-=AI_GAP;aiAttackTick();}
-  let dirty=false;
-  for(let i=S.m.length-1;i>=0;i--){
-    const m=S.m[i];
-    m.tl-=dt;m.p=Math.min(1,1-m.tl/m.tt);
-    if(m.tl<=0){
-      const t=N[m.t];
-      if(t.o===m.o){t.u.i+=m.u.i;t.u.h+=m.u.h;t.u.v+=m.u.v;}
-      else{
-        const ex=S.wars.find(w=>w.t===m.t&&w.o===m.o);
-        if(ex){ex.u.i+=m.u.i;ex.u.h+=m.u.h;ex.u.v+=m.u.v;}
-        else{S.wars.push({o:m.o,t:m.t,u:m.u});if(!silent)lg('⚔ Начался бой за '+t.n+'!');}
+  window.addEventListener('pointerup', () => { drag = false; });
+
+  vp.addEventListener('touchmove', e => {
+    if (e.touches.length === 2) {
+      drag = false;
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      if (pinchD > 0) {
+        cam.s = Math.max(0.32, Math.min(2.2, cam.s * (d / pinchD)));
+        applyCam();
       }
-      if(m._line)m._line.remove();
-      S.m.splice(i,1);dirty=true;
+      pinchD = d;
     }
-  }
-  warAcc+=dt;
-  if(warAcc>=WAR_GAP&&S.wars.length){
-    warAcc-=WAR_GAP;
-    for(let i=S.wars.length-1;i>=0;i--){
-      if(resolveWarRound(S.wars[i],silent))S.wars.splice(i,1);
-      dirty=true;
-    }
-  }
-  return dirty;
+  }, { passive: true });
+  vp.addEventListener('touchend', () => { pinchD = 0; });
+
+  document.getElementById('z-in').onclick = () => { cam.s = Math.min(2.2, cam.s * 1.2); applyCam(); };
+  document.getElementById('z-out').onclick = () => { cam.s = Math.max(0.32, cam.s / 1.2); applyCam(); };
+  document.getElementById('z-rst').onclick = resetCam;
 }
-function tickMaster(){
-  if(!S.ok)return;
-  const dt=0.25*(S.spd||1);
-  const dirty=stepWorld(dt,false);
-  updateClock();
-  if(dirty){saveGame();refreshMap();updateHud();renderNodes();renderDock();}
-  renderMarkers();
-}
-function attachUI(){
-  document.querySelectorAll('#mode-pick [data-mode]').forEach(b=>{
-    b.addEventListener('click',()=>{
-      document.querySelectorAll('#mode-pick [data-mode]').forEach(x=>x.classList.remove('on'));
-      b.classList.add('on');PICK_MODE=+b.dataset.mode;
-    });
-  });
-  tcEl.addEventListener('click',e=>{
-    const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
-    const act=b.dataset.act;
-    if(act==='pct'){PCT=+b.dataset.p;S.pct=PCT;renderDock();return;}
-    if(act==='hire'){rec(b.dataset.t);return;}
-    if(act==='build'){bld(b.dataset.b);return;}
-    if(act==='atk'){TARGETING=!TARGETING;refreshMap();renderDock();return;}
-    if(act==='trade'){
-      const r=b.dataset.r,dir=b.dataset.dir;
-      if(dir==='sell'&&S[r]>=20){S[r]-=20;S.c+=120;}
-      else if(dir==='buy'&&S.c>=140){S.c-=140;S[r]+=20;}
-      saveGame();updateHud();renderDock();return;
+
+function startGame(facKey) {
+  S.fac = facKey;
+  S.ok = true;
+  Object.entries(F).forEach(([k, v]) => {
+    if (v.start >= 0) {
+      N[v.start].o = k;
+      N[v.start].u = { i: 6, h: 2, v: 1 };
     }
   });
-  document.querySelectorAll('.side .sb').forEach(b=>{
-    b.addEventListener('click',()=>{
-      document.querySelectorAll('.side .sb').forEach(x=>x.classList.remove('act'));
-      b.classList.add('act');S.tab=b.dataset.t;TARGETING=false;refreshMap();renderDock();bp(650,'sine',.04);
-    });
+  S.sel = F[facKey].start;
+  document.getElementById('m-start').classList.add('hide');
+  drawMap();
+  refreshMap();
+  renderUI();
+  resetCam();
+}
+
+function init() {
+  const fl = document.getElementById('f-list');
+  fl.innerHTML = Object.entries(F).filter(([k]) => k !== 'neutral').map(([k, v]) => `
+    <button class="fbtn" data-f="${k}">
+      <div><div class="fn">${v.n}</div><div class="fd">${v.d}</div></div>
+      <span style="width:14px;height:14px;border-radius:50%;background:${v.c};flex-shrink:0"></span>
+    </button>`).join('');
+
+  fl.querySelectorAll('.fbtn').forEach(btn => {
+    btn.addEventListener('click', () => startGame(btn.dataset.f));
   });
-  document.getElementById('bsnd').addEventListener('click',e=>{snd=!snd;e.target.textContent=snd?'🔊':'🔇';if(snd)bp(450,'sine',.1);});
-  document.getElementById('brst').addEventListener('click',()=>{if(confirm('Сбросить операцию и начать заново?')){localStorage.removeItem('dw8');localStorage.removeItem('dw8_logs');location.reload();}});
-  document.getElementById('bshp').addEventListener('click',()=>{document.getElementById('m-shop').style.display='flex';});
-  document.getElementById('cshp').addEventListener('click',()=>{document.getElementById('m-shop').style.display='none';});
-  document.getElementById('bpck').addEventListener('click',()=>{if(S.o>=20){S.o-=20;S.c+=1000;S.g+=50;S.f+=50;bp(450,'sine',.2);saveGame();updateHud();}document.getElementById('m-shop').style.display='none';renderDock();});
-  document.getElementById('bfrz').addEventListener('click',()=>{if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;bp(200,'sawtooth',.3);lg('[ШТАБ]: Полиция перекрыла магистрали на 20с!');}document.getElementById('m-shop').style.display='none';saveGame();updateHud();});
-  document.getElementById('bmrc').addEventListener('click',()=>{const c=N[S.sel];if(c.o==='player'&&S.o>=40){S.o-=40;c.u.h+=10;c.u.v+=3;bp(450,'square',.2);lg('[ШТАБ]: Автоколонна ЧВК прибыла в '+c.n);saveGame();updateHud();renderNodes();renderDock();}document.getElementById('m-shop').style.display='none';});
-  document.querySelectorAll('#m-start [data-f]').forEach(b=>{b.addEventListener('click',()=>startGame(b.dataset.f));});
-}
-function startGame(fk){
-  S.fk=fk;S.ok=1;S.spd=PICK_MODE||1;S.mins=480;S.lastTs=Date.now();
-  F.player=Object.assign({},F[fk],{c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:F[fk].flag,em:'Б',n:'Твоя банда'});
-  N.forEach(n=>{if(n.o===fk&&n.id!==0)n.o='neutral';});
-  document.getElementById('m-start').style.display='none';
-  S.nw.unshift(`«${F[fk].n}» развернули штаб в Ботанике (режим ${S.spd}x).`);
-  saveGame();bp(440,'triangle',.15);refreshMap();renderNodes();renderDock();updateHud();updateClock();fitView();
-}
-function tryLoad(){
-  try{
-    const sv=localStorage.getItem('dw8');if(!sv)return false;
-    const d=JSON.parse(sv);if(!d||!d.S||!d.N)return false;
-    const s=d.S,n=d.N;
-    if(Array.isArray(n)&&n.length===N.length){
-      n.forEach(saved=>{const cur=N[saved.id];if(!cur)return;cur.o=saved.o||cur.o;if(saved.u)cur.u=Object.assign({i:0,h:0,v:0},saved.u);if(saved.b)cur.b=Object.assign({s:0,a:0,w:0},saved.b);});
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => { S.tab = t.dataset.tab; renderUI(); });
+  });
+
+  initCam();
+
+  setInterval(() => {
+    if (!S.ok) return;
+    stepMarches();
+  }, 250);
+
+  setInterval(() => {
+    if (!S.ok) return;
+    S.ecoSec--;
+    if (S.ecoSec <= 0) {
+      S.ecoSec = 20;
+      tickEconomy();
+      tickAI();
     }
-        if(N[0].o!=='player')N[0].o='player';
-    S=Object.assign({},S,s);if(!S.ai)S.ai={};if(!S.pct)S.pct=50;if(!S.m)S.m=[];if(!S.wars)S.wars=[];if(!S.spd)S.spd=1;if(!S.mins)S.mins=480;S.atk=0;S.tab='map';
-    if(S.fk&&F[S.fk])F.player=Object.assign({},F[S.fk],{c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:F[S.fk].flag,em:'Б',n:'Твоя банда'});
-    const offlineSec=S.lastTs?Math.min(86400,Math.max(0,(Date.now()-S.lastTs)/1000))*(S.spd||1):0;
-    document.getElementById('cbox').style.display='flex';
-    document.getElementById('cinf').textContent=`Режим ${S.spd}x • Секторов: ${N.filter(x=>x.o==='player').length}/12 • $${Math.floor(S.c)}`;
-    document.getElementById('bcnt').addEventListener('click',()=>{
-      S.ok=1;document.getElementById('cbox').style.display='none';
-      if(offlineSec>=15){
-        for(let t=0;t<offlineSec;t+=10)stepWorld(10,true);
-        lg(`⏱ Пока тебя не было, прошло ${fmtTime(offlineSec)} игрового времени`);
-      }
-      saveGame();bp(440,'triangle',.15);refreshMap();renderNodes();renderDock();updateHud();updateClock();fitView();
-    });
-    return true;
-  }catch(e){console.error(e);return false;}
+    const s = String(S.ecoSec).padStart(2, '0');
+    document.getElementById('eco-timer').textContent = `00:${s}`;
+  }, 1000);
 }
-function init(){
-  drawBase();attachUI();
-  if(!tryLoad())document.getElementById('m-start').style.display='flex';
-  refreshMap();renderNodes();renderDock();updateHud();updateClock();
-  requestAnimationFrame(()=>fitView());
-  setInterval(tickMaster,250);
-  window.addEventListener('beforeunload',saveGame);
-}
-init();
+
+window.addEventListener('DOMContentLoaded', init);
