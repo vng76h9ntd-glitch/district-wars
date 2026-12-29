@@ -1,6 +1,10 @@
 // === DISTRICT WARS v1.0 — SUPREMACY EDITION ===
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) {
+  tg.ready();
+  tg.expand();
+  if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+}
 
 // 1. Благородная штабная палитра в стиле Supremacy 1914
 const F = {
