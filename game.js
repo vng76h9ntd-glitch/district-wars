@@ -226,7 +226,7 @@ function refreshMap(){
   svgEl.querySelectorAll('.provf').forEach(el=>{
     const n=N[+el.dataset.id];
     el.setAttribute('fill',F[n.o].fill);
-    el.setAttribute('fill-opacity',0.58);
+    el.setAttribute('fill-opacity',0.14);
     el.classList.toggle('sel',+el.dataset.id===S.sel);
   });
   // Обновляем цвет внутреннего свечения при захвате сектора другой бандой
