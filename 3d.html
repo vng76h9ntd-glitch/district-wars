@@ -19,18 +19,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a0e0c;font-family:
 .lbl span{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .hint{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(12,18,14,.85);border:1px solid rgba(200,180,130,.35);padding:6px 14px;border-radius:20px;font-size:11px;color:#d8cfa8;white-space:nowrap;z-index:10;pointer-events:none}
 </style>
-<script>
-  const cdn = ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.160.0'].join('/');
-  const im = document.createElement('script');
-  im.type = 'importmap';
-  im.textContent = JSON.stringify({
-    imports: {
-      three: cdn + '/build/three.module.js',
-      'three/addons/': cdn + '/examples/jsm/'
-    }
-  });
-  document.currentScript.after(im);
-</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -44,8 +32,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a0e0c;font-family:
 </div>
 <div class="hint">1 палец / ЛКМ — вращение • 2 пальца / колесо — зум и наклон</div>
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const cdn = ['https:/', 'esm.sh', 'three@0.160.0'].join('/');
+const THREE = await import(cdn);
+const { OrbitControls } = await import(cdn + '/examples/jsm/controls/OrbitControls.js');
 
 const SECTORS = [
   {id:0,n:'Ботаника',x:520,y:620,col:0x5ca842,hex:'#76c454',cap:1,p:'340,585 350,445 380,465 440,515 535,555 620,520 665,600 645,725 520,748 400,720 350,635'},
@@ -61,6 +50,92 @@ const SECTORS = [
   {id:10,n:'Аэропорт',x:760,y:660,col:0x8c5bb3,hex:'#b57ce0',cap:1,p:'735,610 815,640 900,590 900,735 765,748 665,725 645,645'},
   {id:11,n:'Дурлешты',x:90,y:470,col:0x788068,hex:'#a8ad96',cap:0,p:'55,405 165,455 195,550 150,660 35,650 10,510'}
 ];
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0c110e);
+scene.fog = new THREE.FogExp2(0x0c110e, 0.0085);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 400);
+camera.position.set(0, 52, 54);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.44;
+controls.minDistance = 18;
+controls.maxDistance = 110;
+controls.target.set(0, 0, 4);
+
+scene.add(new THREE.HemisphereLight(0xdbe6cf, 0x243022, 0.85));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.85);
+sun.position.set(35, 55, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 150;
+const d = 48;
+sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const W = 72, H = 60;
+const to3D = (x, y) => new THREE.Vector3((x / 900 - 0.5) * W, 0, (y / 750 - 0.5) * H);
+
+const texLoader = new THREE.TextureLoader();
+const mapTex = texLoader.load('assets/map-bg.jpg');
+mapTex.colorSpace = THREE.SRGBColorSpace;
+mapTex.anisotropy = 8;
+
+const board = new THREE.Mesh(new THREE.BoxGeometry(W + 3, 1.6, H + 3), new THREE.MeshStandardMaterial({ color: 0x1d241c, roughness: 0.85 }));
+board.position.y = -0.82;
+board.receiveShadow = true;
+scene.add(board);
+
+const mapGeo = new THREE.PlaneGeometry(W, H, 64, 64);
+mapGeo.rotateX(-Math.PI / 2);
+const pos = mapGeo.attributes.position;
+for (let i = 0; i < pos.count; i++) {
+  const vx = pos.getX(i), vz = pos.getZ(i);
+  const riverDist = Math.abs((vz + 8) - vx * 0.65);
+  const hill = Math.sin(vx * 0.14) * Math.cos(vz * 0.14) * 0.45;
+  const valley = riverDist < 4.5 ? -0.35 * (1 - riverDist / 4.5) : 0;
+  pos.setY(i, Math.max(-0.35, hill + valley));
+}
+mapGeo.computeVertexNormals();
+const mapMesh = new THREE.Mesh(mapGeo, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.78, metalness: 0.05 }));
+mapMesh.receiveShadow = true;
+scene.add(mapMesh);
+
+const sectorMeshes = [];
+SECTORS.forEach(s => {
+  const pts = s.p.trim().split(/\s+/).map(pair => {
+    const [px, py] = pair.split(',').map(Number);
+    return new THREE.Vector2((px / 900 - 0.5) * W, -(py / 750 - 0.5) * H);
+  });
+  const shape = new THREE.Shape(pts);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: s.col, transparent: true, opacity: 0.42, roughness: 0.6, metalness: 0.1 }));
+  mesh.position.y = 0.05;
+  mesh.receiveShadow = true;
+  mesh.userData = s;
+  scene.add(mesh);
+  sectorMeshes.push(mesh);
+
+  const edgePts = pts.map(v => new THREE.Vector3(v.x, 0.54, -v.y));
+  edgePts.push(edgePts[0]);
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts), new THREE.LineBasicMaterial({ color: s.cap ? 0xffe49e : 0xd8d2be, transparent: true, opacity: 0.75 })));
+});
+
 // 3D-здания и штабы с вращающимися радарами
 const radars = [];
 const bldMat = new THREE.MeshStandardMaterial({ color: 0xb5ac94, roughness: 0.7 });
