@@ -694,9 +694,15 @@ function initCam() {
   const vp = document.getElementById('viewport');
   let drag = false, sx = 0, sy = 0, pinchD = 0;
 
-  // Жёстко блокируем свайп окна Telegram и iOS Safari при касании карты
   vp.addEventListener('touchstart', e => {
     if (!e.target.closest('button,.modal,#bottom-panel')) e.preventDefault();
+    if (e.touches.length === 2) {
+      drag = false;
+      pinchD = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
   }, { passive: false });
 
   vp.addEventListener('pointerdown', e => {
@@ -714,19 +720,42 @@ function initCam() {
     e.preventDefault();
     if (e.touches.length === 2) {
       drag = false;
-      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      const t0 = e.touches[0], t1 = e.touches[1];
+      const d = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
       if (pinchD > 0) {
+        const midX = (t0.clientX + t1.clientX) / 2;
+        const midY = (t0.clientY + t1.clientY) / 2;
+        const oldS = cam.s;
         cam.s *= (d / pinchD);
+        applyCam(); // внутри applyCam сработает ограничение minS..maxS
+        const ratio = cam.s / oldS;
+        cam.x = midX - (midX - cam.x) * ratio;
+        cam.y = midY - (midY - cam.y) * ratio;
         applyCam();
       }
       pinchD = d;
     }
   }, { passive: false });
-  vp.addEventListener('touchend', () => { pinchD = 0; });
 
-  document.getElementById('z-in').onclick = () => { cam.s *= 1.2; applyCam(); };
-  document.getElementById('z-out').onclick = () => { cam.s /= 1.2; applyCam(); };
+  vp.addEventListener('touchend', e => {
+    if (e.touches.length < 2) pinchD = 0;
+  });
+
+  document.getElementById('z-in').onclick = () => zoomCenter(1.2);
+  document.getElementById('z-out').onclick = () => { zoomCenter(1 / 1.2); };
   document.getElementById('z-rst').onclick = resetCam;
+}
+
+function zoomCenter(factor) {
+  const cx = window.innerWidth / 2;
+  const cy = (window.innerHeight - 120) / 2;
+  const oldS = cam.s;
+  cam.s *= factor;
+  applyCam();
+  const ratio = cam.s / oldS;
+  cam.x = cx - (cx - cam.x) * ratio;
+  cam.y = cy - (cy - cam.y) * ratio;
+  applyCam();
 }
 
 function startGame(facKey) {
