@@ -243,14 +243,14 @@ function drawBase(){
     return `<g transform="translate(${n.x-28},${n.y+22})" opacity=".95"><circle cx="9" cy="9" r="10" fill="rgba(12,18,14,.88)" stroke="rgba(215,200,155,.6)" stroke-width="1"/><use href="#${sym}" width="18" height="18"/></g>`;
   }).join('');
   svgEl.innerHTML=`
-  <defs>
+    <defs>
    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c66a"/></marker>
-   <radialGradient id="grad-player" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#8ec773"/><stop offset="100%" stop-color="#4e783c"/></radialGradient>
-   <radialGradient id="grad-sport" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#d47b6a"/><stop offset="100%" stop-color="#8c4438"/></radialGradient>
-   <radialGradient id="grad-shpana" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#76a2cc"/><stop offset="100%" stop-color="#426385"/></radialGradient>
-   <radialGradient id="grad-alko" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#dbb060"/><stop offset="100%" stop-color="#8f6c2c"/></radialGradient>
-   <radialGradient id="grad-torchi" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#ad8bc4"/><stop offset="100%" stop-color="#694d7d"/></radialGradient>
-   <radialGradient id="grad-neutral" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#a8ad96"/><stop offset="100%" stop-color="#6c735e"/></radialGradient>
+   <radialGradient id="grad-player" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#76c454"/><stop offset="100%" stop-color="#386b24"/></radialGradient>
+   <radialGradient id="grad-sport" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#e06552"/><stop offset="100%" stop-color="#8f2d20"/></radialGradient>
+   <radialGradient id="grad-shpana" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#5c9ee0"/><stop offset="100%" stop-color="#2b5a8a"/></radialGradient>
+   <radialGradient id="grad-alko" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#e6ad45"/><stop offset="100%" stop-color="#946519"/></radialGradient>
+   <radialGradient id="grad-torchi" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#b57ce0"/><stop offset="100%" stop-color="#693b8c"/></radialGradient>
+   <radialGradient id="grad-neutral" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#969c84"/><stop offset="100%" stop-color="#595e4c"/></radialGradient>
   </defs>
   <rect x="-600" y="-600" width="2100" height="1950" fill="#1e251b" pointer-events="none"/>
   <image href="assets/map-bg.jpg" x="0" y="0" width="900" height="750" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>
@@ -291,7 +291,7 @@ function renderNodes(){
     return `<div class="node${S.sel===n.id?' sel':''}${n.o==='neutral'?' neutral':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px">
       <div class="city-art">
         ${n.cap?`<div class="capbadge" style="background:${f.flag}">${f.em}</div>`:''}
-        ${n.cap?'<img class="hq" src="assets/hq.png" alt=""/>':'<svg viewBox="0 0 80 56"><use href="#s-city"/></svg>'}
+        ${n.cap?'<img class="hq" src="assets/hq.png" alt=""/>':'<img src="assets/city.png" alt=""/>'}
         ${blds.length?`<div class="blds">${blds.map(b=>`<svg viewBox="0 0 18 18"><use href="#${b}"/></svg>`).join('')}</div>`:''}
       </div>
       <div class="city-name">${n.n}</div>
