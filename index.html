@@ -286,6 +286,54 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   text-align: center;
   white-space: nowrap;
 }
+/* === ФИКС ОТОБРАЖЕНИЯ 2.5D-СПРАЙТОВ ЗДАНИЙ И ЮНИТОВ === */
+.city-art {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 12;
+}
+.city-art img.hq {
+  width: 42px !important;
+  height: 34px !important;
+  object-fit: contain !important;
+  display: block !important;
+  filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.75));
+}
+.troop {
+  position: absolute !important;
+  top: -34px !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  z-index: 20 !important;
+}
+.troop.tl {
+  left: -42px !important;
+}
+.troop.tr {
+  right: -46px !important;
+  left: auto !important;
+}
+.sup-sprite {
+  display: block !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+}
+.sup-unit.veh .sup-sprite {
+  width: 36px !important;
+  height: 28px !important;
+  min-width: 36px !important;
+}
 
 </style>
 </head>
