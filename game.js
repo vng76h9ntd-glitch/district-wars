@@ -206,6 +206,9 @@ function drawBase(){
    <radialGradient id="grad-alko" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#e6ad45"/><stop offset="100%" stop-color="#946519"/></radialGradient>
    <radialGradient id="grad-torchi" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#b57ce0"/><stop offset="100%" stop-color="#693b8c"/></radialGradient>
    <radialGradient id="grad-neutral" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#969c84"/><stop offset="100%" stop-color="#595e4c"/></radialGradient>
+   <marker id="atk-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+  <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 z" fill="#ff4d3d" stroke="#1b1410" stroke-width="1"/>
+</marker>
   </defs>
   <rect x="-600" y="-600" width="2100" height="1950" fill="#1e251b" pointer-events="none"/>
   <image href="assets/map-bg.jpg" x="0" y="0" width="900" height="750" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>
@@ -421,19 +424,22 @@ function go(f,t,pct){
   }
   if(si+sh+sv<1)return;
   a.u.i-=si;a.u.h-=sh;a.u.v-=sv;
-  const spd=(F[a.o].s||1)*(sv>0?1.5:1),d=Math.max(60,Math.round(MARCH_BASE/spd));
-  S.m.push({o:a.o,f:f,t:t,u:{i:si,h:sh,v:sv},tt:d,tl:d,p:0});
-  if(a.o==='player'){
-    bp(200,'sawtooth',.15);
-    const fx=document.getElementById('g-fx');
-    if(fx){
-      fx.insertAdjacentHTML('beforeend',`<line x1="${a.x}" y1="${a.y}" x2="${N[t].x}" y2="${N[t].y}" class="mvline"/>`);
-      S.m[S.m.length-1]._line=fx.lastElementChild;
-    }
+    const hasVokzal = N.some(x => x.n === 'Вокзал' && x.o === a.o);
+  const spd = (F[a.o].s || 1) * (sv > 0 ? 1.5 : 1) * (hasVokzal ? 1.25 : 1), d = Math.max(60, Math.round(MARCH_BASE / spd));
+  S.m.push({ o: a.o, f, t, u: { i: si, h: sh, v: sv }, tt: d, tl: d, p: 0 });
+  if (a.o === 'player') bp(200, 'sawtooth', .15);
+  const fx = document.getElementById('g-fx');
+if (fx) {
+  const isAtk = N[t].o !== N[f].o;
+  const col = isAtk ? '#ff4d3d' : '#52d681';
+  const marker = isAtk ? ' marker-end="url(#atk-arrow)"' : '';
+  fx.insertAdjacentHTML('beforeend', `<line x1="${a.x}" y1="${a.y}" x2="${N[t].x}" y2="${N[t].y}" class="mvline" style="stroke:${col}"${marker}/>`);
+  S.m[S.m.length - 1]._line = fx.lastElementChild;
+}
   }
   lg('[ШТАБ]: Отряд выдвинулся на '+N[t].n);
   updateHud();renderNodes();renderMarkers();
-}
+
 function aiShop(n){
   const b=aiBud(n.o),f=F[n.o],cap=40,need=cap-tot(n.u);
   const cI=Math.round(30*f.k),cH=Math.round(70*f.k);
@@ -445,23 +451,37 @@ function aiShop(n){
   if(!n.b.w&&b.c>=220){b.c-=220;n.b.w=1;}
 }
 let aiTurn=0;
-function aiAttackTick(){
-  if(!S.ok||Date.now()<S.frz)return;
-  const fl=['sport','shpana','alko','torchi'];
-  const fk=fl[aiTurn%4];aiTurn++;
-  const mine=N.filter(x=>x.o===fk);
-  if(!mine.length)return;
-  let attacker=mine.find(x=>tot(x.u)>=35);
-  if(!attacker){
-    const ready=mine.filter(x=>tot(x.u)>=7);
-    if(!ready.length)return;
-    attacker=ready[Math.floor(Math.random()*ready.length)];
+function aiAttackTick() {
+  if (!S.ok || Date.now() < S.frz) return;
+  const fl = ['sport', 'shpana', 'alko', 'torchi'];
+  const fk = fl[aiTurn % 4]; aiTurn++;
+  const mine = N.filter(x => x.o === fk);
+  if (!mine.length) return;
+
+  // Ищем лучший ударный кулак банды
+  const attackers = mine.filter(x => tot(x.u) >= 12).sort((a, b) => pwr(b.u) - pwr(a.u));
+  for (const atk of attackers) {
+    // Ищем соседние цели, которые по силам пробить с учётом баррикад
+    const targets = atk.l.map(i => N[i]).filter(x => x.o !== fk && (x.o !== 'neutral' || pwr(atk.u) > pwr(x.u) * 1.1));
+    targets.sort((a, b) => (pwr(a.u) * (a.b.w ? 1.35 : 1)) - (pwr(b.u) * (b.b.w ? 1.35 : 1)));
+
+    const target = targets[0];
+    if (target && pwr(atk.u) * 0.75 > pwr(target.u) * (target.b.w ? 1.35 : 1)) {
+      if (target.o === 'player') {
+        bp(200, 'sawtooth', .25);
+        lg(`⚠️ ${F[fk].n} атакуют ${target.n}!`);
+      }
+      go(atk.id, target.id, 75);
+      return;
+    }
   }
-  const targets=attacker.l.map(i=>N[i]).filter(x=>x.o!==fk).sort((x,y)=>pwr(x.u)-pwr(y.u));
-  if(!targets.length)return;
-  const target=targets[0];
-  if(target.o==='player'){bp(200,'sawtooth',.25);lg('⚠️ '+F[fk].n+' идут на '+target.n+'!');}
-  go(attacker.id,target.id,50);
+
+  // Если сил для штурма мало — стягиваем войска из тыла к границе фронта
+  const rear = mine.find(x => tot(x.u) >= 10 && x.l.every(i => N[i].o === fk));
+  if (rear) {
+    const front = rear.l.map(i => N[i]).find(x => x.l.some(j => N[j].o !== fk));
+    if (front) go(rear.id, front.id, 60);
+  }
 }
 function spawnBattleFX(x,y,txt,col){
   const fx=document.getElementById('g-fx');
@@ -500,6 +520,14 @@ function tickEco(silent){
       b.f+=(n.r==='f'?4:1)+(n.b.a?5:0);
       aiShop(n);
     }
+  });
+    N.forEach(n => {
+    if (n.o === 'neutral') return;
+    const isPl = n.o === 'player';
+    const b = isPl ? S : aiBud(n.o);
+    if (n.n === 'Центр') b.c += 25;
+    if (n.n === 'Рынок') { b.a += 6; b.c += 10; }
+    if (n.n === 'Вокзал') b.f += 6;
   });
   if(!silent){saveGame();updateHud();renderNodes();renderDock();}
 }
