@@ -42,15 +42,15 @@ const F={
 };
 
 const N0=[
- {id:0,n:'Ботаника',x:520,y:620,o:'player',u:{i:10,h:2,v:1},r:'c',prod:'+$40',cap:1,b:{s:0,a:0,w:0},l:[1,10,4],p:'340,585 350,445 380,465 440,515 535,555 620,520 665,600 645,725 520,748 400,720 350,635'},
+ {id:0,n:'Ботаника',x:520,y:620,o:'player',u:{i:10,h:2,v:1},r:'c',prod:'+40 MDL',cap:1,b:{s:0,a:0,w:0},l:[1,10,4],p:'340,585 350,445 380,465 440,515 535,555 620,520 665,600 645,725 520,748 400,720 350,635'},
  {id:1,n:'Вокзал',x:470,y:470,o:'neutral',u:{i:6,h:1,v:0},r:'g',prod:'+1',cap:0,b:{s:0,a:0,w:0},l:[0,2,3,4],p:'350,445 435,385 565,355 640,425 620,520 535,555 440,515 380,465'},
- {id:2,n:'Центр',x:340,y:360,o:'neutral',u:{i:8,h:2,v:1},r:'c',prod:'+$40',cap:0,b:{s:1,a:0,w:0},l:[1,3,5,6],p:'245,235 390,225 445,275 435,385 350,445 285,420 305,315'},
+ {id:2,n:'Центр',x:340,y:360,o:'neutral',u:{i:8,h:2,v:1},r:'c',prod:'+40 MDL',cap:0,b:{s:1,a:0,w:0},l:[1,3,5,6],p:'245,235 390,225 445,275 435,385 350,445 285,420 305,315'},
  {id:3,n:'Рынок',x:580,y:330,o:'neutral',u:{i:7,h:1,v:0},r:'g',prod:'+4',cap:0,b:{s:0,a:0,w:0},l:[1,2,4,8],p:'445,275 500,260 625,235 690,265 770,320 800,410 730,445 640,425 565,355'},
  {id:4,n:'Промзона',x:750,y:480,o:'neutral',u:{i:6,h:1,v:1},r:'f',prod:'+4',cap:0,b:{s:0,a:1,w:0},l:[0,1,3,10],p:'730,445 800,410 815,275 900,215 900,590 815,640 735,610 620,520 640,425'},
- {id:5,n:'Телецентр',x:200,y:520,o:'neutral',u:{i:6,h:1,v:0},r:'c',prod:'+$40',cap:0,b:{s:0,a:0,w:1},l:[2,6,11],p:'165,455 285,420 335,475 340,585 240,650 195,550'},
+ {id:5,n:'Телецентр',x:200,y:520,o:'neutral',u:{i:6,h:1,v:0},r:'c',prod:'+40 MDL',cap:0,b:{s:0,a:0,w:1},l:[2,6,11],p:'165,455 285,420 335,475 340,585 240,650 195,550'},
  {id:6,n:'Буюканы',x:160,y:310,o:'sport',u:{i:8,h:3,v:1},r:'g',prod:'+4',cap:1,b:{s:0,a:0,w:0},l:[2,5,7,11],p:'70,215 245,235 305,315 285,420 165,455 55,405 40,295'},
  {id:7,n:'Скулянка',x:230,y:160,o:'neutral',u:{i:5,h:1,v:0},r:'f',prod:'+4',cap:0,b:{s:0,a:0,w:0},l:[6,8],p:'90,45 335,40 380,120 350,205 245,235 120,215 65,140'},
- {id:8,n:'Рышкановка',x:470,y:170,o:'shpana',u:{i:11,h:2,v:1},r:'c',prod:'+$40',cap:1,b:{s:0,a:0,w:0},l:[2,3,7,9],p:'380,40 605,45 655,130 625,235 500,260 390,225 350,205 380,120'},
+ {id:8,n:'Рышкановка',x:470,y:170,o:'shpana',u:{i:11,h:2,v:1},r:'c',prod:'+40 MDL',cap:1,b:{s:0,a:0,w:0},l:[2,3,7,9],p:'380,40 605,45 655,130 625,235 500,260 390,225 350,205 380,120'},
  {id:9,n:'Чеканы',x:730,y:170,o:'alko',u:{i:9,h:3,v:1},r:'f',prod:'+4',cap:1,b:{s:0,a:0,w:0},l:[3,8],p:'655,45 905,65 900,215 815,275 690,265 625,235 655,130'},
  {id:10,n:'Аэропорт',x:760,y:660,o:'torchi',u:{i:8,h:2,v:2},r:'f',prod:'+4',cap:1,b:{s:0,a:0,w:0},l:[0,4],p:'735,610 815,640 900,590 900,735 765,748 665,725 645,645'},
  {id:11,n:'Дурлешты',x:90,y:470,o:'neutral',u:{i:5,h:1,v:0},r:'g',prod:'+1',cap:0,b:{s:0,a:0,w:0},l:[5,6],p:'55,405 165,455 195,550 150,660 35,650 10,510'}
@@ -213,7 +213,8 @@ function drawBase(){
   <g id="g-glow" pointer-events="none">${innerGlow}</g>
   <g pointer-events="none">${wm}</g>
   <g id="g-roads" pointer-events="none">${roads.join('')}${hubs}</g>
-  <g pointer-events="none">${resVis}</g>
+<g id="g-bld" pointer-events="none"></g>
+<g pointer-events="none">${resVis}</g>
   <g id="g-border" pointer-events="none">${pb}</g>
 <image href="assets/desk-frame.png" x="-110" y="-95" width="1120" height="940" preserveAspectRatio="none" pointer-events="none"/>
 ${compass}
@@ -240,6 +241,16 @@ function refreshMap(){
     el.classList.toggle('sel',id===S.sel);
     el.classList.toggle('targetable',TARGETING&&cur&&cur.o==='player'&&cur.l.includes(id)&&N[id].o!=='player');
   });
+  const bldEl = document.getElementById('g-bld');
+  if (bldEl) {
+    bldEl.innerHTML = N.map(n => {
+      let out = '';
+      if (n.b.s > 0) out += `<image href="assets/workshop.png" x="${n.x + 14}" y="${n.y - 26}" width="38" height="38" pointer-events="none"/>`;
+      if (n.b.a > 0) out += `<image href="assets/gas.png" x="${n.x - 16}" y="${n.y + 8}" width="36" height="36" pointer-events="none"/>`;
+      if (n.b.w > 0) out += `<image href="assets/barricade.png" x="${n.x + 18}" y="${n.y + 6}" width="36" height="36" pointer-events="none"/>`;
+      return out;
+    }).join('');
+  }
 }
 
 function unitHTML(sym,cnt,flag,veh){
@@ -332,12 +343,12 @@ function renderDock(){
        <div class="drow">
         <button class="cbtn" data-act="hire" data-t="i" ${dis(c1,0,0)}><img class="ua" src="assets/sold.png" alt=""/><span class="ct"><b>+2 Шпана</b><span>$${c1}</span></span></button>
         <button class="cbtn" data-act="hire" data-t="h" ${dis(c2,6,0)}><img class="ua" src="assets/assault.png" alt=""/><span class="ct"><b>+2 Штурм</b><span>$${c2} + 6🔫</span></span></button>
-        <button class="cbtn" data-act="hire" data-t="v" ${dis(110,4,8)}><img class="ua veh" src="assets/truck.png" alt=""/><span class="ct"><b>+1 Тачка</b><span>$110 + 4🔫 + 8⛽</span></span></button>
+        <button class="cbtn" data-act="hire" data-t="v" ${dis(110,4,8)}><img class="ua veh" src="assets/truck.png" alt=""/><span class="ct"><b>+1 Тачка</b><span>110 MDL + 4🔫 + 8⛽</span></span></button>
        </div>
        <div class="drow">
-        <button class="cbtn ${n.b.s?'done':''}" data-act="build" data-b="s" ${(n.b.s||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fac"/></svg><span class="ct"><b>${n.b.s?'Цех готов':'Цех'}</b><span>${n.b.s?'+5 🔫 / тик':'$380'}</span></span></button>
-        <button class="cbtn ${n.b.a?'done':''}" data-act="build" data-b="a" ${(n.b.a||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>${n.b.a?'АЗС готова':'АЗС'}</b><span>${n.b.a?'+5 ⛽ / тик':'$380'}</span></span></button>
-        <button class="cbtn ${n.b.w?'done':''}" data-act="build" data-b="w" ${(n.b.w||S.c<220)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-wall"/></svg><span class="ct"><b>${n.b.w?'Баррикады':'Баррикады'}</b><span>${n.b.w?'+35% оборона':'$220'}</span></span></button>
+        <button class="cbtn ${n.b.s?'done':''}" data-act="build" data-b="s" ${(n.b.s||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fac"/></svg><span class="ct"><b>${n.b.s?'Цех готов':'Цех'}</b><span>${n.b.s?'+5 🔫 / тик':'380 MDL'}</span></span></button>
+        <button class="cbtn ${n.b.a?'done':''}" data-act="build" data-b="a" ${(n.b.a||S.c<380)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>${n.b.a?'АЗС готова':'АЗС'}</b><span>${n.b.a?'+5 ⛽ / тик':'380 MDL'}</span></span></button>
+        <button class="cbtn ${n.b.w?'done':''}" data-act="build" data-b="w" ${(n.b.w||S.c<220)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-wall"/></svg><span class="ct"><b>${n.b.w?'Баррикады':'Баррикады'}</b><span>${n.b.w?'+35% оборона':'220 MDL'}</span></span></button>
        </div>
        <div class="brow">
         <div class="pctrow">${[25,50,100].map(p=>`<button class="pctb${PCT===p?' on':''}" data-act="pct" data-p="${p}">${p}%</button>`).join('')}</div>
@@ -355,12 +366,12 @@ function renderDock(){
     return;
   }
   if(S.tab==='mkt'){
-    tcEl.innerHTML=`<div class="dhead"><div class="dtitle">Чёрный рынок</div><div class="dfac" style="color:#d3b475">$6 / $7</div></div>
+    tcEl.innerHTML=`<div class="dhead"><div class="dtitle">Чёрный рынок</div><div class="dfac" style="color:#d3b475">6 MDL / 7 MDL</div></div>
     <div class="dbody"><div class="drow">
-      <button class="cbtn" data-act="trade" data-r="g" data-dir="sell" ${(S.g<20)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-ammo"/></svg><span class="ct"><b>Продать 20🔫</b><span>+$120</span></span></button>
-      <button class="cbtn" data-act="trade" data-r="g" data-dir="buy" ${(S.c<140)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-ammo"/></svg><span class="ct"><b>Купить 20🔫</b><span>−$140</span></span></button>
-      <button class="cbtn" data-act="trade" data-r="f" data-dir="sell" ${(S.f<20)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>Продать 20⛽</b><span>+$120</span></span></button>
-      <button class="cbtn" data-act="trade" data-r="f" data-dir="buy" ${(S.c<140)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>Купить 20⛽</b><span>−$140</span></span></button>
+      <button class="cbtn" data-act="trade" data-r="g" data-dir="sell" ${(S.g<20)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-ammo"/></svg><span class="ct"><b>Продать 20🔫</b><span>+120 MDL</span></span></button>
+      <button class="cbtn" data-act="trade" data-r="g" data-dir="buy" ${(S.c<140)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-ammo"/></svg><span class="ct"><b>Купить 20🔫</b><span>−140 MDL</span></span></button>
+      <button class="cbtn" data-act="trade" data-r="f" data-dir="sell" ${(S.f<20)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>Продать 20⛽</b><span>+120 MDL</span></span></button>
+      <button class="cbtn" data-act="trade" data-r="f" data-dir="buy" ${(S.c<140)?'disabled':''}><svg class="bi" viewBox="0 0 18 18"><use href="#i-fuel"/></svg><span class="ct"><b>Купить 20⛽</b><span>−140 MDL</span></span></button>
     </div></div>`;
     return;
   }
