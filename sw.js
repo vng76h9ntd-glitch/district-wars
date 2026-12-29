@@ -1,4 +1,4 @@
-const CACHE = 'dw-v100';
+const CACHE = 'dw-v200';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './assets/sold.png',
   './assets/assault.png',
   './assets/truck.png',
+  './assets/apc.png',
   './assets/cash.png',
   './assets/fuel.png',
   './assets/ammo.png',

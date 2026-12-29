@@ -7,90 +7,111 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#141715">
 <link rel="manifest" href="manifest.json">
-<title>District Wars — Кишинёв</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>District Wars 2.0 — Кишинёв</title>
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#141715;color:#e8ece6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;touch-action:none}
 button{font-family:inherit;color:inherit;border:none;background:none;cursor:pointer;touch-action:manipulation}
 
-#top-bar{position:fixed;top:0;left:0;right:0;z-index:100;background:linear-gradient(180deg,rgba(20,24,21,0.97),rgba(26,31,27,0.93));border-bottom:1px solid #3a423b;padding:calc(env(safe-area-inset-top,6px) + 6px) 10px 6px;display:flex;align-items:center;justify-content:space-between;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,0.6)}
-.res-group{display:flex;gap:6px;flex:1}
-.res-box{background:rgba(15,18,16,0.85);border:1px solid #333b34;border-radius:6px;padding:3px 7px;display:flex;align-items:center;gap:5px;flex:1;min-width:0}
-.res-box img{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+/* Верхняя штабная панель */
+#top-bar{position:fixed;top:0;left:0;right:0;z-index:100;background:linear-gradient(180deg,rgba(20,24,21,0.97),rgba(26,31,27,0.93));border-bottom:1px solid #3a423b;padding:calc(env(safe-area-inset-top,6px) + 6px) 8px 6px;display:flex;align-items:center;justify-content:space-between;gap:5px;box-shadow:0 4px 14px rgba(0,0,0,0.6)}
+.res-group{display:flex;gap:4px;flex:1;min-width:0}
+.res-box{background:rgba(15,18,16,0.88);border:1px solid #333b34;border-radius:6px;padding:3px 6px;display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+.res-box img{width:17px;height:17px;object-fit:contain;flex-shrink:0}
 .res-info{display:flex;flex-direction:column;line-height:1.1;min-width:0}
-.res-val{font-size:12px;font-weight:700;color:#f4f7f2;white-space:nowrap}
-.res-inc{font-size:9px;color:#74c69d;font-weight:600}
-.tick-box{background:#1e2620;border:1px solid #485449;border-radius:6px;padding:4px 8px;text-align:center;flex-shrink:0}
-.tick-lbl{font-size:8px;text-transform:uppercase;color:#9aa69b;letter-spacing:0.5px}
-.tick-tm{font-size:12px;font-weight:800;color:#ffd166;font-variant-numeric:tabular-nums}
+.res-val{font-size:11px;font-weight:800;color:#f4f7f2;white-space:nowrap}
+.res-inc{font-size:8.5px;color:#74c69d;font-weight:600}
+.tick-box{background:#1e2620;border:1px solid #485449;border-radius:6px;padding:3px 7px;text-align:center;flex-shrink:0}
+.tick-lbl{font-size:8px;font-weight:700;color:#9aa69b}
+.tick-tm{font-size:11px;font-weight:800;color:#ffd166;font-variant-numeric:tabular-nums}
 
+/* Поле карты (60 FPS GPU layer) */
 #viewport{position:fixed;inset:0;overflow:hidden;background:#141715}
 #world{position:absolute;top:0;left:0;width:900px;height:750px;transform-origin:0 0;will-change:transform}
 #map-svg{width:900px;height:750px;display:block;overflow:visible}
 
-.prov-lbl{font-size:11px;font-weight:800;fill:#f3f5f0;text-anchor:middle;letter-spacing:0.6px;paint-order:stroke;stroke:#121513;stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
-.prov-sub{font-size:8.5px;font-weight:700;fill:#cfd6ce;text-anchor:middle;paint-order:stroke;stroke:#121513;stroke-width:2.5px;pointer-events:none}
-.provf{cursor:pointer;transition:fill-opacity 0.2s}
+/* Ночной фильтр над картой */
+#night-layer{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(12,22,42,0.28),rgba(8,14,28,0.52));pointer-events:none;opacity:0;transition:opacity 1.5s ease;z-index:5}
+body.is-night #night-layer{opacity:1}
+
+.prov-lbl{font-size:10.5px;font-weight:800;fill:#f3f5f0;text-anchor:middle;letter-spacing:0.5px;paint-order:stroke;stroke:#121513;stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+.prov-sub{font-size:8px;font-weight:700;fill:#cfd6ce;text-anchor:middle;paint-order:stroke;stroke:#121513;stroke-width:2.5px;pointer-events:none}
+.provf{cursor:pointer}
 .provf.sel{stroke:#ffd166;stroke-width:3px;fill-opacity:0.28!important}
 .provf.target-ok{stroke:#ff595e;stroke-width:3px;stroke-dasharray:6 4;animation:pulseTarget 1s infinite}
 @keyframes pulseTarget{50%{stroke-opacity:0.4}}
 
 .mvline{fill:none;stroke-width:3;stroke-dasharray:7 5;stroke-linecap:round;animation:dashMove 0.8s linear infinite}
 @keyframes dashMove{to{stroke-dashoffset:-24}}
-#units-layer,#marches-layer{position:absolute;top:0;left:0;width:900px;height:750px;pointer-events:none}
-.sup-stack{position:absolute;transform:translate(-50%,-75%);display:flex;flex-direction:column;align-items:center;z-index:10;transition:left 0.15s linear,top 0.15s linear}
+/* 2.5D Юниты на карте (60 FPS GPU без CPU-фильтров) */
+#units-layer,#marches-layer,#fx-layer{position:absolute;top:0;left:0;width:900px;height:750px;pointer-events:none;z-index:10}
+.sup-stack{position:absolute;transform:translate3d(-50%,-75%,0);display:flex;flex-direction:column;align-items:center}
 .sup-row{display:flex;align-items:flex-end;justify-content:center;gap:2px}
 .sup-unit{display:flex;flex-direction:column;align-items:center}
-.sup-sprite{width:38px;height:38px;object-fit:contain;display:block;transform:translateZ(0)}
-.sup-unit.veh .sup-sprite{width:48px;height:48px}
-.sup-tag{margin-top:-3px;background:#f3f0e6;color:#1a1d1a;border:1.5px solid #2b302c;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:800;display:flex;align-items:center;gap:3px;box-shadow:0 2px 5px rgba(0,0,0,0.65);white-space:nowrap}
+.sup-sprite{width:36px;height:36px;object-fit:contain;display:block}
+.sup-unit.veh .sup-sprite{width:46px;height:46px}
+.sup-tag{margin-top:-3px;background:#f3f0e6;color:#1a1d1a;border:1.5px solid #2b302c;border-radius:4px;padding:1px 4px;font-size:9.5px;font-weight:800;display:flex;align-items:center;gap:2px;box-shadow:0 2px 4px rgba(0,0,0,0.65);white-space:nowrap}
 .sup-tag.enemy{background:#3a1d1d;color:#ffd6d6;border-color:#ff595e}
-.sup-tag .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
-.march-eta{font-size:8.5px;background:rgba(15,18,16,0.9);color:#ffd166;padding:1px 4px;border-radius:3px;margin-top:1px;border:1px solid #485449}
+.sup-tag .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.march-eta{font-size:8px;background:rgba(15,18,16,0.92);color:#ffd166;padding:1px 4px;border-radius:3px;margin-top:1px;border:1px solid #485449}
 
-#hud-left{position:fixed;top:calc(env(safe-area-inset-top,6px) + 52px);left:8px;z-index:90;display:flex;flex-direction:column;gap:5px;max-width:210px;pointer-events:none}
-.quest-card{background:rgba(21,26,22,0.92);border:1px solid #465247;border-left:3px solid #ffd166;border-radius:6px;padding:6px 8px;box-shadow:0 3px 10px rgba(0,0,0,0.5);pointer-events:auto}
-.quest-t{font-size:10px;font-weight:800;color:#ffd166;text-transform:uppercase;margin-bottom:2px}
-.quest-d{font-size:11px;color:#e2e8e0;line-height:1.25}
-#log-box{background:rgba(15,18,16,0.82);border:1px solid #2f3630;border-radius:6px;padding:4px 7px;font-size:10px;color:#b7c2b8;max-height:54px;overflow:hidden}
+/* Туман войны и вспышки боя */
+.fog-tag{background:#1b211d;color:#9aa69b;border:1.5px dashed #5c695e;border-radius:5px;padding:2px 8px;font-size:11px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,0.75)}
+.battle-fx{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:900;color:#ffd166;text-shadow:0 2px 4px #000;animation:boomUp 1.3s ease-out forwards}
+@keyframes boomUp{0%{opacity:1;transform:translate(-50%,-50%) scale(0.7)}30%{transform:translate(-50%,-80%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-135%) scale(1)}}
 
-#cam-ctrls{position:fixed;top:calc(env(safe-area-inset-top,6px) + 52px);right:8px;z-index:90;display:flex;flex-direction:column;gap:5px}
+/* Левый HUD: Задания и сводка */
+#hud-left{position:fixed;top:calc(env(safe-area-inset-top,6px) + 50px);left:8px;z-index:90;display:flex;flex-direction:column;gap:4px;max-width:205px;pointer-events:none}
+.quest-card{background:rgba(21,26,22,0.92);border:1px solid #465247;border-left:3px solid #ffd166;border-radius:6px;padding:5px 7px;box-shadow:0 3px 10px rgba(0,0,0,0.5);pointer-events:auto}
+.quest-t{font-size:9.5px;font-weight:800;color:#ffd166;text-transform:uppercase;margin-bottom:1px}
+.quest-d{font-size:10.5px;color:#e2e8e0;line-height:1.2}
+#log-box{background:rgba(15,18,16,0.85);border:1px solid #2f3630;border-radius:6px;padding:4px 7px;font-size:10px;color:#b7c2b8;max-height:48px;overflow:hidden}
+
+/* Кнопки зума */
+#cam-ctrls{position:fixed;top:calc(env(safe-area-inset-top,6px) + 50px);right:8px;z-index:90;display:flex;flex-direction:column;gap:5px}
 .cbtn{width:34px;height:34px;background:rgba(22,27,23,0.92);border:1px solid #445045;border-radius:7px;font-size:17px;font-weight:700;color:#e8ece6;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.5)}
 .cbtn:active{background:#344036}
 
-#bottom-panel{position:fixed;bottom:0;left:0;right:0;z-index:100;background:linear-gradient(0deg,rgba(18,22,19,0.98),rgba(25,30,26,0.95));border-top:1px solid #424d43;padding:8px 10px calc(env(safe-area-inset-bottom,8px) + 8px);box-shadow:0 -4px 16px rgba(0,0,0,0.65);transition:transform 0.2s}
-.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.sec-title{display:flex;align-items:center;gap:6px}
-.sec-name{font-size:15px;font-weight:800;color:#fff}
-.sec-owner{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:#2d362e}
-.sec-bonus{font-size:10px;color:#ffd166;font-weight:600}
+/* Нижняя тактическая панель */
+#bottom-panel{position:fixed;bottom:0;left:0;right:0;z-index:100;background:linear-gradient(0deg,rgba(18,22,19,0.98),rgba(25,30,26,0.96));border-top:1px solid #424d43;padding:7px 9px calc(env(safe-area-inset-bottom,8px) + 7px);box-shadow:0 -4px 16px rgba(0,0,0,0.65)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.sec-title{display:flex;align-items:center;gap:5px}
+.sec-name{font-size:14px;font-weight:800;color:#fff}
+.sec-owner{font-size:9.5px;font-weight:700;padding:2px 5px;border-radius:4px;background:#2d362e}
+.sec-bonus{font-size:9.5px;color:#ffd166;font-weight:700}
 
-.tabs{display:flex;gap:5px;margin-bottom:7px}
-.tab{flex:1;padding:5px;font-size:11px;font-weight:700;text-align:center;background:#1b211c;border:1px solid #353f36;border-radius:5px;color:#9aa69b}
+.tabs{display:flex;gap:4px;margin-bottom:6px}
+.tab{flex:1;padding:5px 2px;font-size:10.5px;font-weight:800;text-align:center;background:#1b211c;border:1px solid #353f36;border-radius:5px;color:#9aa69b}
 .tab.act{background:#2d3b2f;border-color:#74c69d;color:#fff}
 
-.split-bar{display:flex;align-items:center;gap:5px;margin-bottom:6px;background:#151a16;padding:5px;border-radius:6px;border:1px solid #2f3830}
-.split-lbl{font-size:10px;color:#a8b5a9;font-weight:700;white-space:nowrap}
-.pct-btn{flex:1;padding:4px 0;font-size:11px;font-weight:800;background:#232b24;border:1px solid #3c473d;border-radius:4px;color:#dce3dc}
+.split-bar{display:flex;align-items:center;gap:4px;margin-bottom:5px;background:#151a16;padding:4px;border-radius:6px;border:1px solid #2f3830}
+.split-lbl{font-size:9.5px;color:#a8b5a9;font-weight:700;white-space:nowrap}
+.pct-btn{flex:1;padding:4px 0;font-size:10px;font-weight:800;background:#232b24;border:1px solid #3c473d;border-radius:4px;color:#dce3dc}
 .pct-btn.act{background:#406347;border-color:#80ed99;color:#fff}
 
-.grid-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.act-btn{background:#202721;border:1px solid #3e4a40;border-radius:7px;padding:6px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
-.act-btn:active{background:#2f3a31;transform:scale(0.98)}
-.act-btn:disabled{opacity:0.42;pointer-events:none}
-.act-btn img{width:24px;height:24px;object-fit:contain}
-.act-t{font-size:11px;font-weight:700;color:#f0f4ef}
-.act-c{font-size:10px;font-weight:700;color:#ffd166}
-.act-s{font-size:9px;color:#95a397}
+.grid-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.grid-btns.three{grid-template-columns:repeat(3,1fr)}
+.act-btn{background:#202721;border:1px solid #3e4a40;border-radius:7px;padding:5px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.act-btn:active{background:#2f3a31}
+.act-btn:disabled{opacity:0.4;pointer-events:none}
+.act-btn img{width:22px;height:22px;object-fit:contain}
+.act-t{font-size:10px;font-weight:800;color:#f0f4ef}
+.act-c{font-size:9px;font-weight:700;color:#ffd166}
 
+/* Дипломатия и Чёрный рынок */
+.diplo-row{display:flex;align-items:center;justify-content:space-between;background:#161b17;border:1px solid #303931;border-radius:6px;padding:4px 7px;margin-bottom:4px;font-size:10.5px}
+.diplo-btn{background:#2d3b2f;border:1px solid #74c69d;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:800;color:#fff}
+.diplo-btn:disabled{opacity:0.4;pointer-events:none}
+
+/* Модальные окна */
 .modal{position:fixed;inset:0;z-index:9999;background:rgba(10,13,11,0.92);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal.hide{display:none}
 .mbox{background:#1b211c;border:1px solid #485449;border-radius:12px;padding:16px;width:100%;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,0.8)}
-.mtitle{font-size:18px;font-weight:900;color:#ffd166;text-align:center;letter-spacing:0.5px;margin-bottom:4px}
+.mtitle{font-size:18px;font-weight:900;color:#ffd166;text-align:center;margin-bottom:4px}
 .msub{font-size:12px;color:#aebaae;text-align:center;margin-bottom:12px}
 .fgrid{display:flex;flex-direction:column;gap:7px}
-.fbtn{background:#232b24;border:1px solid #3e4a40;border-radius:8px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;text-align:left;transition:0.15s}
+.fbtn{background:#232b24;border:1px solid #3e4a40;border-radius:8px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;text-align:left}
 .fbtn:active{background:#313d33;border-color:#ffd166}
 .fn{font-size:13px;font-weight:800;color:#fff}
 .fd{font-size:10px;color:#9eb0a0}
@@ -114,15 +135,15 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
     </div>
   </div>
   <div class="tick-box">
-    <div class="tick-lbl">Доход</div>
+    <div class="tick-lbl" id="day-lbl">☀️ День</div>
     <div class="tick-tm" id="eco-timer">00:20</div>
   </div>
 </div>
 
 <div id="hud-left">
-  <div class="quest-card" id="quest-box">
+  <div class="quest-card">
     <div class="quest-t">★ Оперативная задача</div>
-    <div class="quest-d" id="quest-text">Захватите соседний сектор или постройте Цех.</div>
+    <div class="quest-d" id="quest-text">Захватите соседний район или постройте Цех.</div>
   </div>
   <div id="log-box">Штаб на связи. Выберите свой район.</div>
 </div>
@@ -136,8 +157,10 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 <div id="viewport">
   <div id="world">
     <svg id="map-svg" viewBox="0 0 900 750"></svg>
+    <div id="night-layer"></div>
     <div id="units-layer"></div>
     <div id="marches-layer"></div>
+    <div id="fx-layer"></div>
   </div>
 </div>
 
@@ -153,14 +176,15 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
     <button class="tab act" data-tab="move">⚔️ Манёвр</button>
     <button class="tab" data-tab="hire">🪖 Найм</button>
     <button class="tab" data-tab="build">🏗️ Стройка</button>
+    <button class="tab" data-tab="diplo">🤝 Штаб</button>
   </div>
   <div id="tab-content"></div>
 </div>
 
 <div class="modal" id="m-start">
   <div class="mbox">
-    <div class="mtitle">DISTRICT WARS: КИШИНЁВ</div>
-    <div class="msub">Выберите группировку и начните передел города</div>
+    <div class="mtitle">DISTRICT WARS 2.0: КИШИНЁВ</div>
+    <div class="msub">16 секторов • Туман войны • БТР и Ночные рейды</div>
     <div class="fgrid" id="f-list"></div>
   </div>
 </div>
@@ -168,8 +192,8 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 <div class="modal hide" id="m-win">
   <div class="mbox">
     <div class="mtitle" id="win-t">ПОБЕДА!</div>
-    <div class="msub" id="win-d">Весь Кишинёв под вашим контролем.</div>
-    <button class="fbtn" style="width:100%;justify-content:center;margin-top:8px" onclick="location.reload()">Начать новую кампанию</button>
+    <div class="msub" id="win-d">Весь Большой Кишинёв под вашим контролем.</div>
+    <button class="fbtn" style="width:100%;justify-content:center;margin-top:8px" onclick="location.reload()">Новая кампания</button>
   </div>
 </div>
 
