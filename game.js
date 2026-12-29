@@ -58,9 +58,9 @@ const N0=[
 ];
 let N=JSON.parse(JSON.stringify(N0));
 
-let S={c:450,g:50,f:50,o:35,sel:0,atk:0,tab:'map',frz:0,m:[],nw:['Оперативная обстановка: война за сектора началась!'],ok:0,fk:'sport',pct:50,ai:{}};
-let TARGETING=false,PCT=50;
-const AI_TURN_GAP=12000;
+let S={c:450,g:50,f:50,o:35,sel:0,atk:0,tab:'map',frz:0,m:[],wars:[],spd:1,mins:480,lastTs:Date.now(),nw:['Оперативная обстановка: война за сектора началась!'],ok:0,fk:'sport',pct:50,ai:{}};
+let TARGETING=false,PCT=50,PICK_MODE=1;
+const ECO_GAP=900,WAR_GAP=600,AI_GAP=1800,MARCH_BASE=1200;
 
 const pwr=u=>u.i+u.h*2.2+u.v*3.5;
 const tot=u=>u.i+u.h+u.v;
@@ -319,11 +319,18 @@ function renderNodes(){
   });
 }
 
+function fmtTime(sec){
+  sec=Math.max(1,Math.ceil(sec));
+  const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+  if(h>0)return h+'ч '+String(m).padStart(2,'0')+'м';
+  if(m>0)return m+'м '+String(s).padStart(2,'0')+'с';
+  return s+'с';
+}
 function renderMarkers(){
   markersEl.innerHTML=S.m.map(m=>{
     const a=N[m.f],b=N[m.t];
     const x=a.x+(b.x-a.x)*m.p,y=a.y+(b.y-a.y)*m.p;
-    return `<div class="mrc" style="left:${x}px;top:${y}px">${unitHTML(m.u.v>0?'s-truck':'s-sold',tot(m.u),F[m.o].flag,m.u.v>0)}</div>`;
+    return `<div class="mrc" style="left:${x}px;top:${y}px">${unitHTML(m.u.v>0?'s-truck':'s-sold',tot(m.u),F[m.o].flag,m.u.v>0)}<span class="m-eta">${fmtTime(m.tl/(S.spd||1))}</span></div>`;
   }).join('');
 }
 
@@ -425,7 +432,7 @@ function go(f,t,pct){
   }
   if(si+sh+sv<1)return;
   a.u.i-=si;a.u.h-=sh;a.u.v-=sv;
-  const spd=(F[a.o].s||1)*(sv>0?1.35:1),d=Math.max(2.5,Math.round(7/spd));
+  const spd=(F[a.o].s||1)*(sv>0?1.5:1),d=Math.max(60,Math.round(MARCH_BASE/spd));
   S.m.push({o:a.o,f:f,t:t,u:{i:si,h:sh,v:sv},tt:d,tl:d,p:0});
   if(a.o==='player'){
     bp(200,'sawtooth',.15);
@@ -498,45 +505,110 @@ function tickEco(){
   try{localStorage.setItem('dw8',JSON.stringify({S:S,N:N}));}catch(e){}
   updateHud();renderNodes();renderDock();
 }
-function tickBattle(){
-  if(!S.ok)return;
+let ecoAcc=0,aiAcc=0,warAcc=0;
+function updateClock(){
+  const day=Math.floor(S.mins/1440)+1;
+  const h=String(Math.floor((S.mins%1440)/60)).padStart(2,'0');
+  const m=String(Math.floor(S.mins%60)).padStart(2,'0');
+  const el=document.getElementById('gclock'),gm=document.getElementById('gmode');
+  if(el)el.innerHTML=`ДЕНЬ <b>${day}</b> • ${h}:${m}`;
+  if(gm)gm.textContent=(S.spd||1)+'x';
+}
+function saveGame(){
+  S.lastTs=Date.now();
+  try{localStorage.setItem('dw8',JSON.stringify({S:S,N:N}));}catch(e){}
+}
+function tickEco(silent){
+  N.forEach(n=>{
+    if(n.o==='player'){
+      S.c+=18+(n.r==='c'?22:0);
+      S.g+=(n.r==='g'?4:1)+(n.b.s?5:0);
+      S.f+=(n.r==='f'?4:1)+(n.b.a?5:0);
+    }else if(n.o!=='neutral'){
+      const b=aiBud(n.o);
+      b.c+=18+(n.r==='c'?22:0);
+      b.g+=(n.r==='g'?4:1)+(n.b.s?5:0);
+      b.f+=(n.r==='f'?4:1)+(n.b.a?5:0);
+      aiShop(n);
+    }
+  });
+  if(!silent){saveGame();updateHud();renderNodes();renderDock();}
+}
+function resolveWarRound(w,silent){
+  const t=N[w.t];
+  if(t.o===w.o){t.u.i+=w.u.i;t.u.h+=w.u.h;t.u.v+=w.u.v;return true;}
+  const df=F[t.o].d*(t.b.w?1.35:1);
+  const ap=pwrAtk(w.u,t)*F[w.o].a*(0.85+Math.random()*0.3);
+  const dp=pwr(t.u)*df*(0.85+Math.random()*0.3);
+  const dmgToDef=Math.max(1,Math.round(ap*0.32));
+  const dmgToAtk=Math.max(1,Math.round(dp*0.32));
+  const hit=(u,dmg)=>{
+    let rem=dmg;
+    const di=Math.min(u.i,rem);u.i-=di;rem-=di;
+    if(rem>0){const dh=Math.min(u.h,Math.ceil(rem/2));u.h-=dh;rem-=dh*2;}
+    if(rem>0){const dv=Math.min(u.v,Math.ceil(rem/3));u.v-=dv;}
+  };
+  hit(t.u,dmgToDef);hit(w.u,dmgToAtk);
+  if(!silent)spawnBattleFX(t.x,t.y,`-${dmgToDef} / -${dmgToAtk}`,'#ffcf70');
+  if(tot(t.u)<=0){
+    t.o=w.o;t.u={i:Math.max(1,w.u.i),h:w.u.h,v:w.u.v};
+    S.nw.unshift('«'+F[w.o].n+'» захватили сектор '+t.n+'!');
+    if(!silent)spawnBattleFX(t.x,t.y,'⚔ ЗАХВАТ!','#8ef08a');
+    if(w.o==='player'){S.o+=10;if(!silent){bp(450,'triangle',.25);lg('🔥 Сектор '+t.n+' взят! (+10 🪙)');}S.sel=w.t;}
+    return true;
+  }
+  if(tot(w.u)<=0){
+    if(!silent)spawnBattleFX(t.x,t.y,'🛡 ОТБИТО!','#ff9878');
+    if(t.o==='player')S.nw.unshift('«'+F[w.o].n+'» разбились о '+t.n+' — оборона держится.');
+    return true;
+  }
+  return false;
+}
+function stepWorld(dt,silent){
+  S.mins+=(dt/60);
+  ecoAcc+=dt;if(ecoAcc>=ECO_GAP){ecoAcc-=ECO_GAP;tickEco(silent);}
+  aiAcc+=dt;if(aiAcc>=AI_GAP){aiAcc-=AI_GAP;aiAttackTick();}
   let dirty=false;
   for(let i=S.m.length-1;i>=0;i--){
     const m=S.m[i];
-    m.tl-=0.25;m.p=1-m.tl/m.tt;
+    m.tl-=dt;m.p=Math.min(1,1-m.tl/m.tt);
     if(m.tl<=0){
       const t=N[m.t];
-      if(t.o===m.o){
-        t.u.i+=m.u.i;t.u.h+=m.u.h;t.u.v+=m.u.v;
-      }else{
-        const df=F[t.o].d*(t.b.w?1.35:1);
-        const ap=pwrAtk(m.u,t)*F[m.o].a*(0.9+Math.random()*0.25);
-        const dp=pwr(t.u)*df*(0.95+Math.random()*0.25);
-        const won=ap>dp;
-        logBattle({ts:Date.now(),atk:m.o,def:t.o,sector:t.n,atkU:m.u,defU:{i:t.u.i,h:t.u.h,v:t.u.v},ap:Math.round(ap),dp:Math.round(dp),won:won});
-        if(won){
-          const r=Math.max(0.25,1-(dp/ap)*0.7);
-          t.o=m.o;t.u={i:Math.max(1,Math.round(m.u.i*r)),h:Math.round(m.u.h*r),v:Math.round(m.u.v*r)};
-          S.nw.unshift('«'+F[m.o].n+'» захватили сектор '+t.n+'!');
-          spawnBattleFX(t.x,t.y,'⚔ ЗАХВАТ!','#8ef08a');
-          if(m.o==='player'){S.o+=10;bp(450,'triangle',.25);lg('🔥 Сектор '+t.n+' взят! (+10 🪙)');S.sel=m.t;}
-        }else{
-          const r=Math.max(0.2,1-(ap/dp)*0.6);
-          t.u={i:Math.max(1,Math.round(t.u.i*r)),h:Math.round(t.u.h*r),v:Math.round(t.u.v*r)};
-          spawnBattleFX(t.x,t.y,'🛡 ОТБИТО!','#ff9878');
-          if(t.o==='player')S.nw.unshift('«'+F[m.o].n+'» разбились о '+t.n+' — оборона держится.');
-        }
-        dirty=true;
+      if(t.o===m.o){t.u.i+=m.u.i;t.u.h+=m.u.h;t.u.v+=m.u.v;}
+      else{
+        const ex=S.wars.find(w=>w.t===m.t&&w.o===m.o);
+        if(ex){ex.u.i+=m.u.i;ex.u.h+=m.u.h;ex.u.v+=m.u.v;}
+        else{S.wars.push({o:m.o,t:m.t,u:m.u});if(!silent)lg('⚔ Начался бой за '+t.n+'!');}
       }
       if(m._line)m._line.remove();
-      S.m.splice(i,1);
-      if(N.every(x=>x.o==='player')){setTimeout(()=>alert('🏆 ОПЕРАЦИЯ ЗАВЕРШЕНА: ВЕСЬ ГОРОД ПОД ТВОИМ КОНТРОЛЕМ!'),50);}
+      S.m.splice(i,1);dirty=true;
     }
   }
-  if(dirty){refreshMap();updateHud();renderNodes();renderDock();}
+  warAcc+=dt;
+  if(warAcc>=WAR_GAP&&S.wars.length){
+    warAcc-=WAR_GAP;
+    for(let i=S.wars.length-1;i>=0;i--){
+      if(resolveWarRound(S.wars[i],silent))S.wars.splice(i,1);
+      dirty=true;
+    }
+  }
+  return dirty;
+}
+function tickMaster(){
+  if(!S.ok)return;
+  const dt=0.25*(S.spd||1);
+  const dirty=stepWorld(dt,false);
+  updateClock();
+  if(dirty){saveGame();refreshMap();updateHud();renderNodes();renderDock();}
   renderMarkers();
 }
 function attachUI(){
+  document.querySelectorAll('#mode-pick [data-mode]').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('#mode-pick [data-mode]').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');PICK_MODE=+b.dataset.mode;
+    });
+  });
   tcEl.addEventListener('click',e=>{
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
     const act=b.dataset.act;
@@ -548,7 +620,7 @@ function attachUI(){
       const r=b.dataset.r,dir=b.dataset.dir;
       if(dir==='sell'&&S[r]>=20){S[r]-=20;S.c+=120;}
       else if(dir==='buy'&&S.c>=140){S.c-=140;S[r]+=20;}
-      updateHud();renderDock();return;
+      saveGame();updateHud();renderDock();return;
     }
   });
   document.querySelectorAll('.side .sb').forEach(b=>{
@@ -561,18 +633,18 @@ function attachUI(){
   document.getElementById('brst').addEventListener('click',()=>{if(confirm('Сбросить операцию и начать заново?')){localStorage.removeItem('dw8');localStorage.removeItem('dw8_logs');location.reload();}});
   document.getElementById('bshp').addEventListener('click',()=>{document.getElementById('m-shop').style.display='flex';});
   document.getElementById('cshp').addEventListener('click',()=>{document.getElementById('m-shop').style.display='none';});
-  document.getElementById('bpck').addEventListener('click',()=>{if(S.o>=20){S.o-=20;S.c+=1000;S.g+=50;S.f+=50;bp(450,'sine',.2);updateHud();}document.getElementById('m-shop').style.display='none';renderDock();});
-  document.getElementById('bfrz').addEventListener('click',()=>{if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;bp(200,'sawtooth',.3);lg('[ШТАБ]: Полиция перекрыла магистрали на 20с!');}document.getElementById('m-shop').style.display='none';updateHud();});
-  document.getElementById('bmrc').addEventListener('click',()=>{const c=N[S.sel];if(c.o==='player'&&S.o>=40){S.o-=40;c.u.h+=10;c.u.v+=3;bp(450,'square',.2);lg('[ШТАБ]: Автоколонна ЧВК прибыла в '+c.n);updateHud();renderNodes();renderDock();}document.getElementById('m-shop').style.display='none';});
+  document.getElementById('bpck').addEventListener('click',()=>{if(S.o>=20){S.o-=20;S.c+=1000;S.g+=50;S.f+=50;bp(450,'sine',.2);saveGame();updateHud();}document.getElementById('m-shop').style.display='none';renderDock();});
+  document.getElementById('bfrz').addEventListener('click',()=>{if(S.o>=30){S.o-=30;S.frz=Date.now()+20000;bp(200,'sawtooth',.3);lg('[ШТАБ]: Полиция перекрыла магистрали на 20с!');}document.getElementById('m-shop').style.display='none';saveGame();updateHud();});
+  document.getElementById('bmrc').addEventListener('click',()=>{const c=N[S.sel];if(c.o==='player'&&S.o>=40){S.o-=40;c.u.h+=10;c.u.v+=3;bp(450,'square',.2);lg('[ШТАБ]: Автоколонна ЧВК прибыла в '+c.n);saveGame();updateHud();renderNodes();renderDock();}document.getElementById('m-shop').style.display='none';});
   document.querySelectorAll('#m-start [data-f]').forEach(b=>{b.addEventListener('click',()=>startGame(b.dataset.f));});
 }
 function startGame(fk){
-  S.fk=fk;S.ok=1;
+  S.fk=fk;S.ok=1;S.spd=PICK_MODE||1;S.mins=480;S.lastTs=Date.now();
   F.player=Object.assign({},F[fk],{c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:F[fk].flag,em:'Б',n:'Твоя банда'});
   N.forEach(n=>{if(n.o===fk&&n.id!==0)n.o='neutral';});
   document.getElementById('m-start').style.display='none';
-  S.nw.unshift('«'+F[fk].n+'» развернули штаб в Ботанике.');
-  bp(440,'triangle',.15);refreshMap();renderNodes();renderDock();updateHud();fitView();
+  S.nw.unshift(`«${F[fk].n}» развернули штаб в Ботанике (режим ${S.spd}x).`);
+  saveGame();bp(440,'triangle',.15);refreshMap();renderNodes();renderDock();updateHud();updateClock();fitView();
 }
 function tryLoad(){
   try{
@@ -582,19 +654,28 @@ function tryLoad(){
     if(Array.isArray(n)&&n.length===N.length){
       n.forEach(saved=>{const cur=N[saved.id];if(!cur)return;cur.o=saved.o||cur.o;if(saved.u)cur.u=Object.assign({i:0,h:0,v:0},saved.u);if(saved.b)cur.b=Object.assign({s:0,a:0,w:0},saved.b);});
     }
-    S=Object.assign({},S,s);if(!S.ai)S.ai={};if(!S.pct)S.pct=50;S.m=[];S.atk=0;S.tab='map';S.frz=0;
+    S=Object.assign({},S,s);if(!S.ai)S.ai={};if(!S.pct)S.pct=50;if(!S.m)S.m=[];if(!S.wars)S.wars=[];if(!S.spd)S.spd=1;if(!S.mins)S.mins=480;S.atk=0;S.tab='map';
     if(S.fk&&F[S.fk])F.player=Object.assign({},F[S.fk],{c:'#a4cc90',fill:'url(#grad-player)',fo:.85,flag:F[S.fk].flag,em:'Б',n:'Твоя банда'});
+    const offlineSec=S.lastTs?Math.min(86400,Math.max(0,(Date.now()-S.lastTs)/1000))*(S.spd||1):0;
     document.getElementById('cbox').style.display='flex';
-    document.getElementById('cinf').textContent='Секторов: '+N.filter(x=>x.o==='player').length+'/12 • $'+Math.floor(S.c);
-    document.getElementById('bcnt').addEventListener('click',()=>{S.ok=1;document.getElementById('cbox').style.display='none';bp(440,'triangle',.15);refreshMap();renderNodes();renderDock();updateHud();fitView();});
+    document.getElementById('cinf').textContent=`Режим ${S.spd}x • Секторов: ${N.filter(x=>x.o==='player').length}/12 • $${Math.floor(S.c)}`;
+    document.getElementById('bcnt').addEventListener('click',()=>{
+      S.ok=1;document.getElementById('cbox').style.display='none';
+      if(offlineSec>=15){
+        for(let t=0;t<offlineSec;t+=10)stepWorld(10,true);
+        lg(`⏱ Пока тебя не было, прошло ${fmtTime(offlineSec)} игрового времени`);
+      }
+      saveGame();bp(440,'triangle',.15);refreshMap();renderNodes();renderDock();updateHud();updateClock();fitView();
+    });
     return true;
   }catch(e){console.error(e);return false;}
 }
 function init(){
   drawBase();attachUI();
   if(!tryLoad())document.getElementById('m-start').style.display='flex';
-  refreshMap();renderNodes();renderDock();updateHud();
+  refreshMap();renderNodes();renderDock();updateHud();updateClock();
   requestAnimationFrame(()=>fitView());
-  setInterval(tickEco,5000);setInterval(aiAttackTick,AI_TURN_GAP);setInterval(tickBattle,250);
+  setInterval(tickMaster,250);
+  window.addEventListener('beforeunload',saveGame);
 }
 init();

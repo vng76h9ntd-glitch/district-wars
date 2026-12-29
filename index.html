@@ -35,6 +35,10 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 .plus{width:16px;height:16px;border-radius:3px;background:linear-gradient(180deg,#b3924d,#7a602d);color:#14110b;font-weight:800;font-size:11px;display:grid;place-items:center;border:1px solid #ebd08a;margin-left:1px;cursor:pointer;flex-shrink:0}
 .turn{font-family:monospace;font-size:10px;color:#aeb8a2;white-space:nowrap;padding-right:8px;border-right:1px solid rgba(210,200,160,.16)}
 .turn b{color:#ffe19a}
+.mode-tag{margin-left:6px;padding:1px 5px;background:rgba(212,175,95,.18);border:1px solid #b3924d;border-radius:3px;color:#ffe39a;font-family:'Oswald',monospace;font-size:10px}
+.war-pin{position:absolute;left:50%;top:-34px;transform:translateX(-50%);background:linear-gradient(180deg,#a83224,#5c160e);border:1.5px solid #ffd079;border-radius:10px;padding:1px 7px;font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;color:#fff3d6;white-space:nowrap;box-shadow:0 0 12px rgba(255,90,40,.9);animation:wp .8s infinite;z-index:12}
+@keyframes wp{50%{transform:translateX(-50%) scale(1.12)}}
+.m-eta{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);background:rgba(10,15,12,.92);border:1px solid rgba(235,220,175,.55);border-radius:2px;padding:0 4px;font-family:monospace;font-size:8.5px;color:#ffe49a;white-space:nowrap}
 .hbtns{display:flex;gap:5px;flex-shrink:0}
 .hbtn{width:28px;height:28px;border-radius:50%;border:1px solid #856e43;background:radial-gradient(circle at 35% 30%,#344439,#101712 75%);color:#e6d19a;font-size:12px;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 5px #000}
 .stage{position:relative;flex:1;overflow:hidden;background:radial-gradient(circle at 50% 45%,#364230 0%,#1d251b 65%,#0e130f 100%)}
@@ -274,7 +278,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
    <div class="r"><svg><use href="#i-fuel"/></svg><div class="rv"><b id="rf">50</b><span>+5 / тик</span></div></div>
    <div class="r gold"><svg><use href="#i-gold"/></svg><div class="rv"><b id="ro">35</b><span>премиум</span></div><span class="plus" id="bshp" title="Бусты">+</span></div>
   </div>
-  <div class="turn">ДЕНЬ <b>3</b> • 14:35</div>
+  <div class="turn"><span id="gclock">ДЕНЬ <b>1</b> • 08:00</span><span class="mode-tag" id="gmode">1x</span></div>
   <div class="hbtns">
    <button class="hbtn" id="bsnd" title="Звук">🔊</button>
    <button class="hbtn" id="brst" title="Сброс">↻</button>
@@ -308,6 +312,11 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
  <div class="mcard">
   <h1>DISTRICT WARS</h1>
   <div class="msub">Выбери банду для старта в Ботанике</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px" id="mode-pick">
+  <button type="button" class="pctb on" data-mode="1" style="padding:8px 4px">⏱ 1x Реал</button>
+  <button type="button" class="pctb" data-mode="4" style="padding:8px 4px">⚡ 4x Быстрый</button>
+  <button type="button" class="pctb" data-mode="60" style="padding:8px 4px">🔥 60x Тест</button>
+</div>
   <button data-f="sport" class="fbtn">Спортики<small>+20% к силе атаки</small></button>
   <button data-f="shpana" class="fbtn">Шпана<small>−25% к цене пехоты и штурмовиков</small></button>
   <button data-f="alko" class="fbtn">Авторитеты<small>+25% к защите своих районов</small></button>
@@ -330,7 +339,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="fbtn" id="cshp" style="text-align:center;margin-top:6px">Закрыть</button>
  </div>
 </div>
-<script src="game.js?v=19"></script>
+<script src="game.js?v=21"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
