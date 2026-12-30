@@ -16,6 +16,110 @@ const haptic = (type = 'light') => {
   try { tg?.HapticFeedback?.impactOccurred(type); } catch (e) {}
 };
 const MORTAR_SVG = `<svg viewBox="0 0 64 64" width="32" height="32" style="display:block"><ellipse cx="32" cy="52" rx="22" ry="7" fill="rgba(0,0,0,0.45)"/><rect x="8" y="42" width="16" height="9" rx="3" fill="#8c7a5b" stroke="#26221a" stroke-width="2"/><rect x="13" y="36" width="15" height="8" rx="3" fill="#9e8b69" stroke="#26221a" stroke-width="2"/><rect x="42" y="43" width="14" height="9" rx="1.5" fill="#4f5d3e" stroke="#1e2418" stroke-width="2"/><ellipse cx="26" cy="50" rx="8" ry="3.5" fill="#3a403d" stroke="#181b19" stroke-width="2"/><line x1="36" y1="30" x2="31" y2="49" stroke="#5c6661" stroke-width="3" stroke-linecap="round"/><line x1="36" y1="30" x2="43" y2="49" stroke="#464f4a" stroke-width="3" stroke-linecap="round"/><line x1="26" y1="49" x2="46" y2="17" stroke="#7a8780" stroke-width="7" stroke-linecap="round"/><ellipse cx="46" cy="17" rx="4" ry="2.5" transform="rotate(-52 46 17)" fill="#181a19" stroke="#9eb0a7" stroke-width="1.5"/></svg>`;
+let soundOn = true;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!soundOn) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+const SFX = {
+  click() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(520, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(280, ctx.currentTime + 0.045);
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.05);
+  },
+  march() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(440, ctx.currentTime);
+    o.frequency.setValueAtTime(660, ctx.currentTime + 0.05);
+    g.gain.setValueAtTime(0.09, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.13);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.14);
+  },
+  mortar() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const w = ctx.createOscillator(), wg = ctx.createGain();
+    w.type = 'sine'; w.frequency.setValueAtTime(950, now);
+    w.frequency.exponentialRampToValueAtTime(240, now + 0.35);
+    wg.gain.setValueAtTime(0.06, now);
+    wg.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    w.connect(wg); wg.connect(ctx.destination);
+    w.start(now); w.stop(now + 0.37);
+
+    const b = ctx.createOscillator(), bg = ctx.createGain();
+    b.type = 'sawtooth'; b.frequency.setValueAtTime(115, now + 0.32);
+    b.frequency.exponentialRampToValueAtTime(28, now + 0.85);
+    bg.gain.setValueAtTime(0.22, now + 0.32);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.86);
+    b.connect(bg); bg.connect(ctx.destination);
+    b.start(now + 0.32); b.stop(now + 0.87);
+  },
+  clash() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    for (let k = 0; k < 3; k++) {
+      const t = now + k * 0.07;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(190 - k * 25, t);
+      o.frequency.exponentialRampToValueAtTime(45, t + 0.06);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + 0.07);
+    }
+  },
+  capture() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const notes = new Array(523, 659, 784);
+    notes.forEach((f, idx) => {
+      const t = ctx.currentTime + idx * 0.08;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.1, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + 0.23);
+    });
+  }
+};
+
+function triggerBlastVFX(x, y, doShake = true) {
+  const mLayer = document.getElementById('g-mortar');
+  if (mLayer) {
+    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ring.setAttribute('cx', x);
+    ring.setAttribute('cy', y);
+    ring.setAttribute('r', '4');
+    ring.setAttribute('class', 'blast-wave');
+    mLayer.appendChild(ring);
+    setTimeout(() => ring.remove(), 700);
+  }
+  if (doShake) {
+    const vp = document.getElementById('viewport');
+    if (vp) {
+      vp.classList.remove('shake');
+      void vp.offsetWidth;
+      vp.classList.add('shake');
+    }
+  }
+}
 // 1. Матовая пастельная палитра фракций (Supremacy 1914)
 const F = {
   player:  { n: 'Ботаника (Вы)',    c: '#7A8B69', fill: '#7A8B69', d: '+10% доход MDL, старт в Ботанике',          start: 0 },
@@ -587,11 +691,12 @@ function fireMortarSalvo(sqId, tx, ty, tPid) {
   if (mLayer && (isPointVisible(sq.x, sq.y, sq.pid) || isPointVisible(tx, ty, tPid))) {
     const mx = (sq.x + tx) / 2;
     const my = Math.min(sq.y, ty) - Math.max(45, dist * 0.25);
-    const arc = document.createElementNS('http://w3.org', 'path');
     arc.setAttribute('d', `M ${sq.x} ${sq.y} Q ${mx} ${my} ${tx} ${ty}`);
     arc.setAttribute('class', 'mortar-arc');
     mLayer.appendChild(arc);
     setTimeout(() => arc.remove(), 950);
+    SFX.mortar();
+    setTimeout(() => triggerBlastVFX(tx, ty, true), 320);
   }
 
   const salvoPwr = sq.u.m * 5.2 * (1 + Math.min(3, sq.vet || 0) * 0.12);
@@ -717,6 +822,7 @@ function orderSquadRoadMove(sqId, goalNodeId, exactSpot = null) {
     haptic('medium');
     S.selSquadId = mover.id;
     S.splitCount = 0;
+        SFX.march();
     logMsg(`🛣️ Маршрут задан (${tot(mover.u)} ед.).`);
     saveGame();
     renderUI();
@@ -839,6 +945,7 @@ function onSquadNodeReached(sq, node) {
       if (prov.b.w > 0) prov.b.w = 0;
       if (sq.o === S.fac) {
         haptic('heavy');
+        SFX.capture();
         logMsg(`🏆 Городской центр «${prov.n}» захвачен!`);
         checkQuests();
       } else if (oldOwner === S.fac) {
@@ -882,6 +989,8 @@ function resolveSquadClash(a, b) {
 
   if (isPointVisible(b.x, b.y, b.pid)) {
     spawnBattleFX(b.x, b.y, `💥 ${Math.round(pwrA)} vs ${Math.round(pwrB)}`);
+        SFX.clash();
+    triggerBlastVFX(b.x, b.y, false);
   }
 
   if (pwrA >= pwrB) {
@@ -1535,7 +1644,14 @@ function init() {
   document.querySelectorAll('.tab').forEach(t => {
     t.addEventListener('click', () => { haptic('light'); S.tab = t.dataset.tab; renderUI(); });
   });
-
+  const btnSnd = document.getElementById('btn-sound');
+  if (btnSnd) {
+    btnSnd.onclick = () => {
+      soundOn = !soundOn;
+      btnSnd.textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) SFX.click();
+    };
+  }
   initCam();
 
   setInterval(() => {

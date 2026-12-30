@@ -42,6 +42,10 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
 .morale-bar{width:100%;height:2.5px;background:#1a1d1a;margin-top:1px;border-radius:1px;overflow:hidden}
 .morale-fill{height:100%;background:#74c69d;transition:width 0.3s}
 .convoy-tag{background:#3a2e16;color:#ffd166;border:1.5px solid #ffd166;border-radius:3px;padding:1px 5px;font-size:8.5px;font-weight:900;box-shadow:0 2px 5px rgba(0,0,0,0.8);white-space:nowrap}
+.blast-wave{fill:none;stroke:#ff9f1c;stroke-width:3;animation:blastExpand 0.65s ease-out forwards}
+@keyframes blastExpand{0%{r:4;opacity:1;stroke-width:4}100%{r:58;opacity:0;stroke-width:0.5}}
+@keyframes mapShake{0%,100%{margin-left:0;margin-top:0}25%{margin-left:-4px;margin-top:3px}50%{margin-left:4px;margin-top:-3px}75%{margin-left:-3px;margin-top:-2px}}
+#viewport.shake{animation:mapShake 0.28s ease-out}
 /* Интерактивные 2.5D-юниты на карте (можно кликнуть по отряду) */
 #units-layer{position:absolute;top:0;left:0;width:1350px;height:1125px;pointer-events:none;z-index:12}
 #marches-layer,#fx-layer{position:absolute;top:0;left:0;width:1350px;height:1125px;pointer-events:none;z-index:15}
@@ -137,6 +141,7 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
     <div class="tick-lbl" id="day-lbl">☀️ День</div>
     <div class="tick-tm" id="eco-timer">00:20</div>
   </div>
+  <button id="btn-sound" style="background:#232924;border:1px solid #4a5442;color:#f3f0e6;border-radius:6px;padding:4px 7px;font-size:13px;cursor:pointer;flex-shrink:0">🔊</button>
 </div>
 
 <div id="hud-left">
@@ -203,7 +208,7 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
   </div>
 </div>
 
-<script src="game.js?v=500"></script>
+<script src="game.js?v=550"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
