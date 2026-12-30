@@ -198,22 +198,23 @@ function drawMap() {
   const svg = document.getElementById('map-svg');
   const clips = P.map(p => `<clipPath id="cp-${p.id}"><polygon points="${p.p}"/></clipPath>`).join('');
 
-  // Сплошная матовая заливка районов + двойная граница Supremacy 1914 (#2B3028 тень + #E6E2D3 кремовый контур)
+    // Бесшовная матовая заливка районов + двойная граница Supremacy 1914
   const polys = P.map(p => `
-    <polygon class="provf" data-pid="${p.id}" points="${p.p}" fill="${F[p.o].fill}" fill-opacity="0.84" stroke="#3D423A" stroke-width="1" stroke-linejoin="round"/>
+    <polygon class="prov-pad" data-pid="${p.id}" points="${p.p}" fill="${F[p.o].fill}" stroke="${F[p.o].fill}" stroke-width="18" stroke-linejoin="round" opacity="0.88"/>
+    <polygon class="provf" data-pid="${p.id}" points="${p.p}" fill="${F[p.o].fill}" fill-opacity="0.92" stroke="#3D423A" stroke-width="1" stroke-linejoin="round"/>
     <g clip-path="url(#cp-${p.id})" pointer-events="none">
       <polygon class="glow-w" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#2B3028" stroke-width="6" stroke-opacity="0.5" stroke-linejoin="round"/>
-      <polygon class="glow-m" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#E6E2D3" stroke-width="2.2" stroke-opacity="0.92" stroke-linejoin="round"/>
+      <polygon class="glow-m" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#E6E2D3" stroke-width="2.2" stroke-opacity="0.94" stroke-linejoin="round"/>
     </g>`).join('');
 
-  // Водные объекты Кишинёва (река Бык, Долина Роз, Валя Морилор, Гидигич/Ватра, Рышкановка)
+  // Изящная река Бык и озёра Кишинёва (#3A4A54) внутри границ карты
   const waterSvg = `
     <g pointer-events="none">
-      <path d="M 110,275 Q 320,335 495,435 T 890,625 T 1310,775" fill="none" stroke="#3A4A54" stroke-width="9" stroke-linecap="round" opacity="0.92"/>
-      <ellipse cx="965" cy="795" rx="22" ry="12" transform="rotate(-18 965 795)" fill="#3A4A54" stroke="#2B363D" stroke-width="1"/>
-      <ellipse cx="565" cy="595" rx="26" ry="15" transform="rotate(14 565 595)" fill="#3A4A54" stroke="#2B363D" stroke-width="1"/>
-      <ellipse cx="145" cy="305" rx="34" ry="16" transform="rotate(-22 145 305)" fill="#3A4A54" stroke="#2B363D" stroke-width="1"/>
-      <ellipse cx="790" cy="315" rx="18" ry="10" fill="#3A4A54" stroke="#2B363D" stroke-width="1"/>
+      <path d="M 135,295 Q 340,355 510,450 T 910,635 T 1245,755" fill="none" stroke="#3A4A54" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+      <ellipse cx="965" cy="795" rx="20" ry="10" transform="rotate(-18 965 795)" fill="#3A4A54" stroke="#2B363D" stroke-width="0.9"/>
+      <ellipse cx="565" cy="595" rx="24" ry="13" transform="rotate(14 565 595)" fill="#3A4A54" stroke="#2B363D" stroke-width="0.9"/>
+      <ellipse cx="145" cy="305" rx="30" ry="14" transform="rotate(-22 145 305)" fill="#3A4A54" stroke="#2B363D" stroke-width="0.9"/>
+      <ellipse cx="790" cy="315" rx="16" ry="9" fill="#3A4A54" stroke="#2B363D" stroke-width="0.9"/>
     </g>`;
 
   // Непрерывные дороги цвета тёмной оливы (#4A5442, 1.5px)
@@ -236,16 +237,17 @@ function drawMap() {
   const angles = { 0: -14, 1: -8, 2: 16, 3: -12, 4: -5, 5: 10, 6: -15, 7: 8, 8: -10, 9: 12, 10: -6, 11: 9, 12: -16, 13: 14, 14: -10, 15: 15 };
   const specialNames = new Set(['Центр', 'Рынок', 'Вокзал', 'Кодру', 'Ватра', 'Крикова', 'Сынжера']);
 
-  const hubs = P.map(p => {
+    const hubs = P.map(p => {
     const resIcon = p.r === 'c' ? 'cash' : p.r === 'a' ? 'ammo' : 'fuel';
     const star = specialNames.has(p.n) ? '★ ' : '';
     const spacedTitle = p.n.toUpperCase().split('').join(' ');
     const ang = angles[p.id] || 0;
+    const fSize = p.n.length >= 9 ? 11.5 : 13.5;
     const boxW = Math.max(76, p.n.length * 9 + 24);
 
     return `
       <g pointer-events="none">
-        <text x="${p.x}" y="${p.y - 26}" transform="rotate(${ang} ${p.x} ${p.y - 26})" class="prov-region-lbl">${spacedTitle}</text>
+        <text x="${p.x}" y="${p.y - 16}" style="font-size:${fSize}px;letter-spacing:4.5px" transform="rotate(${ang} ${p.x} ${p.y - 16})" class="prov-region-lbl">${spacedTitle}</text>
         <image href="assets/${resIcon}.png" x="${p.x - boxW / 2 - 22}" y="${p.y + 8}" width="19" height="19"/>
         <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#191C18" stroke="#E6E2D3" stroke-width="1.6"/>
         <rect x="${p.x - boxW / 2}" y="${p.y + 9}" width="${boxW}" height="17" class="prov-city-box"/>
@@ -304,9 +306,10 @@ function drawMap() {
 }
 // 6. Отрисовка карты, построек и отрядов на дорожной сети
 function refreshMap() {
-  document.querySelectorAll('.provf').forEach(el => {
+    document.querySelectorAll('.provf, .prov-pad').forEach(el => {
     const pid = +el.dataset.pid, p = P[pid];
     el.setAttribute('fill', F[p.o].fill);
+    if (el.classList.contains('prov-pad')) el.setAttribute('stroke', F[p.o].fill);
     el.classList.toggle('sel', pid === S.selProv);
   });
 
