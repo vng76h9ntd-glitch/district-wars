@@ -198,10 +198,13 @@ body.is-night #night-layer{opacity:1}
   </div>
 </div>
 
-<script src="game.js"></script>
+<script src="game.js?v=445"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+}
+if ('caches' in window) {
+  caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
 }
 </script>
 </body>
