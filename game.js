@@ -109,6 +109,24 @@ function findNearestRoadNode(x, y, preferPid = null) {
   });
   return best;
 }
+function projectOnNearestRoad(x, y) {
+  let best = { x, y, a: 0, b: 0, dist: 999999 };
+  const seen = new Set();
+  RN.forEach(u => u.l.forEach(vid => {
+    const key = u.id < vid ? `${u.id}-${vid}` : `${vid}-${u.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const v = RN[vid];
+    const dx = v.x - u.x, dy = v.y - u.y;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - u.x) * dx + (y - u.y) * dy) / len2));
+    const px = Math.round(u.x + t * dx);
+    const py = Math.round(u.y + t * dy);
+    const d = Math.hypot(x - px, y - py);
+    if (d < best.dist) best = { x: px, y: py, a: u.id, b: v.id, pid: t < 0.5 ? u.pid : v.pid, dist: d };
+  }));
+  return best;
+}
 
 function findRoadPath(startNodeId, goalNodeId) {
   if (startNodeId === goalNodeId) return new Array();
@@ -308,11 +326,15 @@ function renderSquads() {
     }
 
     // Рисуем ломаный маршрут движения строго по всем промежуточным перекрёсткам трассы
-    if (sq.path && sq.path.length > 0) {
+        if (sq.path && sq.path.length > 0) {
       const pts = [`${Math.round(sq.x)},${Math.round(sq.y)}`];
-      sq.path.forEach(nid => pts.push(`${RN[nid].x},${RN[nid].y}`));
-      const finalNode = RN[sq.path[sq.path.length - 1]];
-      const isAtk = P[finalNode.pid].o !== sq.o;
+      sq.path.forEach(step => {
+        const pt = typeof step === 'number' ? RN[step] : step;
+        pts.push(`${pt.x},${pt.y}`);
+      });
+      const lastStep = sq.path[sq.path.length - 1];
+      const lastObj = typeof lastStep === 'number' ? RN[lastStep] : lastStep;
+      const isAtk = P[lastObj.pid].o !== sq.o;
       const col = isAtk ? '#ff595e' : '#74c69d';
       const mk = isAtk ? 'url(#atk-arrow)' : 'url(#mov-arrow)';
       linesHTML += `<polyline points="${pts.join(' ')}" class="mvline" style="stroke:${col}" marker-end="${mk}"/>`;
@@ -381,8 +403,14 @@ function onSquadClick(sqId) {
 function onMapPointClick(pid, mapX, mapY, exactNodeId = null) {
   haptic('light');
   if (S.selSquadId >= 0) {
-    const targetNode = exactNodeId !== null ? RN[exactNodeId] : findNearestRoadNode(mapX, mapY, pid);
-    orderSquadRoadMove(S.selSquadId, targetNode.id);
+    if (exactNodeId !== null) {
+      const nd = RN[exactNodeId];
+      orderSquadRoadMove(S.selSquadId, nd.id, { x: nd.x, y: nd.y, pid: nd.pid });
+    } else {
+      const spot = projectOnNearestRoad(mapX, mapY);
+      const entryNode = Math.hypot(spot.x - RN[spot.a].x, spot.y - RN[spot.a].y) < Math.hypot(spot.x - RN[spot.b].x, spot.y - RN[spot.b].y) ? spot.a : spot.b;
+      orderSquadRoadMove(S.selSquadId, entryNode, { x: spot.x, y: spot.y, pid: spot.pid });
+    }
     return;
   }
 
@@ -390,61 +418,63 @@ function onMapPointClick(pid, mapX, mapY, exactNodeId = null) {
   refreshMap();
   renderUI();
 }
-// 8. Приказ на движение по дорожной сети (через перекрёстки и трассы)
-function orderSquadRoadMove(sqId, goalNodeId) {
+
+// 8. Приказ на движение по дорожной сети до любой точки трассы и поштучное деление
+function orderSquadRoadMove(sqId, goalNodeId, exactSpot = null) {
   const sq = S.squads.find(x => x.id === sqId);
   if (!sq) return;
 
-  const startNode = (sq.path && sq.path.length > 0) ? RN[sq.path[0]] : RN[sq.nodeId];
+  const startNode = (sq.path && sq.path.length > 0 && typeof sq.path[0] === 'number') ? RN[sq.path[0]] : RN[sq.nodeId];
   const goalNode = RN[goalNodeId];
   if (!startNode || !goalNode) return;
 
   const route = findRoadPath(startNode.id, goalNode.id);
   const fullPath = (startNode.id !== sq.nodeId && sq.path.length > 0) ? [startNode.id, ...route] : route;
 
-  if (fullPath.length === 0) {
-    if (sq.o === S.fac) logMsg('Отряд уже находится на этом перекрёстке.');
-    return;
+  if (exactSpot && (exactSpot.x !== goalNode.x || exactSpot.y !== goalNode.y)) {
+    fullPath.push(exactSpot);
   }
 
-  // Проверка пакта о ненападении с хозяином целевого района
-  const targetProv = P[goalNode.pid];
+  if (fullPath.length === 0) return;
+
+  const targetPid = exactSpot ? exactSpot.pid : goalNode.pid;
+  const targetProv = P[targetPid];
   if (sq.o === S.fac && targetProv.o !== S.fac && S.pacts[targetProv.o] > 0) {
     logMsg(`🤝 Действует пакт с «${F[targetProv.o].n}» (${S.pacts[targetProv.o]} тик.)!`);
     return;
   }
 
-  // Отделение части отряда (если выбрано < 100% или конкретный род войск)
   let mover = sq;
-  const needSplit = (S.pct < 100 || moveOnlyType !== null);
-  if (sq.o === S.fac && needSplit) {
+  const totalHere = tot(sq.u);
+  const wantSend = (sq.o === S.fac && S.splitCount > 0 && S.splitCount < totalHere) ? S.splitCount : totalHere;
+  const needSplit = (sq.o === S.fac && (wantSend < totalHere || moveOnlyType !== null));
+
+  if (needSplit) {
     let si = 0, sh = 0, sv = 0, st = 0;
     if (moveOnlyType) {
-      if (moveOnlyType === 'i') si = Math.max(1, Math.ceil(sq.u.i * S.pct / 100));
-      if (moveOnlyType === 'h') sh = Math.max(1, Math.ceil(sq.u.h * S.pct / 100));
-      if (moveOnlyType === 'v') sv = Math.max(1, Math.ceil(sq.u.v * S.pct / 100));
-      if (moveOnlyType === 't') st = Math.max(1, Math.ceil(sq.u.t * S.pct / 100));
+      const avail = sq.u[moveOnlyType] || 0;
+      const take = Math.min(avail, wantSend > 0 ? wantSend : avail);
+      if (moveOnlyType === 'i') si = take;
+      if (moveOnlyType === 'h') sh = take;
+      if (moveOnlyType === 'v') sv = take;
+      if (moveOnlyType === 't') st = take;
     } else {
-      si = Math.floor(sq.u.i * S.pct / 100);
-      sh = Math.floor(sq.u.h * S.pct / 100);
-      sv = Math.floor(sq.u.v * S.pct / 100);
-      st = Math.floor(sq.u.t * S.pct / 100);
-      if (si + sh + sv + st === 0 && tot(sq.u) > 0) {
-        if (sq.u.i > 0) si = 1; else if (sq.u.h > 0) sh = 1; else if (sq.u.v > 0) sv = 1; else st = 1;
-      }
+      let rem = wantSend;
+      si = Math.min(sq.u.i, rem); rem -= si;
+      sh = Math.min(sq.u.h, rem); rem -= sh;
+      sv = Math.min(sq.u.v, rem); rem -= sv;
+      st = Math.min(sq.u.t, rem); rem -= st;
     }
-    si = Math.min(si, sq.u.i); sh = Math.min(sh, sq.u.h); sv = Math.min(sv, sq.u.v); st = Math.min(st, sq.u.t);
     if (si + sh + sv + st <= 0) return;
 
-    if (si + sh + sv + st < tot(sq.u)) {
+    if (si + sh + sv + st < totalHere) {
       sq.u.i -= si; sq.u.h -= sh; sq.u.v -= sv; sq.u.t -= st;
       mover = createSquad(sq.o, sq.nodeId, { i: si, h: sh, v: sv, t: st });
       mover.x = sq.x; mover.y = sq.y;
     }
   }
 
-  // Топливо расходуется при выезде техники за пределы родного района
-  if (sq.o === S.fac && goalNode.pid !== sq.pid) {
+  if (sq.o === S.fac && targetPid !== sq.pid) {
     const fuelNeed = mover.u.v * 2 + mover.u.t * 4;
     if (S.f < fuelNeed) {
       logMsg(`Нужно ${fuelNeed} топлива для марша техники по трассе!`);
@@ -458,8 +488,8 @@ function orderSquadRoadMove(sqId, goalNodeId) {
   if (sq.o === S.fac) {
     haptic('medium');
     S.selSquadId = -1;
-    const destLabel = goalNode.kind === 'city' ? `город «${targetProv.n}»` : `перекрёсток (${targetProv.n})`;
-    logMsg(`🛣️ Маршрут по трассе проложен: ${destLabel} (${fullPath.length} уч.)`);
+    S.splitCount = 0;
+    logMsg(`🛣️ Маршрут по трассе задан (${tot(mover.u)} ед.)`);
     renderUI();
   }
   refreshMap();
@@ -475,26 +505,30 @@ function stepSquads() {
     const sq = S.squads[i];
     if (!sq.path || sq.path.length === 0) continue;
 
-    moved = true;
-    const nextNode = RN[sq.path[0]];
-    const dx = nextNode.x - sq.x, dy = nextNode.y - sq.y;
+        moved = true;
+    const step = sq.path[0];
+    const targetPt = typeof step === 'number' ? RN[step] : step;
+    const dx = targetPt.x - sq.x, dy = targetPt.y - sq.y;
     const dist = Math.hypot(dx, dy);
     const baseSpd = (sq.u.v > 0 || sq.u.t > 0) ? 7.2 : 5.0;
     const spd = baseSpd * (hasVokzalMap[sq.o] ? 1.25 : 1.0);
 
     if (dist <= spd) {
-      sq.x = nextNode.x;
-      sq.y = nextNode.y;
-      sq.nodeId = nextNode.id;
-      sq.pid = nextNode.pid;
+      sq.x = targetPt.x;
+      sq.y = targetPt.y;
+      sq.pid = targetPt.pid;
+      if (typeof step === 'number') {
+        sq.nodeId = step;
+        onSquadNodeReached(sq, RN[step]);
+      } else {
+        sq.nodeId = findNearestRoadNode(sq.x, sq.y, sq.pid).id;
+      }
       sq.path.shift();
-      onSquadNodeReached(sq, nextNode);
     } else {
       sq.x += (dx / dist) * spd;
       sq.y += (dy / dist) * spd;
     }
   }
-
   // Перехват и встречный бой на дороге (радиус 26px)
   for (let i = 0; i < S.squads.length; i++) {
     const a = S.squads[i];
@@ -683,13 +717,18 @@ function renderUI() {
     const selSq = S.squads.find(x => x.id === S.selSquadId && x.o === S.fac);
     const localSquads = S.squads.filter(x => x.pid === prov.id && x.o === S.fac && tot(x.u) > 0);
     const firstLocal = localSquads[0];
-    const isMoving = selSq && selSq.path && selSq.path.length > 0;
+        const isMoving = selSq && selSq.path && selSq.path.length > 0;
+    const maxUnits = selSq ? tot(selSq.u) : (firstLocal ? tot(firstLocal.u) : 1);
+    const curSplit = (S.splitCount > 0 && S.splitCount < maxUnits) ? S.splitCount : maxUnits;
 
     box.innerHTML = `
       <div class="split-bar">
-        <span class="split-lbl">Доля:</span>
-        ${[25, 50, 100].map(v => `<button class="pct-btn ${S.pct === v ? 'act' : ''}" onclick="setPct(${v})">${v}%</button>`).join('')}
-        <span class="split-lbl" style="margin-left:2px">Род:</span>
+        <span class="split-lbl">Бойцов:</span>
+        <button class="pct-btn" onclick="adjSplit(-1, ${maxUnits})">−</button>
+        <span style="font-size:11px;font-weight:900;color:#ffd166;min-width:34px;text-align:center">${curSplit}/${maxUnits}</span>
+        <button class="pct-btn" onclick="adjSplit(1, ${maxUnits})">+</button>
+        <button class="pct-btn ${curSplit === maxUnits ? 'act' : ''}" onclick="adjSplit(999, ${maxUnits})">Все</button>
+        <span class="split-lbl" style="margin-left:3px">Род:</span>
         <button class="pct-btn ${moveOnlyType === null ? 'act' : ''}" onclick="setType(null)">Все</button>
         <button class="pct-btn ${moveOnlyType === 'i' ? 'act' : ''}" onclick="setType('i')">Шп</button>
         <button class="pct-btn ${moveOnlyType === 'h' ? 'act' : ''}" onclick="setType('h')">Шт</button>
@@ -758,18 +797,23 @@ function renderUI() {
 
 window.selectSquad = id => { S.selSquadId = id; haptic('medium'); refreshMap(); renderUI(); };
 window.clearSquadSel = () => { S.selSquadId = -1; refreshMap(); renderUI(); };
-window.setPct = v => { S.pct = v; renderUI(); };
+S.splitCount = 0;
+window.adjSplit = (delta, maxU) => {
+  const cur = (S.splitCount > 0 && S.splitCount < maxU) ? S.splitCount : maxU;
+  const next = Math.max(1, Math.min(maxU, cur + delta));
+  S.splitCount = (next >= maxU) ? 0 : next;
+  haptic('light');
+  renderUI();
+};
 window.setType = t => { moveOnlyType = t; renderUI(); };
 
-// Остановка отряда на ближайшем перекрёстке дороги
 window.haltSquad = id => {
   const sq = S.squads.find(x => x.id === id && x.o === S.fac);
   if (!sq) return;
-  const near = findNearestRoadNode(sq.x, sq.y, sq.pid);
-  sq.x = near.x; sq.y = near.y; sq.nodeId = near.id; sq.pid = near.pid;
+  sq.nodeId = findNearestRoadNode(sq.x, sq.y, sq.pid).id;
   sq.path = new Array();
   haptic('medium');
-  logMsg(`⏸ Отряд #${sq.id} занял оборону на перекрёстке (${P[sq.pid].n}).`);
+  logMsg(`⏸ Отряд #${sq.id} остановлен на позиции на трассе.`);
   refreshMap();
   renderUI();
 };
