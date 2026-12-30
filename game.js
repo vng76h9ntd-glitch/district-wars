@@ -157,11 +157,11 @@ function scaleProvincesOnce() {
   if (P._scaled) return;
   P._scaled = true;
   P.forEach(p => {
-    p.x = Math.round(p.x * 1.5);
-    p.y = Math.round(p.y * 1.5);
+    p.x = Math.round(p.x * 2.67);
+    p.y = Math.round(p.y * 2.67);
     p.p = p.p.split(' ').map(pair => {
       const [px, py] = pair.split(',').map(Number);
-      return `${Math.round(px * 1.5)},${Math.round(py * 1.5)}`;
+      return `${Math.round(px * 2.67)},${Math.round(py * 2.67)}`;
     }).join(' ');
   });
 }
@@ -200,7 +200,7 @@ function buildRoadGraph() {
     for (let i = 0; i < localJuncs.length; i++) {
       for (let j = i + 1; j < localJuncs.length; j++) {
         const d = Math.hypot(localJuncs[i].x - localJuncs[j].x, localJuncs[i].y - localJuncs[j].y);
-        if (d < 195) {
+        if (d < 345) {
           if (!localJuncs[i].l.includes(localJuncs[j].id)) localJuncs[i].l.push(localJuncs[j].id);
           if (!localJuncs[j].l.includes(localJuncs[i].id)) localJuncs[j].l.push(localJuncs[i].id);
         }
@@ -267,7 +267,7 @@ function findRoadPath(startNodeId, goalNodeId) {
   return path[0] === startNodeId ? path.slice(1) : new Array();
 }
 // 4. Состояние кампании 5.0 (Миномёты, Мораль, Ветеранство, Конвои, Погода и Автосохранение)
-const SAVE_KEY = 'dw_chisinau_save_v5';
+const SAVE_KEY = 'dw_chisinau_save_v7';
 let nextSquadId = 1;
 
 const S = {
@@ -312,7 +312,7 @@ function createSquad(owner, nodeId, units, morale = 90, vet = 0) {
 function isPointVisible(x, y, pid) {
   if (P[pid] && P[pid].o === S.fac) return true;
   if (P[pid] && P[pid].l.some(i => P[i].o === S.fac)) return true;
-  const sight = S.weather === 'fog' ? 145 : 215;
+  const sight = S.weather === 'fog' ? 250 : 380;
   if (S.squads.some(sq => sq.o === S.fac && Math.hypot(sq.x - x, sq.y - y) < sight)) return true;
   return P.some(rad => rad.o === S.fac && rad.b.w > 0 && rad.l.some(mid => P[mid].l.includes(pid)));
 }
@@ -401,13 +401,14 @@ function drawMap() {
       <polygon class="glow-m" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#E6E2D3" stroke-width="2.2" stroke-opacity="0.9" stroke-linejoin="round"/>
     </g>`).join('');
 
-  const waterSvg = `
+    const waterSvg = `
     <g pointer-events="none">
-      <path d="M 135,295 Q 340,355 510,450 T 910,635 T 1245,755" fill="none" stroke="#3A4A54" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
-      <ellipse cx="965" cy="795" rx="20" ry="10" transform="rotate(-18 965 795)" fill="#3A4A54" stroke="#2B363D" stroke-width="0.9"/>
-      <ellipse cx="565" cy="595" rx="24" ry="13" transform="rotate(14 565 595)" fill="#3A4A54" stroke="#2B363D" stroke-width="0.9"/>
-      <ellipse cx="145" cy="305" rx="30" ry="14" transform="rotate(-22 145 305)" fill="#3A4A54" stroke="#2B363D" stroke-width="0.9"/>
-      <ellipse cx="790" cy="315" rx="16" ry="9" fill="#3A4A54" stroke="#2B363D" stroke-width="0.9"/>
+      <path d="M 240,525 Q 605,630 905,800 T 1615,1130 T 2215,1340" fill="none" stroke="#3A4A54" stroke-width="11" stroke-linecap="round" opacity="0.92"/>
+      <path d="M 240,525 Q 605,630 905,800 T 1615,1130 T 2215,1340" class="river-current"/>
+      <ellipse cx="1715" cy="1410" rx="36" ry="18" transform="rotate(-18 1715 1410)" fill="#3A4A54" stroke="#2B363D" stroke-width="1.4"/>
+      <ellipse cx="1005" cy="1055" rx="44" ry="24" transform="rotate(14 1005 1055)" fill="#3A4A54" stroke="#2B363D" stroke-width="1.4"/>
+      <ellipse cx="260" cy="540" rx="54" ry="26" transform="rotate(-22 260 540)" fill="#3A4A54" stroke="#2B363D" stroke-width="1.4"/>
+      <ellipse cx="1405" cy="560" rx="30" ry="16" fill="#3A4A54" stroke="#2B363D" stroke-width="1.4"/>
     </g>`;
 
   const drawn = new Set();
@@ -431,19 +432,19 @@ function drawMap() {
   const hubs = P.map(p => {
     const resIcon = p.r === 'c' ? 'cash' : p.r === 'a' ? 'ammo' : 'fuel';
     const star = specialNames.has(p.n) ? '★ ' : '';
-    const spacedTitle = p.n.toUpperCase().split('').join(' ');
+        const spacedTitle = p.n.toUpperCase().split('').join(' ');
     const ang = angles[p.id] || 0;
-    const fSize = p.n.length >= 9 ? 11.5 : 13.5;
-    const boxW = Math.max(76, p.n.length * 9 + 24);
+    const fSize = p.n.length >= 9 ? 17 : 21;
+    const boxW = Math.max(92, p.n.length * 10.5 + 28);
 
     return `
       <g pointer-events="none">
-        <text x="${p.x}" y="${p.y - 16}" style="font-size:${fSize}px;letter-spacing:4.5px" transform="rotate(${ang} ${p.x} ${p.y - 16})" class="prov-region-lbl">${spacedTitle}</text>
-        <image href="assets/${resIcon}.png" x="${p.x - boxW / 2 - 22}" y="${p.y + 8}" width="19" height="19"/>
-        <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#191C18" stroke="#E6E2D3" stroke-width="1.6"/>
-        <rect x="${p.x - boxW / 2}" y="${p.y + 11}" width="${boxW}" height="15" class="prov-city-box"/>
-        <text x="${p.x}" y="${p.y + 22}" class="prov-lbl">${star}${p.n.toUpperCase()}</text>
-        <text x="${p.x}" y="${p.y + 35}" class="prov-sub">+${p.inc} MDL</text>
+        <text x="${p.x}" y="${p.y - 24}" style="font-size:${fSize}px;letter-spacing:6px" transform="rotate(${ang} ${p.x} ${p.y - 24})" class="prov-region-lbl">${spacedTitle}</text>
+        <image href="assets/${resIcon}.png" x="${p.x - boxW / 2 - 26}" y="${p.y + 11}" width="22" height="22"/>
+        <circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#191C18" stroke="#E6E2D3" stroke-width="2"/>
+        <rect x="${p.x - boxW / 2}" y="${p.y + 13}" width="${boxW}" height="18" class="prov-city-box"/>
+        <text x="${p.x}" y="${p.y + 25}" class="prov-lbl" style="font-size:10.5px">${star}${p.n.toUpperCase()}</text>
+        <text x="${p.x}" y="${p.y + 40}" class="prov-sub" style="font-size:9px">+${p.inc} MDL</text>
       </g>`;
   }).join('');
 
@@ -457,8 +458,7 @@ function drawMap() {
       </marker>
       ${clips}
     </defs>
-    <rect x="0" y="0" width="1350" height="1125" fill="#181c19"/>
-    <image href="assets/map-bg.jpg" x="0" y="0" width="1350" height="1125" opacity="0.88" preserveAspectRatio="xMidYMid slice"/>
+    <image href="assets/map-bg.jpg" x="0" y="0" width="2400" height="2000" opacity="0.88" preserveAspectRatio="xMidYMid slice"/>
     ${polys}
     ${waterSvg}
     <g id="g-roads">${roads}</g>
@@ -467,7 +467,7 @@ function drawMap() {
     ${hubs}
     <g id="g-fx" pointer-events="none"></g>
     <g id="g-mortar" pointer-events="none"></g>
-    <image href="assets/desk-frame.png" x="-165" y="-142" width="1680" height="1410" preserveAspectRatio="none" pointer-events="none"/>
+        <image href="assets/desk-frame.png" x="-295" y="-250" width="2990" height="2500" preserveAspectRatio="none" pointer-events="none"/>
   `;
 
   svg.querySelectorAll('.provf').forEach(el => {
@@ -506,16 +506,24 @@ function refreshMap() {
   document.querySelectorAll('.glow-w').forEach(el => el.setAttribute('stroke', '#2B3028'));
   document.querySelectorAll('.glow-m').forEach(el => el.setAttribute('stroke', '#E6E2D3'));
 
-  const bldEl = document.getElementById('g-bld');
+     const bldEl = document.getElementById('g-bld');
   if (bldEl) {
     bldEl.innerHTML = P.map(p => {
       let out = '';
       if (p.o !== 'neutral' && F[p.o].start === p.id) {
-        out += `<image href="assets/city.png" x="${p.x - 21}" y="${p.y - 34}" width="42" height="42"/>`;
+        out += `<image href="assets/city.png" x="${p.x - 32}" y="${p.y - 52}" width="64" height="64"/>`;
       }
-      if (p.b.s > 0) out += `<image href="assets/workshop.png" x="${p.x + 15}" y="${p.y - 23}" width="36" height="36"/>`;
-      if (p.b.a > 0) out += `<image href="assets/gas.png" x="${p.x - 19}" y="${p.y + 9}" width="34" height="34"/>`;
-      if (p.b.w > 0) out += `<image href="assets/barricade.png" x="${p.x + 17}" y="${p.y + 7}" width="34" height="34"/>`;
+      if (p.b.s > 0) {
+        out += `<image href="assets/workshop.png" x="${p.x + 24}" y="${p.y - 36}" width="54" height="54"/>`;
+        out += `<circle cx="${p.x + 54}" cy="${p.y - 32}" r="4.5" class="factory-smoke"/>`;
+      }
+      if (p.b.a > 0) {
+        out += `<image href="assets/gas.png" x="${p.x - 30}" y="${p.y + 16}" width="50" height="50"/>`;
+      }
+      if (p.b.w > 0) {
+        out += `<image href="assets/barricade.png" x="${p.x + 28}" y="${p.y + 12}" width="50" height="50"/>`;
+        out += `<circle cx="${p.x + 53}" cy="${p.y + 18}" r="4" class="radar-beacon"/>`;
+      }
       return out;
     }).join('');
   }
@@ -585,7 +593,7 @@ function renderSquads() {
         totalDist += Math.hypot(pt.x - cx, pt.y - cy);
         cx = pt.x; cy = pt.y;
       });
-      const spdPerSec = ((sq.u.v > 0 || sq.u.t > 0) ? 7.2 : 5.0) * 5;
+      const spdPerSec = ((sq.u.v > 0 || sq.u.t > 0) ? 11.5 : 8.0) * 5;
       etaSec = Math.max(1, Math.round(totalDist / spdPerSec));
     }
 
@@ -635,7 +643,7 @@ function renderSquads() {
       if (etaEl && mov) {
         let td = 0, cx = sq.x, cy = sq.y;
         sq.path.forEach(st => { const pt = typeof st === 'number' ? RN[st] : st; td += Math.hypot(pt.x - cx, pt.y - cy); cx = pt.x; cy = pt.y; });
-        const spdSec = ((sq.u.v > 0 || sq.u.t > 0) ? 7.2 : 5.0) * 5;
+        const spdSec = ((sq.u.v > 0 || sq.u.t > 0) ? 11.5 : 8.0) * 5;
         const sec = Math.max(1, Math.round(td / spdSec));
         const hv = (sq.u.v > 0 || sq.u.t > 0);
         const ob = sq.officer ? '✪ ' : '';
@@ -905,7 +913,7 @@ function stepSquads() {
     const dx = targetPt.x - sq.x, dy = targetPt.y - sq.y;
     const dist = Math.hypot(dx, dy);
     const hasVeh = (sq.u.v > 0 || sq.u.t > 0);
-    const baseSpd = hasVeh ? 7.2 * rainPenalty : 5.0;
+    const baseSpd = hasVeh ? 11.5 * rainPenalty : 8.0;
     const spd = baseSpd * (hasVokzalMap[sq.o] ? 1.25 : 1.0);
 
     if (dist <= spd) {
@@ -1605,10 +1613,10 @@ function logMsg(txt) {
 let cam = { x: 0, y: 0, s: 1 };
 function applyCam() {
   const vw = window.innerWidth, vh = window.innerHeight;
-  const minS = Math.min(vw / 1500, (vh - 180) / 1300);
-  cam.s = Math.max(minS, Math.min(3.2, cam.s));
-  const maxX = vw * 0.65, minX = vw * 0.35 - 1350 * cam.s;
-  const maxY = vh * 0.65, minY = vh * 0.35 - 1125 * cam.s;
+  const minS = Math.min(vw / 2650, (vh - 180) / 2250);
+  cam.s = Math.max(minS, Math.min(4.0, cam.s));
+  const maxX = vw * 0.65, minX = vw * 0.35 - 2400 * cam.s;
+  const maxY = vh * 0.65, minY = vh * 0.35 - 2000 * cam.s;
   cam.x = Math.max(minX, Math.min(maxX, cam.x));
   cam.y = Math.max(minY, Math.min(maxY, cam.y));
   const w = document.getElementById('world');
@@ -1617,9 +1625,9 @@ function applyCam() {
 
 function resetCam() {
   const vw = window.innerWidth, vh = window.innerHeight;
-  cam.s = Math.min(vw / 1350, (vh - 180) / 1125) * 1.15;
-  cam.x = (vw - 1350 * cam.s) / 2;
-  cam.y = (vh - 1125 * cam.s) / 2 - 20;
+  cam.s = Math.min(vw / 2400, (vh - 180) / 2000) * 1.25;
+  cam.x = (vw - 2400 * cam.s) / 2;
+  cam.y = (vh - 2000 * cam.s) / 2 - 20;
   applyCam();
 }
 

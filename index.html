@@ -29,8 +29,8 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 
 /* Поле карты */
 #viewport{position:fixed;inset:0;overflow:hidden;background:#141715}
-#world{position:absolute;top:0;left:0;width:1350px;height:1125px;transform-origin:0 0;will-change:transform}
-#map-svg{width:1350px;height:1125px;display:block;overflow:visible}
+#world{position:absolute;top:0;left:0;width:2400px;height:2000px;transform-origin:0 0;will-change:transform}
+#map-svg{width:2400px;height:2000px;display:block;overflow:visible}
 
 #night-layer{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(12,22,42,0.28),rgba(8,14,28,0.52));pointer-events:none;opacity:0;transition:opacity 1.5s ease;z-index:5}
 #weather-layer{position:absolute;inset:0;pointer-events:none;z-index:6;transition:opacity 1.2s ease;opacity:0}
@@ -73,8 +73,8 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
 }
 .dust-trail{position:absolute;bottom:4px;left:50%;width:9px;height:9px;border-radius:50%;background:rgba(225,215,190,0.8);pointer-events:none;animation:dustPuff 0.55s ease-out infinite}
 /* Интерактивные 2.5D-юниты на карте (можно кликнуть по отряду) */
-#units-layer{position:absolute;top:0;left:0;width:1350px;height:1125px;pointer-events:none;z-index:12}
-#marches-layer,#fx-layer{position:absolute;top:0;left:0;width:1350px;height:1125px;pointer-events:none;z-index:15}
+#units-layer{position:absolute;top:0;left:0;width:2400px;height:2000px;pointer-events:none;z-index:12}
+#marches-layer,#fx-layer{position:absolute;top:0;left:0;width:2400px;height:2000px;pointer-events:none;z-index:15}
 .sup-stack{position:absolute;transform:translate3d(-50%,-75%,0);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;padding:2px}
 .sup-stack.selected-unit::before{content:'';position:absolute;bottom:4px;left:50%;width:34px;height:16px;transform:translateX(-50%);border:2px solid #ffd166;border-radius:50%;background:rgba(255,209,102,0.16);box-shadow:0 0 8px rgba(255,209,102,0.8);animation:ringPulse 1.1s infinite;pointer-events:none}
 @keyframes ringPulse{50%{transform:translateX(-50%) scale(1.12);opacity:0.7}}
@@ -144,6 +144,21 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
 .fbtn:active{background:#313d33;border-color:#ffd166}
 .fn{font-size:13px;font-weight:800;color:#fff}
 .fd{font-size:10px;color:#9eb0a0}
+/* District Wars 7.0: Glassmorphism HUD & Живые локации */
+#top-bar{background:rgba(18,22,19,0.82)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(230,226,211,0.18)!important;box-shadow:0 4px 20px rgba(0,0,0,0.45)}
+#bottom-panel{background:rgba(18,22,19,0.86)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(230,226,211,0.22)!important;border-radius:14px 14px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,0.55)}
+.act-btn,.diplo-btn,.pct-btn{background:linear-gradient(180deg,rgba(46,54,47,0.9),rgba(30,36,31,0.95))!important;border:1px solid rgba(230,226,211,0.22)!important;box-shadow:0 2px 6px rgba(0,0,0,0.35);transition:transform 0.12s,border-color 0.2s}
+.act-btn:active,.diplo-btn:active,.pct-btn:active{transform:scale(0.96)}
+
+/* Живая вода, дым заводов и маячки радаров */
+@keyframes riverFlow{0%{stroke-dashoffset:48}100%{stroke-dashoffset:0}}
+.river-current{fill:none;stroke:#6d8a99;stroke-width:2.5;stroke-dasharray:8 16;opacity:0.6;animation:riverFlow 2.8s linear infinite}
+@keyframes smokeRise{0%{opacity:0.65;transform:translate(0,0) scale(0.5)}100%{opacity:0;transform:translate(12px,-26px) scale(2.4)}}
+.factory-smoke{fill:rgba(220,220,215,0.55);animation:smokeRise 2.4s ease-out infinite}
+@keyframes beaconPulse{0%,100%{opacity:0.25;r:3.5}50%{opacity:1;r:6.5}}
+.radar-beacon{fill:#ff595e;animation:beaconPulse 1.4s ease-in-out infinite}
+.sup-sprite{width:34px!important;height:34px!important;filter:drop-shadow(0 4px 3px rgba(0,0,0,0.65))}
+.sup-unit.veh .sup-sprite{width:42px!important;height:42px!important}
 </style>
 </head>
 <body>
@@ -186,7 +201,7 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
 
 <div id="viewport">
   <div id="world">
-    <svg id="map-svg" viewBox="0 0 1350 1125"></svg>
+    <svg id="map-svg" viewBox="0 0 2400 2000"></svg>
     <div id="night-layer"></div>
     <div id="weather-layer"></div>
     <div id="units-layer"></div>
@@ -234,7 +249,7 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
   </div>
 </div>
 
-<script src="game.js?v=600"></script>
+<script src="game.js?v=700"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
