@@ -35,19 +35,15 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 #night-layer{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(12,22,42,0.28),rgba(8,14,28,0.52));pointer-events:none;opacity:0;transition:opacity 1.5s ease;z-index:5}
 body.is-night #night-layer{opacity:1}
 
-.prov-lbl{font-size:10px;font-weight:800;fill:#f3f5f0;text-anchor:middle;letter-spacing:0.5px;paint-order:stroke;stroke:#121513;stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
-.prov-sub{font-size:7.5px;font-weight:700;fill:#cfd6ce;text-anchor:middle;paint-order:stroke;stroke:#121513;stroke-width:2.5px;pointer-events:none}
-.provf{cursor:pointer}
-.provf.sel{stroke:#ffd166;stroke-width:2.5px;fill-opacity:0.26!important}
+.prov-region-lbl{font-family:Georgia,'Times New Roman',serif;font-size:16px;font-weight:700;fill:rgba(30,35,28,0.36);text-anchor:middle;letter-spacing:7px;pointer-events:none}
+.prov-city-box{fill:rgba(25,28,24,0.78);stroke:#9e9a89;stroke-width:0.9}
+.prov-lbl{font-family:Georgia,'Times New Roman',serif;font-size:9.5px;font-weight:700;fill:#f3f0e4;text-anchor:middle;letter-spacing:1.4px;pointer-events:none}
+.prov-sub{font-size:8px;font-weight:700;fill:#262b23;text-anchor:middle;pointer-events:none}
+.provf{cursor:pointer;transition:fill 0.25s ease}
+.provf.sel{stroke:#ffd166;stroke-width:2.5px}
 
-/* Тактические узлы (подячейки) на карте */
-.t-node{cursor:pointer;transition:r 0.15s}
-.t-node.reach-ally{fill:#74c69d!important;stroke:#ffffff!important;stroke-width:2.5px!important;r:8px}
-.t-node.reach-enemy{fill:#ff595e!important;stroke:#ffd166!important;stroke-width:2.5px!important;r:8px}
-.t-node.sel-node{stroke:#ffd166!important;stroke-width:3px!important}
-
-.mvline{fill:none;stroke-width:3;stroke-dasharray:7 5;stroke-linecap:round;animation:dashMove 0.8s linear infinite}
-@keyframes dashMove{to{stroke-dashoffset:-24}}
+.mvline{fill:none;stroke-width:2.2;stroke-dasharray:6 4;stroke-linecap:round;animation:dashMove 0.9s linear infinite}
+@keyframes dashMove{to{stroke-dashoffset:-20}}
 /* Интерактивные 2.5D-юниты на карте (можно кликнуть по отряду) */
 #units-layer{position:absolute;top:0;left:0;width:1350px;height:1125px;pointer-events:none;z-index:12}
 #marches-layer,#fx-layer{position:absolute;top:0;left:0;width:1350px;height:1125px;pointer-events:none;z-index:15}

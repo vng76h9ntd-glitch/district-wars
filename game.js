@@ -18,12 +18,12 @@ const haptic = (type = 'light') => {
 
 // 1. Фракции в палитре Supremacy 1914
 const F = {
-  player:  { n: 'Ботаника (Вы)',    c: '#6ba378', fill: '#3d6b48', d: '+10% доход MDL, старт в Ботанике',          start: 0 },
-  sport:   { n: 'Спортсмены',       c: '#c96a5b', fill: '#7d382d', d: 'Атака +20%, старт на Рышкановке',          start: 3 },
-  shpana:  { n: 'Шпана',            c: '#6e8eb5', fill: '#385170', d: 'Дешёвый найм, старт на Буюканах',          start: 5 },
-  alko:    { n: 'Старая гвардия',   c: '#c7a454', fill: '#785e22', d: 'Оборона +15%, старт на Телецентре',        start: 7 },
-  torchi:  { n: 'Теневой синдикат', c: '#9a73b5', fill: '#573a6e', d: 'Бонус патронов и ночных атак, Чеканы',     start: 2 },
-  neutral: { n: 'Местные',          c: '#8c948e', fill: '#4c524e', d: 'Нейтральный сектор',                       start: -1 }
+  player:  { n: 'Ботаника (Вы)',    c: '#7A8B69', fill: '#7A8B69', d: '+10% доход MDL, старт в Ботанике',          start: 0 },
+  sport:   { n: 'Спортсмены',       c: '#9E5A54', fill: '#9E5A54', d: 'Атака +20%, старт на Рышкановке',          start: 3 },
+  shpana:  { n: 'Шпана',            c: '#6E7F8D', fill: '#6E7F8D', d: 'Дешёвый найм, старт на Буюканах',          start: 5 },
+  alko:    { n: 'Старая гвардия',   c: '#9C8A5E', fill: '#9C8A5E', d: 'Оборона +15%, старт на Телецентре',        start: 7 },
+  torchi:  { n: 'Теневой синдикат', c: '#7D6A85', fill: '#7D6A85', d: 'Бонус патронов и ночных атак, Чеканы',     start: 2 },
+  neutral: { n: 'Местные',          c: '#B5B09C', fill: '#B5B09C', d: 'Нейтральный сектор',                       start: -1 }
 };
 
 // 2. 16 районов Кишинёва
@@ -193,18 +193,30 @@ function isPointVisible(x, y, pid) {
 }
 
 // 5. Отрисовка SVG-карты с полноценной дорожной паутиной
+// 5. Отрисовка SVG-карты в стиле Supremacy 1914 (бумажная векторная закраска)
 function drawMap() {
   const svg = document.getElementById('map-svg');
   const clips = P.map(p => `<clipPath id="cp-${p.id}"><polygon points="${p.p}"/></clipPath>`).join('');
 
+  // Сплошная матовая заливка районов + двойная граница Supremacy 1914 (#2B3028 тень + #E6E2D3 кремовый контур)
   const polys = P.map(p => `
-    <polygon class="provf" data-pid="${p.id}" points="${p.p}" fill="${F[p.o].fill}" fill-opacity="0.16"/>
+    <polygon class="provf" data-pid="${p.id}" points="${p.p}" fill="${F[p.o].fill}" fill-opacity="0.84" stroke="#3D423A" stroke-width="1" stroke-linejoin="round"/>
     <g clip-path="url(#cp-${p.id})" pointer-events="none">
-      <polygon class="glow-w" data-pid="${p.id}" points="${p.p}" fill="none" stroke="${F[p.o].c}" stroke-width="22" stroke-opacity="0.38" stroke-linejoin="round"/>
-      <polygon class="glow-m" data-pid="${p.id}" points="${p.p}" fill="none" stroke="${F[p.o].c}" stroke-width="7" stroke-opacity="0.72" stroke-linejoin="round"/>
-      <polygon points="${p.p}" fill="none" stroke="rgba(245,242,230,0.82)" stroke-width="1.6" stroke-linejoin="round"/>
+      <polygon class="glow-w" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#2B3028" stroke-width="6" stroke-opacity="0.5" stroke-linejoin="round"/>
+      <polygon class="glow-m" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#E6E2D3" stroke-width="2.2" stroke-opacity="0.92" stroke-linejoin="round"/>
     </g>`).join('');
 
+  // Водные объекты Кишинёва (река Бык, Долина Роз, Валя Морилор, Гидигич/Ватра, Рышкановка)
+  const waterSvg = `
+    <g pointer-events="none">
+      <path d="M 110,275 Q 320,335 495,435 T 890,625 T 1310,775" fill="none" stroke="#3A4A54" stroke-width="9" stroke-linecap="round" opacity="0.92"/>
+      <ellipse cx="965" cy="795" rx="22" ry="12" transform="rotate(-18 965 795)" fill="#3A4A54" stroke="#2B363D" stroke-width="1"/>
+      <ellipse cx="565" cy="595" rx="26" ry="15" transform="rotate(14 565 595)" fill="#3A4A54" stroke="#2B363D" stroke-width="1"/>
+      <ellipse cx="145" cy="305" rx="34" ry="16" transform="rotate(-22 145 305)" fill="#3A4A54" stroke="#2B363D" stroke-width="1"/>
+      <ellipse cx="790" cy="315" rx="18" ry="10" fill="#3A4A54" stroke="#2B363D" stroke-width="1"/>
+    </g>`;
+
+  // Непрерывные дороги цвета тёмной оливы (#4A5442, 1.5px)
   const drawn = new Set();
   let roads = '';
   RN.forEach(a => a.l.forEach(bi => {
@@ -212,40 +224,51 @@ function drawMap() {
     if (drawn.has(key)) return;
     drawn.add(key);
     const b = RN[bi];
-    roads += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(18,22,18,0.65)" stroke-width="3" stroke-linecap="round"/>
-              <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(240,232,195,0.62)" stroke-width="1.3" stroke-dasharray="4 3" stroke-linecap="round"/>`;
+    roads += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#4A5442" stroke-width="1.5" stroke-opacity="0.85" stroke-linecap="round"/>`;
   }));
 
   const juncsSvg = RN.map(nd => {
     if (nd.kind === 'city') return '';
-    return `<circle class="r-junc" data-nid="${nd.id}" cx="${nd.x}" cy="${nd.y}" r="3.6" fill="#232924" stroke="#d8d2be" stroke-width="1.2"/>`;
+    return `<circle class="r-junc" data-nid="${nd.id}" cx="${nd.x}" cy="${nd.y}" r="3.4" fill="#E6E2D3" stroke="#3D423A" stroke-width="1.2"/>`;
   }).join('');
 
+  // Углы наклона крупных фоновых названий по форме районов
+  const angles = { 0: -14, 1: -8, 2: 16, 3: -12, 4: -5, 5: 10, 6: -15, 7: 8, 8: -10, 9: 12, 10: -6, 11: 9, 12: -16, 13: 14, 14: -10, 15: 15 };
   const specialNames = new Set(['Центр', 'Рынок', 'Вокзал', 'Кодру', 'Ватра', 'Крикова', 'Сынжера']);
+
   const hubs = P.map(p => {
     const resIcon = p.r === 'c' ? 'cash' : p.r === 'a' ? 'ammo' : 'fuel';
     const star = specialNames.has(p.n) ? '★ ' : '';
+    const spacedTitle = p.n.toUpperCase().split('').join(' ');
+    const ang = angles[p.id] || 0;
+    const boxW = Math.max(76, p.n.length * 9 + 24);
+
     return `
       <g pointer-events="none">
-        <image href="assets/${resIcon}.png" x="${p.x - 42}" y="${p.y - 12}" width="21" height="21"/>
-        <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#181c19" stroke="#f3f0e6" stroke-width="1.6"/>
-        <text x="${p.x}" y="${p.y + 18}" class="prov-lbl">${star}${p.n.toUpperCase()}</text>
-        <text x="${p.x}" y="${p.y + 28}" class="prov-sub">+${p.inc} MDL</text>
+        <text x="${p.x}" y="${p.y - 26}" transform="rotate(${ang} ${p.x} ${p.y - 26})" class="prov-region-lbl">${spacedTitle}</text>
+        <image href="assets/${resIcon}.png" x="${p.x - boxW / 2 - 22}" y="${p.y + 8}" width="19" height="19"/>
+        <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#191C18" stroke="#E6E2D3" stroke-width="1.6"/>
+        <rect x="${p.x - boxW / 2}" y="${p.y + 9}" width="${boxW}" height="17" class="prov-city-box"/>
+        <text x="${p.x}" y="${p.y + 21}" class="prov-lbl">${star}${p.n.toUpperCase()}</text>
+        <text x="${p.x}" y="${p.y + 36}" class="prov-sub">+${p.inc} MDL</text>
       </g>`;
   }).join('');
 
   svg.innerHTML = `
     <defs>
+      <filter id="paper-tex"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.2"/><feFuncG type="linear" slope="1.2"/><feFuncB type="linear" slope="1.2"/></feComponentTransfer></filter>
       <marker id="atk-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 z" fill="#ff595e" stroke="#181412" stroke-width="1"/>
+        <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 z" fill="#8F2D28" stroke="#E6E2D3" stroke-width="0.8"/>
       </marker>
       <marker id="mov-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 z" fill="#74c69d" stroke="#181412" stroke-width="1"/>
+        <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 z" fill="#4A5442" stroke="#E6E2D3" stroke-width="0.8"/>
       </marker>
       ${clips}
     </defs>
-    <image href="assets/map-bg.jpg" x="0" y="0" width="1350" height="1125" preserveAspectRatio="xMidYMid slice"/>
+    <rect x="0" y="0" width="1350" height="1125" fill="#CFC9B6"/>
+    <image href="assets/map-bg.jpg" x="0" y="0" width="1350" height="1125" opacity="0.14" filter="url(#paper-tex)" preserveAspectRatio="xMidYMid slice"/>
     ${polys}
+    ${waterSvg}
     <g id="g-roads">${roads}</g>
     <g id="g-juncs">${juncsSvg}</g>
     <g id="g-bld" pointer-events="none"></g>
@@ -287,10 +310,8 @@ function refreshMap() {
     el.classList.toggle('sel', pid === S.selProv);
   });
 
-  document.querySelectorAll('.glow-w, .glow-m').forEach(el => {
-    const p = P[+el.dataset.pid];
-    el.setAttribute('stroke', F[p.o].c);
-  });
+  document.querySelectorAll('.glow-w').forEach(el => el.setAttribute('stroke', '#2B3028'));
+document.querySelectorAll('.glow-m').forEach(el => el.setAttribute('stroke', '#E6E2D3'));
 
   const bldEl = document.getElementById('g-bld');
   if (bldEl) {
@@ -335,7 +356,7 @@ function renderSquads() {
       const lastStep = sq.path[sq.path.length - 1];
       const lastObj = typeof lastStep === 'number' ? RN[lastStep] : lastStep;
       const isAtk = P[lastObj.pid].o !== sq.o;
-      const col = isAtk ? '#ff595e' : '#74c69d';
+            const col = isAtk ? '#8F2D28' : '#5C4328';
       const mk = isAtk ? 'url(#atk-arrow)' : 'url(#mov-arrow)';
       linesHTML += `<polyline points="${pts.join(' ')}" class="mvline" style="stroke:${col}" marker-end="${mk}"/>`;
     }
