@@ -91,7 +91,7 @@ function buildRoadGraph() {
     for (let i = 0; i < localJuncs.length; i++) {
       for (let j = i + 1; j < localJuncs.length; j++) {
         const d = Math.hypot(localJuncs[i].x - localJuncs[j].x, localJuncs[i].y - localJuncs[j].y);
-        if (d < 130) {
+        if (d < 195) {
           if (!localJuncs[i].l.includes(localJuncs[j].id)) localJuncs[i].l.push(localJuncs[j].id);
           if (!localJuncs[j].l.includes(localJuncs[i].id)) localJuncs[j].l.push(localJuncs[i].id);
         }
@@ -188,7 +188,7 @@ function createSquad(owner, nodeId, units) {
 function isPointVisible(x, y, pid) {
   if (P[pid] && P[pid].o === S.fac) return true;
   if (P[pid] && P[pid].l.some(i => P[i].o === S.fac)) return true;
-  if (S.squads.some(sq => sq.o === S.fac && Math.hypot(sq.x - x, sq.y - y) < 145)) return true;
+  if (S.squads.some(sq => sq.o === S.fac && Math.hypot(sq.x - x, sq.y - y) < 215)) return true;
   return P.some(rad => rad.o === S.fac && rad.b.w > 0 && rad.l.some(mid => P[mid].l.includes(pid)));
 }
 
@@ -244,14 +244,14 @@ function drawMap() {
       </marker>
       ${clips}
     </defs>
-    <image href="assets/map-bg.jpg" x="0" y="0" width="900" height="750" preserveAspectRatio="xMidYMid slice"/>
+    <image href="assets/map-bg.jpg" x="0" y="0" width="1350" height="1125" preserveAspectRatio="xMidYMid slice"/>
     ${polys}
     <g id="g-roads">${roads}</g>
     <g id="g-juncs">${juncsSvg}</g>
     <g id="g-bld" pointer-events="none"></g>
     ${hubs}
     <g id="g-fx" pointer-events="none"></g>
-    <image href="assets/desk-frame.png" x="-110" y="-95" width="1120" height="940" preserveAspectRatio="none" pointer-events="none"/>
+    <image href="assets/desk-frame.png" x="-165" y="-142" width="1680" height="1410" preserveAspectRatio="none" pointer-events="none"/>
   `;
 
   svg.querySelectorAll('.provf').forEach(el => {
@@ -374,27 +374,29 @@ function onSquadClick(sqId) {
   const sq = S.squads.find(x => x.id === sqId);
   if (!sq) return;
 
-  // Если уже выделен свой отряд и кликнули по врагу — строим маршрут по дорогам до узла врага!
-  if (S.selSquadId >= 0 && sq.o !== S.fac) {
-    orderSquadRoadMove(S.selSquadId, sq.nodeId);
+  if (S.selSquadId >= 0) {
+    if (S.selSquadId === sqId) {
+      S.selSquadId = -1;
+      logMsg('Выделение отряда снято.');
+      refreshMap();
+      renderUI();
+      return;
+    }
+    orderSquadRoadMove(S.selSquadId, sq.nodeId, { x: sq.x, y: sq.y, pid: sq.pid, a: sq.nodeId, b: sq.nodeId });
     return;
   }
 
-  // Выделяем свой отряд золотым кольцом (повторный тап снимает выделение)
   if (sq.o === S.fac) {
     haptic('medium');
-    S.selSquadId = (S.selSquadId === sqId) ? -1 : sqId;
+    S.selSquadId = sqId;
     S.selProv = sq.pid;
     S.tab = 'move';
-    logMsg(S.selSquadId >= 0
-      ? '🎯 Отряд выделен! Нажмите на любой перекрёсток, трассу или город.'
-      : 'Выделение отряда снято.');
+    logMsg(`🎯 Отряд #${sq.id} выделен! Тапните в любую точку дороги.`);
     refreshMap();
     renderUI();
     return;
   }
 
-  S.selSquadId = -1;
   S.selProv = sq.pid;
   refreshMap();
   renderUI();
@@ -1029,10 +1031,10 @@ function logMsg(txt) {
 let cam = { x: 0, y: 0, s: 1 };
 function applyCam() {
   const vw = window.innerWidth, vh = window.innerHeight;
-  const minS = Math.min(vw / 1050, (vh - 180) / 900);
-  cam.s = Math.max(minS, Math.min(2.2, cam.s));
-  const maxX = vw * 0.65, minX = vw * 0.35 - 900 * cam.s;
-  const maxY = vh * 0.65, minY = vh * 0.35 - 750 * cam.s;
+  const minS = Math.min(vw / 1500, (vh - 180) / 1300);
+  cam.s = Math.max(minS, Math.min(3.2, cam.s));
+  const maxX = vw * 0.65, minX = vw * 0.35 - 1350 * cam.s;
+  const maxY = vh * 0.65, minY = vh * 0.35 - 1125 * cam.s;
   cam.x = Math.max(minX, Math.min(maxX, cam.x));
   cam.y = Math.max(minY, Math.min(maxY, cam.y));
   const w = document.getElementById('world');
@@ -1041,9 +1043,9 @@ function applyCam() {
 
 function resetCam() {
   const vw = window.innerWidth, vh = window.innerHeight;
-  cam.s = Math.min(vw / 900, (vh - 180) / 750) * 1.1;
-  cam.x = (vw - 900 * cam.s) / 2;
-  cam.y = (vh - 750 * cam.s) / 2 - 20;
+  cam.s = Math.min(vw / 1350, (vh - 180) / 1125) * 1.15;
+  cam.x = (vw - 1350 * cam.s) / 2;
+  cam.y = (vh - 1125 * cam.s) / 2 - 20;
   applyCam();
 }
 
@@ -1130,6 +1132,17 @@ function startGame(facKey) {
   S.ok = true;
   S.squads = [];
   nextSquadId = 1;
+    if (!P._scaled) {
+    P._scaled = true;
+    P.forEach(p => {
+      p.x = Math.round(p.x * 1.5);
+      p.y = Math.round(p.y * 1.5);
+      p.p = p.p.split(' ').map(pair => {
+        const [px, py] = pair.split(',').map(Number);
+        return `${Math.round(px * 1.5)},${Math.round(py * 1.5)}`;
+      }).join(' ');
+    });
+  }
   buildRoadGraph();
 
   P.forEach(p => {
