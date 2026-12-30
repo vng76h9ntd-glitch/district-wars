@@ -258,7 +258,7 @@ function drawMap() {
     let tx = 0, ty = 0;
     el.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
     el.addEventListener('pointerup', e => {
-      if (Math.hypot(e.clientX - tx, e.clientY - ty) < 8) {
+      if (Math.hypot(e.clientX - tx, e.clientY - ty) < 18) {
         e.stopPropagation();
         const mapX = Math.round((e.clientX - cam.x) / cam.s);
         const mapY = Math.round((e.clientY - cam.y) / cam.s);
@@ -271,7 +271,7 @@ function drawMap() {
     let tx = 0, ty = 0;
     el.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
     el.addEventListener('pointerup', e => {
-      if (Math.hypot(e.clientX - tx, e.clientY - ty) < 8) {
+      if (Math.hypot(e.clientX - tx, e.clientY - ty) < 18) {
         e.stopPropagation();
         const nd = RN[+el.dataset.nid];
         onMapPointClick(nd.pid, nd.x, nd.y, nd.id);
@@ -361,7 +361,7 @@ function renderSquads() {
     let tx = 0, ty = 0;
     el.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
     el.addEventListener('pointerup', e => {
-      if (Math.hypot(e.clientX - tx, e.clientY - ty) < 8) {
+      if (Math.hypot(e.clientX - tx, e.clientY - ty) < 18) {
         e.stopPropagation();
         onSquadClick(+el.dataset.sqid);
       }
@@ -405,11 +405,10 @@ function onMapPointClick(pid, mapX, mapY, exactNodeId = null) {
   if (S.selSquadId >= 0) {
     if (exactNodeId !== null) {
       const nd = RN[exactNodeId];
-      orderSquadRoadMove(S.selSquadId, nd.id, { x: nd.x, y: nd.y, pid: nd.pid });
+      orderSquadRoadMove(S.selSquadId, nd.id, { x: nd.x, y: nd.y, pid: nd.pid, a: nd.id, b: nd.id });
     } else {
       const spot = projectOnNearestRoad(mapX, mapY);
-      const entryNode = Math.hypot(spot.x - RN[spot.a].x, spot.y - RN[spot.a].y) < Math.hypot(spot.x - RN[spot.b].x, spot.y - RN[spot.b].y) ? spot.a : spot.b;
-      orderSquadRoadMove(S.selSquadId, entryNode, { x: spot.x, y: spot.y, pid: spot.pid });
+      orderSquadRoadMove(S.selSquadId, spot.a, spot);
     }
     return;
   }
@@ -419,31 +418,45 @@ function onMapPointClick(pid, mapX, mapY, exactNodeId = null) {
   renderUI();
 }
 
-// 8. Приказ на движение по дорожной сети до любой точки трассы и поштучное деление
 function orderSquadRoadMove(sqId, goalNodeId, exactSpot = null) {
   const sq = S.squads.find(x => x.id === sqId);
   if (!sq) return;
 
-  const startNode = (sq.path && sq.path.length > 0 && typeof sq.path[0] === 'number') ? RN[sq.path[0]] : RN[sq.nodeId];
-  const goalNode = RN[goalNodeId];
-  if (!startNode || !goalNode) return;
-
-  const route = findRoadPath(startNode.id, goalNode.id);
-  const fullPath = (startNode.id !== sq.nodeId && sq.path.length > 0) ? [startNode.id, ...route] : route;
-
-  if (exactSpot && (exactSpot.x !== goalNode.x || exactSpot.y !== goalNode.y)) {
-    fullPath.push(exactSpot);
-  }
-
-  if (fullPath.length === 0) return;
-
-  const targetPid = exactSpot ? exactSpot.pid : goalNode.pid;
+  const targetPid = exactSpot ? exactSpot.pid : RN[goalNodeId].pid;
   const targetProv = P[targetPid];
   if (sq.o === S.fac && targetProv.o !== S.fac && S.pacts[targetProv.o] > 0) {
     logMsg(`🤝 Действует пакт с «${F[targetProv.o].n}» (${S.pacts[targetProv.o]} тик.)!`);
     return;
   }
 
+  // Проверяем, не находится ли отряд уже на том же отрезке дороги [a - b]
+  const curSpot = projectOnNearestRoad(sq.x, sq.y);
+  const sameSegment = exactSpot && curSpot.dist < 14 &&
+    ((curSpot.a === exactSpot.a && curSpot.b === exactSpot.b) || (curSpot.a === exactSpot.b && curSpot.b === exactSpot.a));
+
+  let fullPath = new Array();
+  if (sameSegment) {
+    // Едем напрямую по этой же дороге без заезда на перекрёсток!
+    fullPath.push({ x: exactSpot.x, y: exactSpot.y, pid: exactSpot.pid });
+  } else {
+    const startNode = (sq.path && sq.path.length > 0 && typeof sq.path[0] === 'number') ? RN[sq.path[0]] : RN[sq.nodeId];
+    const candA = exactSpot ? exactSpot.a : goalNodeId;
+    const candB = exactSpot ? exactSpot.b : goalNodeId;
+    const pathA = findRoadPath(startNode.id, candA);
+    const pathB = findRoadPath(startNode.id, candB);
+    const bestRoute = (candA === candB || pathA.length <= pathB.length) ? pathA : pathB;
+    const chosenEntry = (bestRoute === pathA) ? candA : candB;
+
+    if (startNode.id !== sq.nodeId && sq.path.length > 0) fullPath.push(startNode.id);
+    if (startNode.id !== chosenEntry) fullPath.push(...bestRoute);
+    if (exactSpot && (exactSpot.x !== RN[chosenEntry].x || exactSpot.y !== RN[chosenEntry].y)) {
+      fullPath.push({ x: exactSpot.x, y: exactSpot.y, pid: exactSpot.pid });
+    }
+  }
+
+  if (fullPath.length === 0) return;
+
+  // Поштучное отделение бойцов
   let mover = sq;
   const totalHere = tot(sq.u);
   const wantSend = (sq.o === S.fac && S.splitCount > 0 && S.splitCount < totalHere) ? S.splitCount : totalHere;
@@ -477,7 +490,7 @@ function orderSquadRoadMove(sqId, goalNodeId, exactSpot = null) {
   if (sq.o === S.fac && targetPid !== sq.pid) {
     const fuelNeed = mover.u.v * 2 + mover.u.t * 4;
     if (S.f < fuelNeed) {
-      logMsg(`Нужно ${fuelNeed} топлива для марша техники по трассе!`);
+      logMsg(`Нужно ${fuelNeed} топлива для марша техники в другой район!`);
       return;
     }
     S.f -= fuelNeed;
@@ -487,9 +500,9 @@ function orderSquadRoadMove(sqId, goalNodeId, exactSpot = null) {
 
   if (sq.o === S.fac) {
     haptic('medium');
-    S.selSquadId = -1;
+    S.selSquadId = mover.id;
     S.splitCount = 0;
-    logMsg(`🛣️ Маршрут по трассе задан (${tot(mover.u)} ед.)`);
+    logMsg(`🛣️ Маршрут задан (${tot(mover.u)} ед.). Можно сразу указать новую точку.`);
     renderUI();
   }
   refreshMap();
