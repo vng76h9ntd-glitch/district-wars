@@ -19,6 +19,10 @@ const MORTAR_SVG = `<svg viewBox="0 0 64 64" width="32" height="32" style="displ
 let soundOn = true;
 let audioCtx = null;
 
+window.addEventListener('pointerdown', () => {
+  if (soundOn) ensureAudio();
+}, { passive: true });
+
 function ensureAudio() {
   if (!soundOn) return null;
   if (!audioCtx) {
@@ -30,7 +34,6 @@ function ensureAudio() {
   }
   return audioCtx;
 }
-
 const SFX = {
   click() {
     const ctx = ensureAudio(); if (!ctx) return;
@@ -281,6 +284,8 @@ const S = {
   convoy: null,     // { x, y, pid, path:[], reward:{c,a,f} }
   pacts: {},
   marketRate: 1.0,
+    officers: { brigadir: false, mechanic: false, spotter: false },
+  doctrines: { war: 0, log: 0, econ: 0 },
   ai: { sport: { c: 360, a: 60, f: 45 }, shpana: { c: 360, a: 60, f: 45 }, alko: { c: 360, a: 60, f: 45 }, torchi: { c: 360, a: 60, f: 45 } }
 };
 
@@ -564,13 +569,38 @@ function renderSquads() {
     if (sq.u.v > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgVeh}${sq.u.v}</span></div>`;
     if (sq.u.t > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/apc.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgApc}${sq.u.t}</span></div>`;
 
-    const badge = (sq.path && sq.path.length > 0)
-      ? `<div class="march-eta">▶ ${vetStars}</div>`
-      : (vetStars ? `<div class="march-eta" style="color:#ffd166">${vetStars}</div>` : '');
+        const isMoving = Boolean(sq.path && sq.path.length > 0);
+    let faceLeft = false;
+    let etaSec = 0;
+
+    if (isMoving) {
+      const nextStep = sq.path[0];
+      const nextPt = typeof nextStep === 'number' ? RN[nextStep] : nextStep;
+      if (nextPt && nextPt.x < sq.x - 1) faceLeft = true;
+
+      let totalDist = 0;
+      let cx = sq.x, cy = sq.y;
+      sq.path.forEach(st => {
+        const pt = typeof st === 'number' ? RN[st] : st;
+        totalDist += Math.hypot(pt.x - cx, pt.y - cy);
+        cx = pt.x; cy = pt.y;
+      });
+      const spdPerSec = ((sq.u.v > 0 || sq.u.t > 0) ? 7.2 : 5.0) * 5;
+      etaSec = Math.max(1, Math.round(totalDist / spdPerSec));
+    }
+
+    const hasVeh = (sq.u.v > 0 || sq.u.t > 0);
+    const dustHTML = (isMoving && hasVeh) ? `<div class="dust-trail"></div>` : '';
+    const officerBadge = sq.officer ? `<span style="color:#ffd166;font-weight:900">✪</span> ` : '';
+
+    const badge = isMoving
+      ? `<div class="march-eta">${officerBadge}${hasVeh ? '🛞' : '🥾'} ${etaSec}с ${vetStars}</div>`
+      : ((vetStars || sq.officer) ? `<div class="march-eta" style="color:#ffd166">${officerBadge}${vetStars}</div>` : '');
 
     return `
-      <div class="sup-stack ${isSel ? 'selected-unit' : ''}" data-sqid="${sq.id}" style="left:${sq.x}px;top:${sq.y}px">
+      <div class="sup-stack ${isSel ? 'selected-unit' : ''} ${isMoving ? 'marching' : ''} ${faceLeft ? 'face-left' : ''}" data-sqid="${sq.id}" style="left:${sq.x}px;top:${sq.y}px">
         <div class="sup-row">${figs}</div>
+        ${dustHTML}
         <div class="morale-bar"><div class="morale-fill" style="width:${mPct}%;background:${mCol}"></div></div>
         ${badge}
       </div>`;
@@ -679,13 +709,6 @@ function fireMortarSalvo(sqId, tx, ty, tPid) {
     logMsg('⚠️ Цель вне дальности миномётов (макс. 340м). Подведите батарею ближе.');
     return;
   }
-
-  const ammoNeed = sq.u.m * 3;
-  if (sq.o === S.fac && S.a < ammoNeed) {
-    logMsg(`Нужно ${ammoNeed} патронов для залпа миномётов!`);
-    return;
-  }
-  if (sq.o === S.fac) S.a -= ammoNeed;
 
   const mLayer = document.getElementById('g-mortar');
   if (mLayer && (isPointVisible(sq.x, sq.y, sq.pid) || isPointVisible(tx, ty, tPid))) {
@@ -1055,30 +1078,51 @@ function renderUI() {
   const box = document.getElementById('tab-content');
 
   // Вкладка 4: ШТАБ (Пакты, Подкуп, Чёрный рынок и Сохранение)
-  if (S.tab === 'diplo') {
+    if (S.tab === 'diplo') {
     const ammoCost = Math.round(45 * S.marketRate);
     const fuelCost = Math.round(40 * S.marketRate);
+    const selSq = S.squads.find(x => x.id === S.selSquadId && x.o === S.fac);
+    const docWar = S.doctrines?.war || 0;
+    const docLog = S.doctrines?.log || 0;
+    const docEcon = S.doctrines?.econ || 0;
+
     const rivals = ['sport', 'shpana', 'alko', 'torchi'].filter(k => k !== S.fac && P.some(x => x.o === k));
     const pactHTML = rivals.map(k => {
       const left = S.pacts[k] || 0;
       return `<div class="diplo-row">
         <span><b style="color:${F[k].c}">●</b> ${F[k].n}</span>
         ${left > 0
-          ? `<span style="color:#74c69d;font-weight:800">Пакт (${left} тик.)</span>`
-          : `<button class="diplo-btn" ${S.c < 120 ? 'disabled' : ''} onclick="signPact('${k}')">Пакт 120 MDL</button>`}
+          ? `<span style="color:#74c69d;font-weight:800">Пакт (${left})</span>`
+          : `<button class="diplo-btn" ${S.c < 120 ? 'disabled' : ''} onclick="signPact('${k}')">Пакт 120</button>`}
       </div>`;
     }).join('');
 
     box.innerHTML = `
+      <div class="split-bar" style="justify-content:space-between;flex-wrap:wrap;gap:3px">
+        <span class="split-lbl" style="color:#ffd166">✪ Офицер (${selSq ? '#' + selSq.id : 'выберите отряд'}):</span>
+        <div style="display:flex;gap:3px">
+          <button class="diplo-btn" ${!selSq || S.officers.brigadir || S.c < 150 ? 'disabled' : ''} onclick="hireOfficer('brigadir')">Бригадир 150</button>
+          <button class="diplo-btn" ${!selSq || S.officers.mechanic || S.c < 150 ? 'disabled' : ''} onclick="hireOfficer('mechanic')">Механик 150</button>
+          <button class="diplo-btn" ${!selSq || S.officers.spotter || S.c < 150 ? 'disabled' : ''} onclick="hireOfficer('spotter')">Наводчик 150</button>
+        </div>
+      </div>
+      <div class="split-bar" style="justify-content:space-between;flex-wrap:wrap;gap:3px">
+        <span class="split-lbl">Доктрины (140 MDL):</span>
+        <div style="display:flex;gap:3px">
+          <button class="diplo-btn" ${docWar >= 3 || S.c < 140 ? 'disabled' : ''} onclick="upDoctrine('war')">Война ${docWar}/3</button>
+          <button class="diplo-btn" ${docLog >= 3 || S.c < 140 ? 'disabled' : ''} onclick="upDoctrine('log')">Логист. ${docLog}/3</button>
+          <button class="diplo-btn" ${docEcon >= 3 || S.c < 140 ? 'disabled' : ''} onclick="upDoctrine('econ')">Экон. ${docEcon}/3</button>
+        </div>
+      </div>
       <div class="split-bar" style="justify-content:space-between">
-        <span class="split-lbl">Чёрный рынок (x${S.marketRate.toFixed(1)}):</span>
-        <div style="display:flex;gap:4px">
+        <span class="split-lbl">Рынок (x${S.marketRate.toFixed(1)}):</span>
+        <div style="display:flex;gap:3px">
           <button class="diplo-btn" ${S.c < ammoCost ? 'disabled' : ''} onclick="buyRes('a',${ammoCost},15)">+15 патр (${ammoCost})</button>
           <button class="diplo-btn" ${S.c < fuelCost ? 'disabled' : ''} onclick="buyRes('f',${fuelCost},15)">+15 топл (${fuelCost})</button>
           <button class="diplo-btn" style="border-color:#ffd166" onclick="manualSave()">💾</button>
         </div>
       </div>
-      ${pactHTML || '<div style="font-size:11px;color:#9aa69b;text-align:center">Все банды разбиты.</div>'}`;
+      ${pactHTML}`;
     return;
   }
 
@@ -1313,6 +1357,37 @@ window.buyRes = (res, cost, amt) => {
   saveGame();
   renderUI();
 };
+window.hireOfficer = type => {
+  const sq = S.squads.find(x => x.id === S.selSquadId && x.o === S.fac);
+  if (!sq || S.officers[type] || S.c < 150) return;
+  S.c -= 150;
+  S.officers[type] = true;
+  sq.officer = type;
+  sq.morale = 100;
+  const names = { brigadir: 'Бригадир (+25% атака/скорость)', mechanic: 'Механик (-30% расход топлива)', spotter: 'Наводчик (+100м дальность миномётов)' };
+  haptic('heavy');
+  SFX.capture();
+  logMsg(`✪ Офицер «${names[type]}» назначен в отряд #${sq.id}!`);
+  saveGame();
+  refreshMap();
+  renderUI();
+};
+
+window.upDoctrine = branch => {
+  if (!S.doctrines) S.doctrines = { war: 0, log: 0, econ: 0 };
+  if (S.doctrines[branch] >= 3 || S.c < 140) return;
+  S.c -= 140;
+  S.doctrines[branch]++;
+  if (branch === 'econ') S.c += 40;
+  if (branch === 'log') S.f += 15;
+  if (branch === 'war') S.a += 20;
+  const labels = { war: 'Военная доктрина', log: 'Доктрина логистики', econ: 'Теневая экономика' };
+  haptic('medium');
+  SFX.capture();
+  logMsg(`📜 ${labels[branch]} повышена до Ур.${S.doctrines[branch]}/3!`);
+  saveGame();
+  renderUI();
+};
 // 12. Экономика, динамическая погода, мораль отрядов, конвои снабжения и ИИ 5.0
 function spawnSupplyConvoy() {
   if (S.convoy) return;
@@ -1346,7 +1421,16 @@ function tickEconomy() {
     };
     logMsg(wNotes[S.weather]);
   }
-
+  // Автоматический обстрел миномётными батареями всех фракций в радиусе 340м
+  const mortarRange = S.officers?.spotter ? 440 : 340;
+  S.squads.forEach(sq => {
+    if ((sq.u.m || 0) <= 0 || tot(sq.u) <= 0) return;
+    const rng = sq.o === S.fac ? mortarRange : 340;
+    const target = S.squads.find(e => e.o !== sq.o && e.o !== 'neutral' && tot(e.u) > 0 && Math.hypot(e.x - sq.x, e.y - sq.y) <= rng);
+    if (target) {
+      fireMortarSalvo(sq.id, target.x, target.y, target.pid);
+    }
+  });
   // Раз в 3 тика запускаем конвой снабжения по нейтральным трассам
   if (S.tickCount % 3 === 1) spawnSupplyConvoy();
 

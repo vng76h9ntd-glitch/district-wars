@@ -46,6 +46,15 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
 @keyframes blastExpand{0%{r:4;opacity:1;stroke-width:4}100%{r:58;opacity:0;stroke-width:0.5}}
 @keyframes mapShake{0%,100%{margin-left:0;margin-top:0}25%{margin-left:-4px;margin-top:3px}50%{margin-left:4px;margin-top:-3px}75%{margin-left:-3px;margin-top:-2px}}
 #viewport.shake{animation:mapShake 0.28s ease-out}
+/* Анимация живого марша (Supremacy 1914 style) */
+@keyframes infMarch{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3.5px) rotate(3.5deg)}}
+@keyframes vehDrive{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@keyframes dustPuff{0%{opacity:0.75;transform:scale(0.5)}100%{opacity:0;transform:translate(-14px,-6px) scale(1.7)}}
+
+.sup-stack.marching .sup-unit:not(.veh) .sup-sprite{animation:infMarch 0.36s ease-in-out infinite}
+.sup-stack.marching .sup-unit.veh .sup-sprite{animation:vehDrive 0.22s linear infinite}
+.sup-stack.face-left .sup-sprite{scale:-1 1}
+.dust-trail{position:absolute;bottom:2px;left:50%;width:7px;height:7px;border-radius:50%;background:rgba(215,205,185,0.65);pointer-events:none;animation:dustPuff 0.7s ease-out infinite}
 /* Интерактивные 2.5D-юниты на карте (можно кликнуть по отряду) */
 #units-layer{position:absolute;top:0;left:0;width:1350px;height:1125px;pointer-events:none;z-index:12}
 #marches-layer,#fx-layer{position:absolute;top:0;left:0;width:1350px;height:1125px;pointer-events:none;z-index:15}
@@ -208,7 +217,7 @@ body.w-fog #weather-layer{opacity:1;background:radial-gradient(circle at 50% 50%
   </div>
 </div>
 
-<script src="game.js?v=550"></script>
+<script src="game.js?v=600"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
