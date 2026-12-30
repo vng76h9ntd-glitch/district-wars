@@ -607,16 +607,52 @@ function renderSquads() {
   }).join('');
 
   // Отрисовка конвоя снабжения на трассе, если он активен
-  if (S.convoy && isPointVisible(S.convoy.x, S.convoy.y, S.convoy.pid)) {
+    if (S.convoy && isPointVisible(S.convoy.x, S.convoy.y, S.convoy.pid)) {
     html += `
-      <div class="sup-stack" style="left:${S.convoy.x}px;top:${S.convoy.y}px;pointer-events:none">
+      <div class="sup-stack convoy-stack" style="left:${S.convoy.x}px;top:${S.convoy.y}px;pointer-events:none">
         <div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"></div>
         <div class="convoy-tag">📦 ГРУЗ</div>
       </div>`;
   }
 
-  uLayer.innerHTML = html;
   if (fx) fx.innerHTML = linesHTML;
+
+  const sig = S.squads.map(s => `${s.id}:${s.o}:${s.u.i}_${s.u.h}_${s.u.m}_${s.u.v}_${s.u.t}:${s.officer || ''}:${s.vet || 0}`).join('|') + `|sel:${S.selSquadId}|conv:${S.convoy ? 1 : 0}`;
+  if (uLayer._lastSig === sig) {
+    S.squads.forEach(sq => {
+      const el = uLayer.querySelector(`.sup-stack[data-sqid="${sq.id}"]`);
+      if (!el) return;
+      el.style.left = `${sq.x}px`;
+      el.style.top = `${sq.y}px`;
+      const mov = Boolean(sq.path && sq.path.length > 0);
+      el.classList.toggle('marching', mov);
+      if (mov) {
+        const ns = sq.path[0];
+        const np = typeof ns === 'number' ? RN[ns] : ns;
+        if (np) el.classList.toggle('face-left', np.x < sq.x - 1);
+      }
+      const etaEl = el.querySelector('.march-eta');
+      if (etaEl && mov) {
+        let td = 0, cx = sq.x, cy = sq.y;
+        sq.path.forEach(st => { const pt = typeof st === 'number' ? RN[st] : st; td += Math.hypot(pt.x - cx, pt.y - cy); cx = pt.x; cy = pt.y; });
+        const spdSec = ((sq.u.v > 0 || sq.u.t > 0) ? 7.2 : 5.0) * 5;
+        const sec = Math.max(1, Math.round(td / spdSec));
+        const hv = (sq.u.v > 0 || sq.u.t > 0);
+        const ob = sq.officer ? '✪ ' : '';
+        const vs = sq.vet > 0 ? '★'.repeat(Math.min(3, sq.vet)) : '';
+        etaEl.textContent = `${ob}${hv ? '🛞' : '🥾'} ${sec}с ${vs}`;
+      }
+    });
+    const convEl = uLayer.querySelector('.convoy-stack');
+    if (convEl && S.convoy) {
+      convEl.style.left = `${S.convoy.x}px`;
+      convEl.style.top = `${S.convoy.y}px`;
+    }
+    return;
+  }
+
+  uLayer._lastSig = sig;
+  uLayer.innerHTML = html;
 
   uLayer.querySelectorAll('.sup-stack[data-sqid]').forEach(el => {
     let tx = 0, ty = 0;
