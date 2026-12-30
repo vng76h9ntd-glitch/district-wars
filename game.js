@@ -15,7 +15,7 @@ window.addEventListener('load', lockTelegramSwipe);
 const haptic = (type = 'light') => {
   try { tg?.HapticFeedback?.impactOccurred(type); } catch (e) {}
 };
-const MORTAR_ICON = `data:image/svg+xml;utf8,` + encodeURIComponent(`<svg xmlns="http://w3.org" viewBox="0 0 64 64"><ellipse cx="32" cy="52" rx="22" ry="7" fill="rgba(0,0,0,0.45)"/><rect x="8" y="42" width="16" height="9" rx="3" fill="#8c7a5b" stroke="#26221a" stroke-width="2"/><rect x="13" y="36" width="15" height="8" rx="3" fill="#9e8b69" stroke="#26221a" stroke-width="2"/><rect x="42" y="43" width="14" height="9" rx="1.5" fill="#4f5d3e" stroke="#1e2418" stroke-width="2"/><line x1="42" y1="47" x2="56" y2="47" stroke="#2b3322" stroke-width="1.5"/><ellipse cx="26" cy="50" rx="8" ry="3.5" fill="#3a403d" stroke="#181b19" stroke-width="2"/><line x1="36" y1="30" x2="31" y2="49" stroke="#5c6661" stroke-width="3" stroke-linecap="round"/><line x1="36" y1="30" x2="43" y2="49" stroke="#464f4a" stroke-width="3" stroke-linecap="round"/><line x1="26" y1="49" x2="46" y2="17" stroke="#6c7872" stroke-width="7" stroke-linecap="round"/><line x1="26" y1="49" x2="46" y2="17" stroke="#222624" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.35"/><ellipse cx="46" cy="17" rx="4" ry="2.5" transform="rotate(-52 46 17)" fill="#181a19" stroke="#8f9c95" stroke-width="1.5"/></svg>`);
+const MORTAR_SVG = `<svg viewBox="0 0 64 64" width="32" height="32" style="display:block"><ellipse cx="32" cy="52" rx="22" ry="7" fill="rgba(0,0,0,0.45)"/><rect x="8" y="42" width="16" height="9" rx="3" fill="#8c7a5b" stroke="#26221a" stroke-width="2"/><rect x="13" y="36" width="15" height="8" rx="3" fill="#9e8b69" stroke="#26221a" stroke-width="2"/><rect x="42" y="43" width="14" height="9" rx="1.5" fill="#4f5d3e" stroke="#1e2418" stroke-width="2"/><ellipse cx="26" cy="50" rx="8" ry="3.5" fill="#3a403d" stroke="#181b19" stroke-width="2"/><line x1="36" y1="30" x2="31" y2="49" stroke="#5c6661" stroke-width="3" stroke-linecap="round"/><line x1="36" y1="30" x2="43" y2="49" stroke="#464f4a" stroke-width="3" stroke-linecap="round"/><line x1="26" y1="49" x2="46" y2="17" stroke="#7a8780" stroke-width="7" stroke-linecap="round"/><ellipse cx="46" cy="17" rx="4" ry="2.5" transform="rotate(-52 46 17)" fill="#181a19" stroke="#9eb0a7" stroke-width="1.5"/></svg>`;
 // 1. Матовая пастельная палитра фракций (Supremacy 1914)
 const F = {
   player:  { n: 'Ботаника (Вы)',    c: '#7A8B69', fill: '#7A8B69', d: '+10% доход MDL, старт в Ботанике',          start: 0 },
@@ -332,9 +332,9 @@ function drawMap() {
         <text x="${p.x}" y="${p.y - 16}" style="font-size:${fSize}px;letter-spacing:4.5px" transform="rotate(${ang} ${p.x} ${p.y - 16})" class="prov-region-lbl">${spacedTitle}</text>
         <image href="assets/${resIcon}.png" x="${p.x - boxW / 2 - 22}" y="${p.y + 8}" width="19" height="19"/>
         <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#191C18" stroke="#E6E2D3" stroke-width="1.6"/>
-        <rect x="${p.x - boxW / 2}" y="${p.y + 9}" width="${boxW}" height="17" class="prov-city-box"/>
-        <text x="${p.x}" y="${p.y + 21}" class="prov-lbl">${star}${p.n.toUpperCase()}</text>
-        <text x="${p.x}" y="${p.y + 36}" class="prov-sub">+${p.inc} MDL</text>
+        <rect x="${p.x - boxW / 2}" y="${p.y + 11}" width="${boxW}" height="15" class="prov-city-box"/>
+        <text x="${p.x}" y="${p.y + 22}" class="prov-lbl">${star}${p.n.toUpperCase()}</text>
+        <text x="${p.x}" y="${p.y + 35}" class="prov-sub">+${p.inc} MDL</text>
       </g>`;
   }).join('');
 
@@ -456,7 +456,7 @@ function renderSquads() {
     let figs = '';
     if (sq.u.i > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/sold.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgInf}${sq.u.i}</span></div>`;
     if (sq.u.h > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="assets/assault.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgAsl}${sq.u.h}</span></div>`;
-    if (sq.u.m > 0) figs += `<div class="sup-unit"><img class="sup-sprite" src="${MORTAR_ICON}"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgArt}${sq.u.m}</span></div>`;
+    if (sq.u.m > 0) figs += `<div class="sup-unit">${MORTAR_SVG}<span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgArt}${sq.u.m}</span></div>`;
     if (sq.u.v > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/truck.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgVeh}${sq.u.v}</span></div>`;
     if (sq.u.t > 0) figs += `<div class="sup-unit veh"><img class="sup-sprite" src="assets/apc.png"><span class="${tagCls}"><i class="dot" style="background:${dotCol}"></i>${svgApc}${sq.u.t}</span></div>`;
 
@@ -1055,7 +1055,7 @@ function renderUI() {
           <img src="assets/assault.png"><span class="act-t">+2 Штурм</span><span class="act-c">${c2}</span>
         </button>
         <button class="act-btn" ${S.c < cM || S.a < 16 ? 'disabled' : ''} onclick="hire('m',${cM},16,0)">
-          <img src="${MORTAR_ICON}"><span class="act-t">+1 Мином.</span><span class="act-c">${cM}</span>
+          ${MORTAR_SVG}<span class="act-t">+1 Мином.</span><span class="act-c">${cM}</span>
         </button>
         <button class="act-btn" ${S.c < c3 || S.a < 15 || S.f < 10 ? 'disabled' : ''} onclick="hire('v',${c3},15,10)">
           <img src="assets/truck.png"><span class="act-t">+1 Тачка</span><span class="act-c">${c3}</span>
