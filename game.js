@@ -199,12 +199,11 @@ function drawMap() {
   const clips = P.map(p => `<clipPath id="cp-${p.id}"><polygon points="${p.p}"/></clipPath>`).join('');
 
     // Бесшовная матовая заливка районов + двойная граница Supremacy 1914
-  const polys = P.map(p => `
-    <polygon class="prov-pad" data-pid="${p.id}" points="${p.p}" fill="${F[p.o].fill}" stroke="${F[p.o].fill}" stroke-width="18" stroke-linejoin="round" opacity="0.88"/>
-    <polygon class="provf" data-pid="${p.id}" points="${p.p}" fill="${F[p.o].fill}" fill-opacity="0.92" stroke="#3D423A" stroke-width="1" stroke-linejoin="round"/>
+    const polys = P.map(p => `
+    <polygon class="provf" data-pid="${p.id}" points="${p.p}" fill="${F[p.o].fill}" fill-opacity="0.26" stroke="#3D423A" stroke-width="1" stroke-linejoin="round"/>
     <g clip-path="url(#cp-${p.id})" pointer-events="none">
-      <polygon class="glow-w" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#2B3028" stroke-width="6" stroke-opacity="0.5" stroke-linejoin="round"/>
-      <polygon class="glow-m" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#E6E2D3" stroke-width="2.2" stroke-opacity="0.94" stroke-linejoin="round"/>
+      <polygon class="glow-w" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#2B3028" stroke-width="7" stroke-opacity="0.45" stroke-linejoin="round"/>
+      <polygon class="glow-m" data-pid="${p.id}" points="${p.p}" fill="none" stroke="#E6E2D3" stroke-width="2.2" stroke-opacity="0.9" stroke-linejoin="round"/>
     </g>`).join('');
 
   // Изящная река Бык и озёра Кишинёва (#3A4A54) внутри границ карты
@@ -267,8 +266,8 @@ function drawMap() {
       </marker>
       ${clips}
     </defs>
-    <rect x="0" y="0" width="1350" height="1125" fill="#CFC9B6"/>
-    <image href="assets/map-bg.jpg" x="0" y="0" width="1350" height="1125" opacity="0.14" filter="url(#paper-tex)" preserveAspectRatio="xMidYMid slice"/>
+        <rect x="0" y="0" width="1350" height="1125" fill="#181c19"/>
+    <image href="assets/map-bg.jpg" x="0" y="0" width="1350" height="1125" opacity="0.88" preserveAspectRatio="xMidYMid slice"/>
     ${polys}
     ${waterSvg}
     <g id="g-roads">${roads}</g>
